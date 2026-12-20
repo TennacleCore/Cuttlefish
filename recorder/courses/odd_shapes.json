@@ -1,0 +1,67 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80",
+    "bed:8 -1 64 4",
+    "bed:0 -1 64 3",
+    "anvil:0 1 64 4",
+    "cauldron:0 3 64 4",
+    "hopper:0 5 64 4",
+    "iron_bars:0 -3 64 4",
+    "waterlily:0 -5 64 4",
+    "farmland:7 -7 63 -2 -7 63 12",
+    "ladder:2 7 64 4",
+    "stone:0 7 64 5",
+    "end_portal_frame:4 9 64 4",
+    "brewing_stand:0 11 64 4",
+    "chest:2 13 64 4"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 25,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 30,
+      "keys": "a jump"
+    },
+    {
+      "ticks": 25,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 25,
+      "keys": "s"
+    },
+    {
+      "ticks": 60,
+      "keys": "d jump"
+    },
+    {
+      "ticks": 60,
+      "keys": "w d jump"
+    },
+    {
+      "ticks": 60,
+      "keys": "s d jump"
+    },
+    {
+      "ticks": 60,
+      "keys": "w d jump"
+    },
+    {
+      "ticks": 30,
+      "keys": "s"
+    },
+    {
+      "ticks": 80,
+      "keys": "a jump"
+    }
+  ]
+}

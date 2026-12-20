@@ -1,0 +1,41 @@
+{
+  "blocks": [
+    "stone:0 -6 60 -6 6 60 6",
+    "stone:0 -1 61 3 1 68 3",
+    "water:0 0 69 3",
+    "water:8 0 61 2 0 69 2",
+    "water:1 -1 61 2 -1 61 2",
+    "water:1 1 61 2 1 61 2",
+    "water:1 0 61 1 0 61 1",
+    "water:2 0 61 0 0 61 0"
+  ],
+  "start": [
+    0.5,
+    61,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 30,
+      "keys": "w"
+    },
+    {
+      "ticks": 40,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 20,
+      "keys": "w a jump",
+      "turn": 3.0
+    },
+    {
+      "ticks": 30
+    },
+    {
+      "ticks": 30,
+      "keys": "s"
+    }
+  ]
+}

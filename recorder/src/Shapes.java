@@ -96,12 +96,9 @@ final class Shapes {
         Block block = state.getBlock();
         String key = key(state);
         if (key == null) return;
-        List<AxisAlignedBB> collision = new ArrayList<>();
-        // a chest collides with whatever bounds the last chest looked at left behind: a bug, so settle them first
-        block.setBlockBoundsBasedOnState(client.world, AT);
-        block.addCollisionBoxesToList(client.world, AT, state, new AxisAlignedBB(0, 0, 0, 100, 100, 100), collision, client.player);
+        List<AxisAlignedBB> collision = boxes(client, AT);
         List<AxisAlignedBB> aim = aim(state, collision);
-        Shape shape = new Shape(text(collision), text(aim));
+        Shape shape = new Shape(text(collision, AT), text(aim, AT));
         Shape before = shapes.putIfAbsent(key, shape);
         if (before == null) check(key, block, aim);
         else if (!before.equals(shape)) wrong.add(key + " is both " + before + " and " + shape);
@@ -161,11 +158,22 @@ final class Shapes {
         }
     }
 
-    private static String text(List<AxisAlignedBB> boxes) {
+    static String collision(Client client, BlockPos pos) { return text(boxes(client, pos), pos); }
+
+    private static List<AxisAlignedBB> boxes(Client client, BlockPos pos) {
+        IBlockState state = client.world.getBlockState(pos);
+        List<AxisAlignedBB> boxes = new ArrayList<>();
+        // a chest collides with whatever bounds the last chest looked at left behind: a bug, so settle them first
+        state.getBlock().setBlockBoundsBasedOnState(client.world, pos);
+        state.getBlock().addCollisionBoxesToList(client.world, pos, state, new AxisAlignedBB(pos, pos).expand(9, 9, 9), boxes, client.player);
+        return boxes;
+    }
+
+    private static String text(List<AxisAlignedBB> boxes, BlockPos at) {
         StringBuilder out = new StringBuilder();
         for (AxisAlignedBB box : boxes) {
             if (!out.isEmpty()) out.append(", ");
-            double[] edges = {box.minX - AT.getX(), box.minY - AT.getY(), box.minZ - AT.getZ(), box.maxX - AT.getX(), box.maxY - AT.getY(), box.maxZ - AT.getZ()};
+            double[] edges = {box.minX - at.getX(), box.minY - at.getY(), box.minZ - at.getZ(), box.maxX - at.getX(), box.maxY - at.getY(), box.maxZ - at.getZ()};
             out.append(String.join(" ", Arrays.stream(edges).mapToObj(Shapes::sixteenths).toList()));
         }
         return out.isEmpty() ? "-" : out.toString();

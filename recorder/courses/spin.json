@@ -1,0 +1,38 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80",
+    "stone_slab:0 -3 64 -3 3 64 3",
+    "oak_stairs:0 2 65 -2 2 65 2",
+    "cobblestone_wall:0 -2 65 1",
+    "fence:0 0 65 2"
+  ],
+  "start": [
+    0.5,
+    64.5,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 60,
+      "keys": "w sprint jump",
+      "turn": 11.3
+    },
+    {
+      "ticks": 60,
+      "keys": "w a sneak",
+      "turn": -7.7
+    },
+    {
+      "ticks": 60,
+      "keys": "w sprint",
+      "turn": 23.1
+    },
+    {
+      "ticks": 60,
+      "keys": "s d jump",
+      "turn": 5.9
+    }
+  ]
+}

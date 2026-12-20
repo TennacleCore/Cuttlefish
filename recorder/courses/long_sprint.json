@@ -1,0 +1,32 @@
+{
+  "blocks": [
+    "stone:0 -1 63 -2 1 63 190"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 605,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "ticks": 2,
+      "keys": "w"
+    },
+    {
+      "ticks": 1
+    },
+    {
+      "ticks": 30,
+      "keys": "w"
+    }
+  ]
+}

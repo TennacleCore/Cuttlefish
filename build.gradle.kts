@@ -51,7 +51,12 @@ tasks {
         filesMatching(listOf("fabric.mod.json", "*.mixins.json")) { expand(props) }
     }
 
-    test { useJUnitPlatform() }
+    test {
+        useJUnitPlatform()
+        val courses = rootProject.file("recorder/courses")
+        inputs.dir(courses)
+        systemProperty("cuttlefish.courses", courses.path)
+    }
 
     withType<Jar> { from(rootProject.file("LICENSE")) }
 

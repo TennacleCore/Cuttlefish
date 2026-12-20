@@ -1,3 +1,6 @@
+# blocks | collision boxes, in sixteenths
+slime:0 -4 63 -4 4 63 4 | 0 0 0 16 16 16
+
 # x y z | motion x y z | ground collided sprint sneak fall | packets
 0.5 74.0 0.5 | 0.0 -0.0784000015258789 0.0 | 0 0 0 0 0.0 | position
 0.5 73.92159999847412 0.5 | 0.0 -0.1552320045166016 0.0 | 0 0 0 0 0.0784 | position

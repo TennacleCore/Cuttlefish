@@ -1,3 +1,6 @@
+# blocks | collision boxes, in sixteenths
+stone:0 -40 63 -40 40 63 80 | 0 0 0 16 16 16
+
 # x y z | motion x y z | ground collided sprint sneak fall | packets
 0.5 64.0 0.5 | 0.0 -0.0784000015258789 0.0 | 0 0 0 0 0.0 | position
 0.5 64.0 0.5 | 0.0 -0.0784000015258789 0.0 | 1 0 0 0 0.0 | idle

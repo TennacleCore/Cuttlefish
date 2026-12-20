@@ -16,9 +16,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /** Runs each course in recorder/courses through the 1.8.9 player and writes every tick down. */
@@ -64,7 +66,7 @@ final class Courses {
             Course course = new Gson().fromJson(Files.readString(file), Course.class);
             String name = file.getFileName().toString().replace(".json", ".txt");
             List<String> ticks = run(course);
-            Files.writeString(out.resolve(name), "# x y z | motion x y z | ground collided sprint sneak fall | packets\n" + String.join("\n", ticks) + "\n");
+            Files.writeString(out.resolve(name), "# blocks | collision boxes, in sixteenths\n" + String.join("\n", blocks(course)) + "\n\n# x y z | motion x y z | ground collided sprint sneak fall | packets\n" + String.join("\n", ticks) + "\n");
             System.out.println(name + ": " + ticks.size() + " ticks, ends at " + ticks.getLast());
         }
     }
@@ -76,7 +78,12 @@ final class Courses {
         player.setLocationAndAngles(course.start[0], course.start[1], course.start[2], (float) course.start[3], (float) course.start[4]);
         player.getFoodStats().setFoodLevel(course.food);
         player.capabilities.allowFlying = course.flight;
-        course.effects.forEach((name, level) -> player.addPotionEffect(new PotionEffect(Potion.getPotionFromResourceLocation(name).id, 100000, level)));
+        course.effects.forEach((name, level) -> {
+            Potion effect = Potion.getPotionFromResourceLocation(name);
+            player.addPotionEffect(new PotionEffect(effect.id, 100000, level));
+            // the server's part: a client is told the speed, not left to work it out
+            effect.applyAttributesModifiersToEntity(player, player.getAttributeMap(), level);
+        });
         client.world.spawnEntityInWorld(player);
 
         List<String> ticks = new ArrayList<>();
@@ -111,6 +118,26 @@ final class Courses {
                 Set.copyOf(step.relative));
     }
 
+    /** Every line the course places, or each of its blocks if they come out different. */
+    private static List<String> blocks(Course course) throws ReflectiveOperationException {
+        Client client = new Client();
+        List<String> lines = new ArrayList<>(course.blocks);
+        lines.forEach(line -> place(client, line));
+        for (Step step : course.steps) {
+            if (step.set == null) continue;
+            place(client, step.set);
+            lines.add(step.set);
+        }
+        List<String> out = new ArrayList<>();
+        for (String line : lines) {
+            Map<BlockPos, String> boxes = new LinkedHashMap<>();
+            each(line, pos -> boxes.put(pos, Shapes.collision(client, pos)));
+            if (Set.copyOf(boxes.values()).size() == 1) out.add(line + " | " + boxes.values().iterator().next());
+            else boxes.forEach((pos, text) -> out.add(line.split(" ")[0] + " " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " | " + text));
+        }
+        return out;
+    }
+
     private static String line(Client client) {
         var p = client.player;
         return p.posX + " " + p.posY + " " + p.posZ + " | " + p.motionX + " " + p.motionY + " " + p.motionZ + " | "
@@ -138,11 +165,19 @@ final class Courses {
     }
 
     private static void place(Client client, String line) {
-        String[] part = line.split(" ");
-        String[] block = part[0].split(":");
+        String[] block = line.split(" ")[0].split(":");
         var state = Client.state(block[0], block.length > 1 ? Integer.parseInt(block[1]) : 0);
+        each(line, pos -> client.world.set(pos, state));
+        // an anvil or chest collides as a whole block until one was looked at
+        each(line, pos -> state.getBlock().setBlockBoundsBasedOnState(client.world, pos));
+    }
+
+    private static void each(String line, Consumer<BlockPos> action) {
+        String[] part = line.split(" ");
         int[] at = new int[6];
         for (int i = 0; i < 6; i++) at[i] = Integer.parseInt(part[part.length == 4 ? i % 3 + 1 : i + 1]);
-        for (int x = at[0]; x <= at[3]; x++) for (int y = at[1]; y <= at[4]; y++) for (int z = at[2]; z <= at[5]; z++) client.world.set(new BlockPos(x, y, z), state);
+        for (int x = at[0]; x <= at[3]; x++)
+            for (int y = at[1]; y <= at[4]; y++)
+                for (int z = at[2]; z <= at[5]; z++) action.accept(new BlockPos(x, y, z));
     }
 }
