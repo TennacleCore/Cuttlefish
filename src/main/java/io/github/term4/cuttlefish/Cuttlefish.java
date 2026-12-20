@@ -1,0 +1,23 @@
+package io.github.term4.cuttlefish;
+
+import io.github.term4.cuttlefish.link.Link;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class Cuttlefish implements ClientModInitializer {
+
+    public static final String ID = "cuttlefish";
+    public static final Logger LOGGER = LoggerFactory.getLogger("Cuttlefish");
+
+    @Override
+    public void onInitializeClient() {
+        Link.init();
+        ActiveCommand.register();
+    }
+
+    public static String version() {
+        return FabricLoader.getInstance().getModContainer(ID).orElseThrow().getMetadata().getVersion().getFriendlyString();
+    }
+}

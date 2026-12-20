@@ -1,0 +1,134 @@
+package io.github.term4.cuttlefish.link;
+
+import io.github.term4.cuttlefish.Cuttlefish;
+import io.github.term4.cuttlefish.protocol.Ack;
+import io.github.term4.cuttlefish.protocol.Hello;
+import io.github.term4.cuttlefish.protocol.ShortVelocity;
+import io.github.term4.cuttlefish.protocol.Want;
+import io.github.term4.cuttlefish.rule.Rule;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+//? if >=26.1 {
+import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents;
+//?} else {
+/*import net.fabricmc.fabric.api.client.networking.v1.C2SPlayChannelEvents;
+*///?}
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Consumer;
+
+/** The server's side of the rules: our hello once it lists the channel, then its wants and our acks. */
+public final class Link {
+
+    /** Mods that patch the same code without being asked, named to the server. */
+    private static final List<String> CLASHING = List.of("animatium");
+
+    private static final Type<Payload> HELLO = Payload.channel(Hello.CHANNEL);
+    private static final Type<Payload> WANT = Payload.channel(Want.CHANNEL);
+    private static final Type<Payload> ACK = Payload.channel(Ack.CHANNEL);
+    private static final Type<Payload> VELOCITY = Payload.channel(Rule.VELOCITY_SHORTS.id());
+
+    private static boolean greeted;
+
+    private Link() {}
+
+    public static void init() {
+        sends(HELLO);
+        sends(ACK);
+        receives(WANT, Link::want);
+        receives(VELOCITY, Link::velocity);
+
+        // a server may list the channel before the join or only at the first spawn
+        //? if >=26.1 {
+        ServerboundPlayChannelEvents.REGISTER.register((listener, sender, client, channels) -> {
+        //?} else {
+        /*C2SPlayChannelEvents.REGISTER.register((listener, sender, client, channels) -> {
+        *///?}
+            if (channels.contains(HELLO.id())) client.execute(Link::hello);
+        });
+
+        // a proxy changes servers without a disconnect
+        ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> {
+            clear();
+            hello();
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(Link::clear));
+        ClientConfigurationConnectionEvents.INIT.register((listener, client) -> client.execute(Link::clear));
+    }
+
+    private static void clear() {
+        greeted = false;
+        apply(Set.of());
+    }
+
+    private static void hello() {
+        if (greeted || !ClientPlayNetworking.canSend(HELLO)) return;
+        greeted = true;
+        Map<String, String> beside = new TreeMap<>();
+        for (String id : CLASHING) {
+            FabricLoader.getInstance().getModContainer(id)
+                    .ifPresent(mod -> beside.put(id, mod.getMetadata().getVersion().getFriendlyString()));
+        }
+        send(HELLO, new Hello(Cuttlefish.version(), Rule.ids(), beside).encode());
+    }
+
+    private static void want(byte[] data) {
+        Want want = Want.decode(data);
+        apply(want.ids());
+        if (ClientPlayNetworking.canSend(ACK)) send(ACK, new Ack(want.seq(), Rule.active()).encode());
+    }
+
+    private static void apply(Set<String> ids) {
+        Set<Rule> changed = Rule.set(ids);
+        ClientLevel level = Minecraft.getInstance().level;
+        // the client caches every player's box
+        if (level != null && changed.contains(Rule.LEGACY_SNEAK_HEIGHT)) level.players().forEach(AbstractClientPlayer::refreshDimensions);
+    }
+
+    // read whether or not the rule is on: each packet says its own format
+    private static void velocity(byte[] data) {
+        ShortVelocity v = ShortVelocity.decode(data);
+        ClientLevel level = Minecraft.getInstance().level;
+        Entity entity = level == null ? null : level.getEntity(v.entityId());
+        if (entity != null) entity.lerpMotion(new Vec3(v.x(), v.y(), v.z()));
+    }
+
+    private static void sends(Type<Payload> type) {
+        //? if >=26.1 {
+        PayloadTypeRegistry.serverboundPlay().register(type, Payload.codec(type));
+        //?} else {
+        /*PayloadTypeRegistry.playC2S().register(type, Payload.codec(type));
+        *///?}
+    }
+
+    private static void receives(Type<Payload> type, Consumer<byte[]> handler) {
+        //? if >=26.1 {
+        PayloadTypeRegistry.clientboundPlay().register(type, Payload.codec(type));
+        //?} else {
+        /*PayloadTypeRegistry.playS2C().register(type, Payload.codec(type));
+        *///?}
+        ClientPlayNetworking.registerGlobalReceiver(type, (payload, context) -> {
+            try {
+                handler.accept(payload.data());
+            } catch (RuntimeException malformed) {
+                Cuttlefish.LOGGER.warn("Bad packet on {}", type.id(), malformed);
+            }
+        });
+    }
+
+    private static void send(Type<Payload> type, byte[] data) {
+        ClientPlayNetworking.send(new Payload(type, data));
+    }
+}

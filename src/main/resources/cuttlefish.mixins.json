@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.term4.cuttlefish.mixin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": [
+    "combat.AttackOrderMixin",
+    "combat.KnockbackSwordMixin",
+    "combat.PickMarginMixin",
+    "eye.SneakHeightMixin",
+    "sprint.SprintMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

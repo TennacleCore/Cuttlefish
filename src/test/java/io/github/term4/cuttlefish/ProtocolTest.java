@@ -1,0 +1,63 @@
+package io.github.term4.cuttlefish;
+
+import io.github.term4.cuttlefish.protocol.Ack;
+import io.github.term4.cuttlefish.protocol.Hello;
+import io.github.term4.cuttlefish.protocol.ShortVelocity;
+import io.github.term4.cuttlefish.protocol.Want;
+import io.github.term4.cuttlefish.rule.Rule;
+import org.junit.jupiter.api.Test;
+
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The same bytes as Polyp's CuttlefishBytesTest. */
+class ProtocolTest {
+
+    private static byte[] hex(String s) { return HexFormat.of().parseHex(s.replace(" ", "")); }
+
+    @Test
+    void hello() {
+        byte[] bytes = new Hello("0.1.0", List.of("sprint_off"), Map.of("animatium", "4.5")).encode();
+        assertArrayEquals(hex("05 302e312e30 01 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35"), bytes);
+    }
+
+    @Test
+    void want() {
+        Want want = Want.decode(hex("ac02 02 0a 737072696e745f6f6666 00 01 61 01 01 62 3ff0000000000000"));
+        assertEquals(300, want.seq());
+        assertEquals(Set.of("sprint_off", "a"), want.ids());
+    }
+
+    @Test
+    void ack() {
+        assertArrayEquals(hex("ac02 01 0a 737072696e745f6f6666"), new Ack(300, List.of("sprint_off")).encode());
+    }
+
+    @Test
+    void velocity() {
+        assertEquals(new ShortVelocity(300, 1.0, -0.5, 2891 / 8000.0), ShortVelocity.decode(hex("ac02 1f40 f060 0b4b")));
+    }
+
+    @Test
+    void badCountRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Want.decode(hex("01 ffffffff07")));
+    }
+
+    @Test
+    void wantIsTheWholeSet() {
+        assertEquals(Set.of(Rule.SPRINT_OFF), Rule.set(Set.of("sprint_off", "from_the_future")));
+        assertEquals(List.of("sprint_off"), Rule.active());
+        assertEquals(Set.of(Rule.SPRINT_OFF, Rule.PICK_MARGIN), Rule.set(Set.of("pick_margin")));
+        assertFalse(Rule.SPRINT_OFF.on());
+        assertTrue(Rule.PICK_MARGIN.on());
+        Rule.set(Set.of());
+    }
+}

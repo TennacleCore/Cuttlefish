@@ -1,0 +1,240 @@
+package io.github.term4.cuttlefish.link;
+
+import com.mojang.authlib.GameProfile;
+import io.github.term4.cuttlefish.rule.Rule;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.network.Connection;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/** Each rule off, then on, in a running client. */
+public final class RulesGameTest implements FabricClientGameTest {
+
+    private final List<String> sent = new CopyOnWriteArrayList<>();
+    private ClientGameTestContext context;
+    private TestSingleplayerContext world;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        this.context = context;
+        TestServer.listen();
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            this.world = world;
+            context.waitFor(client -> !TestServer.offered.isEmpty(), 400);
+            connects();
+            sneakHeight();
+            sprint();
+            aim();
+            attackOrder();
+            knockbackSword();
+            velocity();
+            rules(Rule.ids().toArray(String[]::new));
+        }
+        context.waitTicks(5);
+        equal("rules after leaving", List.of(), Rule.active());
+    }
+
+    private void connects() {
+        context.waitTicks(20);
+        equal("hellos", 1, TestServer.hellos);
+        equal("offers", Rule.ids(), TestServer.offered);
+        equal("on unasked", List.of(), Rule.active());
+        rules("sprint_off", "from_the_future");
+        equal("acked", List.of("sprint_off"), TestServer.acked);
+        rules();
+    }
+
+    private void sneakHeight() {
+        context.getInput().holdKey(o -> o.keyShift);
+        context.waitTicks(5);
+        near("modern sneaking eye", 1.27, player(p -> (double) p.getEyeHeight()));
+        near("modern sneaking box", 1.5, player(p -> p.getBoundingBox().getYsize()));
+        rules("legacy_sneak_height");
+        near("1.8 sneaking eye", 1.54, player(p -> (double) p.getEyeHeight()));
+        near("1.8 sneaking box", 1.8, player(p -> p.getBoundingBox().getYsize()));
+        near("1.8 sneaking eye position", 1.54, player(p -> p.getEyePosition(1).y - p.getY()));
+        rules();
+        near("back to modern", 1.27, player(p -> (double) p.getEyeHeight()));
+        context.getInput().releaseKey(o -> o.keyShift);
+        context.waitTicks(5);
+        rules("legacy_sneak_height");
+        near("standing eye", 1.62, player(p -> (double) p.getEyeHeight()));
+        rules();
+    }
+
+    private void sprint() {
+        server("gamemode survival @a");
+        server("give @a bow");
+        server("give @a arrow 64");
+        context.waitTicks(5);
+        sprints("modern", true, () -> {});
+        rules("sprint_off");
+        sprints("sprint_off", false, () -> {});
+
+        rules();
+        sprints("modern sneak", true, () -> context.getInput().holdKey(o -> o.keyShift));
+        rules("sprint_sneak");
+        sprints("sprint_sneak standing", true, () -> {});
+        sprints("sprint_sneak", false, () -> context.getInput().holdKey(o -> o.keyShift));
+
+        rules();
+        sprints("modern item use", true, this::drawBow);
+        rules("sprint_item_use");
+        sprints("sprint_item_use idle", true, () -> {});
+        sprints("sprint_item_use", false, this::drawBow);
+        rules();
+        server("gamemode creative @a");
+    }
+
+    private void drawBow() {
+        context.getInput().holdKey(o -> o.keyUse);
+        context.waitTicks(2);
+        equal("drawing the bow", true, player(LocalPlayer::isUsingItem));
+    }
+
+    private void sprints(String what, boolean expected, Runnable during) {
+        server("tp @a 0.5 ~ 0.5 0 0");
+        context.waitTicks(3);
+        context.getInput().holdKey(o -> o.keyUp);
+        context.getInput().holdKey(o -> o.keySprint);
+        context.waitTicks(4);
+        during.run();
+        context.waitTicks(4);
+        equal(what, expected, player(LocalPlayer::isSprinting));
+        context.getInput().releaseKey(o -> o.keyUse);
+        context.getInput().releaseKey(o -> o.keyShift);
+        context.getInput().releaseKey(o -> o.keySprint);
+        context.getInput().releaseKey(o -> o.keyUp);
+        context.waitTicks(10);
+    }
+
+    // a box whose edge is 0.05 beside the crosshair
+    private void aim() {
+        server("tp @a 0.5 ~ 0.5 0 0");
+        server("execute at @p run summon interaction 1.05 ~ 2.5 {width:1f,height:2f}");
+        context.waitTicks(5);
+        equal("modern aim", false, aimsAtEntity());
+        rules("pick_margin");
+        equal("pick_margin aim", true, aimsAtEntity());
+    }
+
+    private void attackOrder() {
+        context.runOnClient(client -> recordSends(client.player.connection.getConnection()));
+        equal("modern attack", List.of("attack", "swing"), click());
+        rules("pick_margin", "legacy_attack");
+        equal("legacy_attack", List.of("swing", "attack"), click());
+        server("kill @e[type=interaction]");
+        context.waitTicks(5);
+        equal("legacy_attack on air", List.of("swing"), click());
+        rules();
+        equal("modern on air", List.of("swing"), click());
+    }
+
+    private void recordSends(Connection connection) {
+        for (Field field : Connection.class.getDeclaredFields()) {
+            if (field.getType() != Channel.class) continue;
+            field.setAccessible(true);
+            Channel channel;
+            try {
+                channel = (Channel) field.get(connection);
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+            channel.pipeline().addLast(new ChannelOutboundHandlerAdapter() {
+                @Override
+                public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) throws Exception {
+                    String name = message.getClass().getSimpleName();
+                    if (name.contains("Swing") || name.contains("Punch")) sent.add("swing");
+                    if (name.contains("Attack") || name.contains("Interact")) sent.add("attack");
+                    super.write(ctx, message, promise);
+                }
+            });
+        }
+    }
+
+    private List<String> click() {
+        context.waitTicks(12);
+        sent.clear();
+        context.getInput().pressKey(o -> o.keyAttack);
+        context.waitTicks(3);
+        return List.copyOf(sent);
+    }
+
+    private void knockbackSword() {
+        server("item replace entity @a weapon.mainhand with diamond_sword[enchantments={knockback:2}]");
+        context.waitTicks(5);
+        near("modern Knockback sword", 0.5, speedAfterHit());
+        rules("legacy_attack");
+        near("1.8 Knockback sword", 0.3, speedAfterHit());
+        server("item replace entity @a weapon.mainhand with diamond_sword");
+        context.waitTicks(5);
+        near("1.8 plain sword", 0.5, speedAfterHit());
+        rules();
+    }
+
+    private double speedAfterHit() {
+        return context.computeOnClient(client -> {
+            RemotePlayer target = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "Target"));
+            Vec3 before = client.player.getDeltaMovement();
+            client.player.setDeltaMovement(0.5, 0, 0);
+            client.player.attack(target);
+            double after = client.player.getDeltaMovement().x;
+            client.player.setDeltaMovement(before);
+            return after;
+        });
+    }
+
+    private void velocity() {
+        server("execute at @p run summon interaction ~ ~ ~5");
+        context.waitTicks(5);
+        int id = context.computeOnClient(client -> {
+            for (Entity entity : client.level.entitiesForRendering()) if (entity instanceof Interaction) return entity.getId();
+            throw new AssertionError("no interaction entity");
+        });
+        world.getServer().runOnServer(server -> TestServer.velocity(server, id, 2891, -4000, 1));
+        context.waitTicks(3);
+        equal("velocity_shorts", new Vec3(2891 / 8000.0, -0.5, 1 / 8000.0),
+                context.computeOnClient(client -> client.level.getEntity(id).getDeltaMovement()));
+    }
+
+    private void rules(String... ids) {
+        int seq = world.getServer().computeOnServer(server -> TestServer.want(server, ids));
+        for (int i = 0; i < 40 && TestServer.ackSeq != seq; i++) context.waitTick();
+        equal("ack", seq, TestServer.ackSeq);
+        context.waitTicks(2);
+    }
+
+    private boolean aimsAtEntity() {
+        context.waitTicks(3);
+        return context.computeOnClient(client -> client.hitResult instanceof EntityHitResult);
+    }
+
+    private void server(String command) { world.getServer().runCommand(command); }
+
+    private <T> T player(java.util.function.Function<LocalPlayer, T> get) {
+        return context.computeOnClient(client -> get.apply(client.player));
+    }
+
+    private static void near(String what, double expected, double actual) {
+        if (Math.abs(expected - actual) > 1e-4) throw new AssertionError(what + ": expected " + expected + ", was " + actual);
+    }
+
+    private static void equal(String what, Object expected, Object actual) {
+        if (!expected.equals(actual)) throw new AssertionError(what + ": expected " + expected + ", was " + actual);
+    }
+}
