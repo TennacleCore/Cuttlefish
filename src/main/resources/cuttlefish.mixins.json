@@ -29,6 +29,7 @@
     "move.PlayerMixin",
     "move.SlimeMixin",
     "move.WebMixin",
+    "other.InterpolationMixin",
     "place.ClickMixin",
     "place.PlacingMixin",
     "place.StandingMixin",

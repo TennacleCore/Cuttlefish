@@ -41,6 +41,8 @@ public enum Rule {
     LEGACY_HOOK_PHYSICS,
     /** Keys add up instead of meeting on a circle; sneaking slows in flight too. */
     LEGACY_INPUT(Map.of("sneak", 0.3, "item_use", 0.2)),
+    /** Each packet glides another body to its place in equal steps; one without a turn stops a turn. A 1.8 wire rounds to a grid of 32, 0 is exact. */
+    LEGACY_INTERPOLATION(Map.of("steps", 3.0, "grid", 0.0)),
     /** Any rewrite of the stack in use ends the use, and the server's flag about it is ignored. */
     LEGACY_ITEM_USE,
     LEGACY_JUMP,

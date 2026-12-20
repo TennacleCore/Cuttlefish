@@ -21,6 +21,11 @@ class HooksTest {
                 "net.minecraft.client.player.LocalPlayer",
                 "net.minecraft.world.entity.Avatar",
                 "net.minecraft.world.entity.Entity",
+                //? if >=26.3 {
+                "net.minecraft.world.entity.AbstractInterpolationHandler",
+                //?} else {
+                /*"net.minecraft.world.entity.InterpolationHandler",
+                *///?}
                 "net.minecraft.world.entity.LivingEntity",
                 "net.minecraft.world.entity.player.Player",
                 "net.minecraft.world.entity.projectile.FishingHook",

@@ -15,7 +15,7 @@ public final class ChecksGameTest implements FabricClientGameTest {
         TestServer.listen();
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             context.waitTicks(40);
-            for (Checks checks : List.of(new HandChecks(), new PoseChecks(), new PlacementChecks(), new BlockChecks(), new LookChecks())) checks.run(context, world);
+            for (Checks checks : List.of(new HandChecks(), new PoseChecks(), new PlacementChecks(), new BlockChecks(), new LookChecks(), new OtherChecks())) checks.run(context, world);
         }
         Checks.finish();
     }
