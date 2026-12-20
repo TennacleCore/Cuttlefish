@@ -21,6 +21,7 @@ abstract class SneakHeightMixin {
     private EntityDimensions cuttlefish$sneaking(EntityDimensions dimensions, Pose pose) {
         if (pose != Pose.CROUCHING || !Rule.LEGACY_SNEAK_HEIGHT.on()) return dimensions;
         if (!((Object) this instanceof Player player) || !player.level().isClientSide()) return dimensions;
-        return STANDING_DIMENSIONS.withEyeHeight(1.62F - 0.08F);
+        return new EntityDimensions(STANDING_DIMENSIONS.width(), (float) Rule.LEGACY_SNEAK_HEIGHT.get("box"),
+                (float) Rule.LEGACY_SNEAK_HEIGHT.get("eye"), STANDING_DIMENSIONS.attachments(), false);
     }
 }

@@ -18,6 +18,6 @@ abstract class PickMarginMixin {
     @WrapOperation(method = PICK, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getPickRadius()F"))
     private static float cuttlefish$border(Entity target, Operation<Float> original) {
         float radius = original.call(target);
-        return Rule.PICK_MARGIN.on() && target.level().isClientSide() ? Math.max(radius, 0.1F) : radius;
+        return Rule.PICK_MARGIN.on() && target.level().isClientSide() ? Math.max(radius, (float) Rule.PICK_MARGIN.get("margin")) : radius;
     }
 }

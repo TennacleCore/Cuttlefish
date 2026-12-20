@@ -40,7 +40,7 @@ public final class Link {
     private static final Type<Payload> ACK = Payload.channel(Ack.CHANNEL);
     private static final Type<Payload> VELOCITY = Payload.channel(Rule.VELOCITY_SHORTS.id());
 
-    private static boolean greeted;
+    private static volatile boolean greeted;
 
     private Link() {}
 
@@ -64,13 +64,17 @@ public final class Link {
             clear();
             hello();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(Link::clear));
+        // not queued: the client drops its queue when it leaves
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
+            greeted = false;
+            Rule.set(Map.of());
+        });
         ClientConfigurationConnectionEvents.INIT.register((listener, client) -> client.execute(Link::clear));
     }
 
     private static void clear() {
         greeted = false;
-        apply(Set.of());
+        apply(Map.of());
     }
 
     private static void hello() {
@@ -86,12 +90,12 @@ public final class Link {
 
     private static void want(byte[] data) {
         Want want = Want.decode(data);
-        apply(want.ids());
+        apply(want.rules());
         if (ClientPlayNetworking.canSend(ACK)) send(ACK, new Ack(want.seq(), Rule.active()).encode());
     }
 
-    private static void apply(Set<String> ids) {
-        Set<Rule> changed = Rule.set(ids);
+    private static void apply(Map<String, Map<String, Double>> rules) {
+        Set<Rule> changed = Rule.set(rules);
         ClientLevel level = Minecraft.getInstance().level;
         // the client caches every player's box
         if (level != null && changed.contains(Rule.LEGACY_SNEAK_HEIGHT)) level.players().forEach(AbstractClientPlayer::refreshDimensions);

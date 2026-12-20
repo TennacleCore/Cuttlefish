@@ -21,12 +21,12 @@ abstract class SprintMixin {
 
     @ModifyReturnValue(method = "shouldStopRunSprinting", at = @At("RETURN"))
     private boolean cuttlefish$stop(boolean stop) {
-        return stop || cuttlefish$refused();
+        return stop && !Rule.LEGACY_SPRINT.on() || cuttlefish$refused();
     }
 
     @ModifyReturnValue(method = "shouldStopSwimSprinting", at = @At("RETURN"))
     private boolean cuttlefish$stopSwim(boolean stop) {
-        return stop || Rule.SPRINT_OFF.on();
+        return stop && !Rule.LEGACY_SPRINT.on() || Rule.SPRINT_OFF.on();
     }
 
     // 1.8 sneaking is the key, in the air and flying too, not the crouch pose

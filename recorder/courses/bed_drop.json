@@ -1,0 +1,31 @@
+{
+  "blocks": [
+    "stone:0 -3 63 -3 3 63 3",
+    "bed:0 0 64 0",
+    "bed:8 0 64 1"
+  ],
+  "start": [
+    0.5,
+    69,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 40
+    },
+    {
+      "ticks": 25,
+      "keys": "jump"
+    },
+    {
+      "ticks": 30,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 20,
+      "keys": "s sneak"
+    }
+  ]
+}

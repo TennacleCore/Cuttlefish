@@ -17,8 +17,15 @@ class HooksTest {
                 "net.minecraft.client.Minecraft",
                 "net.minecraft.client.player.LocalPlayer",
                 "net.minecraft.world.entity.Avatar",
+                "net.minecraft.world.entity.Entity",
+                "net.minecraft.world.entity.LivingEntity",
                 "net.minecraft.world.entity.player.Player",
-                "net.minecraft.world.entity.projectile.ProjectileUtil"
+                "net.minecraft.world.entity.projectile.ProjectileUtil",
+                "net.minecraft.world.level.block.BubbleColumnBlock",
+                "net.minecraft.world.level.block.HoneyBlock",
+                "net.minecraft.world.level.block.SlimeBlock",
+                "net.minecraft.world.level.block.WebBlock",
+                "net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase"
         ).map(target -> DynamicTest.dynamicTest(target, () -> {
             Class<?> type = Class.forName(target, false, getClass().getClassLoader());
             assertTrue(Arrays.stream(type.getDeclaredMethods()).anyMatch(m -> m.getName().contains("cuttlefish")));

@@ -33,6 +33,11 @@ fabricApi.configureTests {
     enableClientGameTests = true
 }
 
+// the recorded courses, for the running client too
+dependencies { "gametestImplementation"(sourceSets.test.get().output) }
+
+loom.runConfigs.configureEach { vmArg("-Dcuttlefish.courses=${rootProject.file("recorder/courses")}") }
+
 extensions.configure<JavaPluginExtension> {
     withSourcesJar()
     sourceCompatibility = java

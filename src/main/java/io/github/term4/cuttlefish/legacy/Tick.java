@@ -16,7 +16,7 @@ public final class Tick {
         if (Fluids.inLava(b, world)) b.fall *= 0.5F;
 
         control.age(b);
-        control.walk(b, keys);
+        control.walk(b, keys, 0.3, 0.2F);
         Control.unstick(b, world);
         control.sprint(b, keys);
         control.fly(b, keys);
@@ -31,14 +31,14 @@ public final class Tick {
         } else if (b.inWater || Fluids.inLava(b, world)) {
             Fluids.swimUp(b);
         } else if (b.onGround && b.jumpDelay == 0) {
-            Travel.jump(b);
+            Travel.jump(b, Travel.JUMP);
             b.jumpDelay = 10;
         }
 
         b.strafe *= 0.98F;
         b.forward *= 0.98F;
         Travel.travel(b, world);
-        b.airSpeed = (float) (0.02F + (b.sprinting ? 0.02F * 0.3 : 0));
+        b.airSpeed = Travel.airSpeed(b.sprinting);
         if (b.onGround) b.flying = false;
     }
 }

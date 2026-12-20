@@ -12,36 +12,37 @@ import java.util.Map;
 import java.util.Set;
 
 /** One of {@code recorder/courses}, as the recorder reads it. */
-final class Course {
+public final class Course {
 
-    double[] start;
-    int food = 20;
-    boolean flight;
-    Map<String, Integer> effects = Map.of();
-    List<Step> steps;
+    public double[] start;
+    public int food = 20;
+    public boolean flight;
+    public Map<String, Integer> effects = Map.of();
+    public List<Step> steps;
 
-    static final class Step {
-        int ticks = 1;
-        String keys = "";
-        Float yaw;
-        float turn;
-        int[] velocity;
-        double[] teleport;
-        Set<String> relative = Set.of();
-        Integer food;
-        String set;
-        Boolean use;
+    public static final class Step {
+        public int ticks = 1;
+        public String keys = "";
+        public Float yaw;
+        public Float pitch;
+        public float turn;
+        public int[] velocity;
+        public double[] teleport;
+        public Set<String> relative = Set.of();
+        public Integer food;
+        public String set;
+        public Boolean use;
 
-        Keys held() {
+        public Keys held() {
             Set<String> held = Set.of(keys.split(" "));
             return new Keys(held.contains("w"), held.contains("s"), held.contains("a"), held.contains("d"),
                     held.contains("jump"), held.contains("sneak"), held.contains("sprint"));
         }
     }
 
-    static Course read(Path file) throws IOException { return new Gson().fromJson(Files.readString(file), Course.class); }
+    public static Course read(Path file) throws IOException { return new Gson().fromJson(Files.readString(file), Course.class); }
 
-    static List<String> recorded(String name) throws IOException {
+    public static List<String> recorded(String name) throws IOException {
         try (InputStream in = Course.class.getResourceAsStream("/legacy/courses/" + name + ".txt")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
         }

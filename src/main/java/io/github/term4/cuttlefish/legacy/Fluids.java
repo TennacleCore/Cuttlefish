@@ -12,6 +12,11 @@ public final class Fluids {
 
     private Fluids() {}
 
+    /** How it moves against the world, which need not be 1.8's way. */
+    public interface Mover {
+        void move(Body b, Terrain world);
+    }
+
     /** Updates {@code inWater} and lets the current push. */
     public static void water(Body b, Terrain world, double current) {
         Box box = b.box.grow(0, -0.4000000059604645, 0).shrink(0.001);
@@ -52,7 +57,7 @@ public final class Fluids {
 
     public static void swimUp(Body b) { b.motionY += SWIM_UP; }
 
-    static void travelWater(Body b, Terrain world) {
+    public static void travelWater(Body b, Terrain world, Mover mover) {
         double y = b.y;
         float drag = 0.8F;
         float speed = 0.02F;
@@ -63,7 +68,7 @@ public final class Fluids {
             speed += (b.walkSpeed - speed) * strider / 3.0F;
         }
         Travel.push(b, speed);
-        Collision.move(b, world);
+        mover.move(b, world);
         b.motionX *= drag;
         b.motionY *= 0.800000011920929;
         b.motionZ *= drag;
@@ -71,10 +76,10 @@ public final class Fluids {
         hopOut(b, world, y);
     }
 
-    static void travelLava(Body b, Terrain world) {
+    public static void travelLava(Body b, Terrain world, Mover mover) {
         double y = b.y;
         Travel.push(b, 0.02F);
-        Collision.move(b, world);
+        mover.move(b, world);
         b.motionX *= 0.5;
         b.motionY *= 0.5;
         b.motionZ *= 0.5;

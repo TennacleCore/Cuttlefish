@@ -1,0 +1,43 @@
+{
+  "blocks": [
+    "stone:0 -3 63 -3 3 63 3",
+    "stone:0 -9 62 -9 9 62 9",
+    "snow_layer:2 -9 63 4 9 63 9",
+    "soul_sand:0 -9 63 -9 9 63 -4",
+    "stone_slab:0 4 63 -3 9 63 3"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 80,
+      "keys": "w sneak"
+    },
+    {
+      "ticks": 15,
+      "keys": "s"
+    },
+    {
+      "ticks": 12,
+      "keys": "s jump"
+    },
+    {
+      "ticks": 90,
+      "keys": "s sneak"
+    },
+    {
+      "ticks": 40,
+      "keys": "w sneak",
+      "yaw": 45
+    },
+    {
+      "ticks": 40,
+      "keys": "d sneak"
+    }
+  ]
+}

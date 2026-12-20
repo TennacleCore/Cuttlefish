@@ -3,10 +3,22 @@
   "package": "io.github.term4.cuttlefish.mixin",
   "compatibilityLevel": "JAVA_${java}",
   "client": [
+    "block.ShapesMixin",
     "combat.AttackOrderMixin",
     "combat.KnockbackSwordMixin",
     "combat.PickMarginMixin",
     "eye.SneakHeightMixin",
+    "move.BubbleColumnMixin",
+    "move.CollisionMixin",
+    "move.ControlMixin",
+    "move.FloorMixin",
+    "move.FluidMixin",
+    "move.FluidTravelMixin",
+    "move.HoneyMixin",
+    "move.MotionMixin",
+    "move.PlayerMixin",
+    "move.SlimeMixin",
+    "move.WebMixin",
     "sprint.SprintMixin"
   ],
   "injectors": { "defaultRequire": 1 }

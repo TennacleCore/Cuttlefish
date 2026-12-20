@@ -3,37 +3,85 @@ package io.github.term4.cuttlefish.rule;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
-/** What a server can turn on, by the id it uses. All off until asked. */
+/** What a server can turn on, by the id it uses, with the numbers it may send along. All off until asked. */
 public enum Rule {
+    BED_BOUNCE_OFF,
+    BUBBLE_COLUMN_OFF,
+    ENTITY_PUSH_OFF,
+    HONEY_OFF,
     /** 1.8 swings, then attacks; a Knockback sword slows its holder without a sprint. */
     LEGACY_ATTACK,
-    LEGACY_SNEAK_HEIGHT,
-    PICK_MARGIN,
+    /** What you collide with and aim at, block by block. */
+    LEGACY_BLOCKS,
+    /** Only a wall you push into lifts you, not the jump key, and a trapdoor is no ladder. */
+    LEGACY_CLIMBING,
+    /** X before Z, a step up in two tries, boxes that meet exactly, cobwebs, and the push out of a wall. */
+    LEGACY_COLLISION,
+    LEGACY_FLIGHT,
+    /** Also ends swimming. */
+    LEGACY_FLUIDS(Map.of("current", 0.014)),
+    /** Grip of the block right under the feet; the speed in the air follows a sprint a tick late. */
+    LEGACY_FRICTION,
+    /** Keys add up instead of meeting on a circle; sneaking slows in flight too. */
+    LEGACY_INPUT(Map.of("sneak", 0.3, "item_use", 0.2)),
+    LEGACY_JUMP,
+    /** Drops what is left of a motion on each axis alone. */
+    LEGACY_MOMENTUM(Map.of("cutoff", 0.005)),
+    /** A packet every tick, with a position only past a distance. */
+    LEGACY_MOVE_PACKETS(Map.of("distance", 0.03)),
+    LEGACY_SLIME,
+    LEGACY_SNEAK_HEIGHT(Map.of("eye", 1.54, "box", 1.8)),
+    /** Slows for every block of it you touch, at once. */
+    LEGACY_SOUL_SAND,
+    /** Any wall ends a sprint, water does not, and one lasts 30 seconds. */
+    LEGACY_SPRINT,
+    PICK_MARGIN(Map.of("margin", 0.1)),
+    SNEAK_EDGE(Map.of("drop", 1.0)),
     SPRINT_ITEM_USE,
     SPRINT_OFF,
     SPRINT_SNEAK,
     VELOCITY_SHORTS;
 
-    private final String id = name().toLowerCase(java.util.Locale.ROOT);
+    private final String id = name().toLowerCase(Locale.ROOT);
+    private final Map<String, Double> defaults;
+    private volatile Map<String, Double> values;
     private volatile boolean on;
+
+    Rule() { this(Map.of()); }
+
+    Rule(Map<String, Double> defaults) {
+        this.defaults = defaults;
+        this.values = defaults;
+    }
 
     public String id() { return id; }
 
     public boolean on() { return on; }
 
+    /** The server's number, or 1.8's. */
+    public double get(String key) { return values.get(key); }
+
+    public Map<String, Double> defaults() { return defaults; }
+
     public static List<String> ids() { return Arrays.stream(values()).map(Rule::id).toList(); }
 
     public static List<String> active() { return Arrays.stream(values()).filter(Rule::on).map(Rule::id).toList(); }
 
-    /** Turns on exactly these, skipping ids this version does not know. Returns what changed. */
-    public static Set<Rule> set(Set<String> ids) {
+    /** Turns on exactly these, skipping ids and keys this version does not know. Returns what changed. */
+    public static Set<Rule> set(Map<String, Map<String, Double>> wanted) {
         Set<Rule> changed = EnumSet.noneOf(Rule.class);
         for (Rule rule : values()) {
-            boolean want = ids.contains(rule.id);
-            if (rule.on != want) changed.add(rule);
-            rule.on = want;
+            Map<String, Double> sent = wanted.get(rule.id);
+            Map<String, Double> values = new TreeMap<>(rule.defaults);
+            if (sent != null) values.replaceAll((key, value) -> Double.isFinite(sent.getOrDefault(key, value)) ? sent.getOrDefault(key, value) : value);
+            if (rule.on != (sent != null) || !rule.values.equals(values)) changed.add(rule);
+            rule.values = values;
+            rule.on = sent != null;
         }
         return changed;
     }

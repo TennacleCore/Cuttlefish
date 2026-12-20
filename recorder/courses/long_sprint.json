@@ -1,6 +1,6 @@
 {
   "blocks": [
-    "stone:0 -1 63 -2 1 63 190"
+    "stone:0 -12 63 -12 12 63 12"
   ],
   "start": [
     0.5,
@@ -12,7 +12,8 @@
   "steps": [
     {
       "ticks": 605,
-      "keys": "w sprint"
+      "keys": "w sprint",
+      "turn": 4.0
     },
     {
       "ticks": 5

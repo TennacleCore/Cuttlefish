@@ -8,14 +8,19 @@ public final class Travel {
 
     /** Less than this left on an axis is dropped. */
     public static final double CUTOFF = 0.005;
+    public static final float JUMP = 0.42F;
     private static final double CLIMB_SPEED = 0.15F;
 
     private Travel() {}
 
+    public static float airSpeed(boolean sprinting) { return (float) (0.02F + (sprinting ? 0.02F * 0.3 : 0)); }
+
+    public static float groundSpeed(float walkSpeed, float grip) { return walkSpeed * (0.16277136F / (grip * grip * grip)); }
+
     public static double cut(double motion, double below) { return Math.abs(motion) < below ? 0 : motion; }
 
-    public static void jump(Body b) {
-        b.motionY = 0.42F;
+    public static void jump(Body b, float up) {
+        b.motionY = up;
         if (b.jumpBoost > 0) b.motionY += b.jumpBoost * 0.1F;
         if (b.sprinting) {
             float yaw = b.yaw * 0.017453292F;
@@ -47,9 +52,9 @@ public final class Travel {
             b.airSpeed = air;
             b.motionY = up * 0.6;
         } else if (b.inWater) {
-            Fluids.travelWater(b, world);
+            Fluids.travelWater(b, world, Collision::move);
         } else if (Fluids.inLava(b, world)) {
-            Fluids.travelLava(b, world);
+            Fluids.travelLava(b, world, Collision::move);
         } else {
             walk(b, world);
         }
@@ -57,7 +62,7 @@ public final class Travel {
 
     private static void walk(Body b, Terrain world) {
         float grip = b.onGround ? slipperiness(b, world) * 0.91F : 0.91F;
-        push(b, b.onGround ? b.walkSpeed * (0.16277136F / (grip * grip * grip)) : b.airSpeed);
+        push(b, b.onGround ? groundSpeed(b.walkSpeed, grip) : b.airSpeed);
         if (onLadder(b, world)) climb(b);
         Collision.move(b, world);
         if (b.hitWall && onLadder(b, world)) b.motionY = 0.2;
@@ -74,7 +79,7 @@ public final class Travel {
 
     public static boolean onLadder(Body b, Terrain world) { return world.kind(floor(b.x), floor(b.y), floor(b.z)).climbable(); }
 
-    private static void climb(Body b) {
+    public static void climb(Body b) {
         b.motionX = Math.clamp(b.motionX, -CLIMB_SPEED, CLIMB_SPEED);
         b.motionZ = Math.clamp(b.motionZ, -CLIMB_SPEED, CLIMB_SPEED);
         b.fall = 0;

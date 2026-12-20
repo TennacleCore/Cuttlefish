@@ -19,21 +19,22 @@ public final class Control {
 
     /** Ages the timers; before {@link #walk}. */
     public void age(Body b) {
+        if (!b.sprinting) sprintLeft = 0;
         if (sprintLeft > 0 && --sprintLeft == 0) sprint(b, false);
         if (doubleTap > 0) doubleTap--;
     }
 
     /** Keys add up; only moving shortens a diagonal. */
-    public void walk(Body b, Keys keys) {
+    public void walk(Body b, Keys keys, double sneak, double itemUse) {
         float strafe = (keys.left() ? 1 : 0) - (keys.right() ? 1 : 0);
         float forward = (keys.forward() ? 1 : 0) - (keys.back() ? 1 : 0);
         if (keys.sneak()) {
-            strafe = (float) (strafe * 0.3);
-            forward = (float) (forward * 0.3);
+            strafe = (float) (strafe * sneak);
+            forward = (float) (forward * sneak);
         }
         if (b.using) {
-            strafe *= 0.2F;
-            forward *= 0.2F;
+            strafe *= (float) itemUse;
+            forward *= (float) itemUse;
             doubleTap = 0;
         }
         b.strafe = strafe;
@@ -76,15 +77,15 @@ public final class Control {
     /** Pushes a player out of a wall it ended up in, from each corner. */
     public static void unstick(Body b, Terrain world) {
         double reach = Body.WIDTH * 0.35;
-        double y = b.box.minY() + 0.5;
-        unstick(b, world, b.x - reach, y, b.z + reach);
-        unstick(b, world, b.x - reach, y, b.z - reach);
-        unstick(b, world, b.x + reach, y, b.z - reach);
-        unstick(b, world, b.x + reach, y, b.z + reach);
+        unstick(b, world, b.x - reach, b.z + reach);
+        unstick(b, world, b.x - reach, b.z - reach);
+        unstick(b, world, b.x + reach, b.z - reach);
+        unstick(b, world, b.x + reach, b.z + reach);
     }
 
-    private static void unstick(Body b, Terrain world, double atX, double atY, double atZ) {
-        int x = floor(atX), y = floor(atY), z = floor(atZ);
+    /** One corner of it. */
+    public static void unstick(Body b, Terrain world, double atX, double atZ) {
+        int x = floor(atX), y = floor(b.box.minY() + 0.5), z = floor(atZ);
         if (open(world, x, y, z)) return;
         double west = atX - x, north = atZ - z;
         double nearest = 9999;

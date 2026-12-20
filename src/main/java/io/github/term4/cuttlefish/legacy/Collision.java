@@ -49,7 +49,8 @@ public final class Collision {
         Kind floor = floorKind(b, world);
         if (y != step.y) land(b, floor);
         if (!b.flying && !atEdge && b.onGround) walkOn(b, floor);
-        passThrough(b, world);
+        soulSand(b, world);
+        web(b, world);
     }
 
     /** What it stands on, looked for 0.2 under its feet. */
@@ -126,22 +127,29 @@ public final class Collision {
         return walls;
     }
 
-    /** Soul sand slows once for every block of it, not once for all. */
-    public static void passThrough(Body b, Terrain world) {
+    /** Slows once for every block of it, not once for all. */
+    public static void soulSand(Body b, Terrain world) {
+        for (int n = touching(b, world, Kind.SOUL_SAND); n > 0; n--) {
+            b.motionX *= 0.4;
+            b.motionZ *= 0.4;
+        }
+    }
+
+    public static boolean inWeb(Body b, Terrain world) { return touching(b, world, Kind.WEB) > 0; }
+
+    private static void web(Body b, Terrain world) {
+        if (!inWeb(b, world)) return;
+        b.inWeb = true;
+        b.fall = 0;
+    }
+
+    private static int touching(Body b, Terrain world, Kind kind) {
         Box in = b.box.shrink(0.001);
+        int blocks = 0;
         for (int x = floor(in.minX()); x <= floor(in.maxX()); x++)
             for (int y = floor(in.minY()); y <= floor(in.maxY()); y++)
                 for (int z = floor(in.minZ()); z <= floor(in.maxZ()); z++)
-                    switch (world.kind(x, y, z)) {
-                        case SOUL_SAND -> {
-                            b.motionX *= 0.4;
-                            b.motionZ *= 0.4;
-                        }
-                        case WEB -> {
-                            b.inWeb = true;
-                            b.fall = 0;
-                        }
-                        default -> {}
-                    }
+                    if (world.kind(x, y, z) == kind) blocks++;
+        return blocks;
     }
 }

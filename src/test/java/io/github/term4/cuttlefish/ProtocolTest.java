@@ -33,7 +33,7 @@ class ProtocolTest {
     void want() {
         Want want = Want.decode(hex("ac02 02 0a 737072696e745f6f6666 00 01 61 01 01 62 3ff0000000000000"));
         assertEquals(300, want.seq());
-        assertEquals(Set.of("sprint_off", "a"), want.ids());
+        assertEquals(Map.of("sprint_off", Map.of(), "a", Map.of("b", 1.0)), want.rules());
     }
 
     @Test
@@ -53,11 +53,21 @@ class ProtocolTest {
 
     @Test
     void wantIsTheWholeSet() {
-        assertEquals(Set.of(Rule.SPRINT_OFF), Rule.set(Set.of("sprint_off", "from_the_future")));
+        assertEquals(Set.of(Rule.SPRINT_OFF), Rule.set(Map.of("sprint_off", Map.of(), "from_the_future", Map.of())));
         assertEquals(List.of("sprint_off"), Rule.active());
-        assertEquals(Set.of(Rule.SPRINT_OFF, Rule.PICK_MARGIN), Rule.set(Set.of("pick_margin")));
+        assertEquals(Set.of(Rule.SPRINT_OFF, Rule.PICK_MARGIN), Rule.set(Map.of("pick_margin", Map.of())));
         assertFalse(Rule.SPRINT_OFF.on());
         assertTrue(Rule.PICK_MARGIN.on());
-        Rule.set(Set.of());
+        Rule.set(Map.of());
+    }
+
+    @Test
+    void valuesAreTheServers() {
+        Rule.set(Map.of("sneak_edge", Map.of("drop", 0.6, "from_the_future", 1.0), "pick_margin", Map.of("margin", Double.NaN)));
+        assertEquals(0.6, Rule.SNEAK_EDGE.get("drop"));
+        assertEquals(0.1, Rule.PICK_MARGIN.get("margin"));
+        assertEquals(Set.of(Rule.SNEAK_EDGE), Rule.set(Map.of("sneak_edge", Map.of(), "pick_margin", Map.of())));
+        assertEquals(1.0, Rule.SNEAK_EDGE.get("drop"));
+        Rule.set(Map.of());
     }
 }

@@ -27,7 +27,8 @@ public final class Body {
     public float stepHeight = 0.6F;
     /** Levels of Jump Boost. */
     public int jumpBoost;
-    public int depthStrider;
+    /** Levels; a newer server may send a fraction. */
+    public float depthStrider;
     public int food = 20;
     public boolean blind;
 
