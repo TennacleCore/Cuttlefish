@@ -24,6 +24,7 @@ public final class TestServer {
     static volatile int hellos;
     public static volatile int ackSeq;
     static volatile List<String> acked = List.of();
+    static volatile boolean refused;
     private static int seq;
 
     private TestServer() {}
@@ -40,13 +41,18 @@ public final class TestServer {
             Wire.Reader in = new Wire.Reader(payload.data());
             int answered = in.varInt();
             acked = strings(in);
+            refused = in.bool();
             ackSeq = answered;
         });
     }
 
-    public static int want(MinecraftServer server, String... ids) {
+    public static int want(MinecraftServer server, String... ids) { return want(server, List.of(), ids); }
+
+    static int want(MinecraftServer server, List<String> required, String... ids) {
         Wire.Writer out = new Wire.Writer().varInt(++seq).varInt(ids.length);
         for (String id : ids) out.string(id).varInt(0);
+        out.varInt(required.size());
+        required.forEach(out::string);
         send(server, WANT, out.bytes());
         return seq;
     }

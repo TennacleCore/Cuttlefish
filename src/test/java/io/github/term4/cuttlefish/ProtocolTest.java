@@ -26,8 +26,8 @@ class ProtocolTest {
 
     @Test
     void hello() {
-        byte[] bytes = new Hello("0.1.0", List.of("sprint_off"), Map.of("animatium", "4.5")).encode();
-        assertArrayEquals(hex("05 302e312e30 01 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35"), bytes);
+        byte[] bytes = new Hello("0.1.0", List.of("sprint_off"), Map.of("animatium", "4.5"), true).encode();
+        assertArrayEquals(hex("05 302e312e30 01 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35 01"), bytes);
     }
 
     @Test
@@ -35,11 +35,20 @@ class ProtocolTest {
         Want want = Want.decode(hex("ac02 02 0a 737072696e745f6f6666 00 01 61 01 01 62 3ff0000000000000"));
         assertEquals(300, want.seq());
         assertEquals(Map.of("sprint_off", Map.of(), "a", Map.of("b", 1.0)), want.rules());
+        assertEquals(Set.of(), want.required(), "a server that names none");
+        assertEquals(Set.of("sprint_off"), Want.decode(hex("01 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666")).required());
     }
 
     @Test
     void ack() {
-        assertArrayEquals(hex("ac02 01 0a 737072696e745f6f6666"), new Ack(300, List.of("sprint_off")).encode());
+        assertArrayEquals(hex("ac02 01 0a 737072696e745f6f6666 00"), new Ack(300, List.of("sprint_off"), false).encode());
+    }
+
+    @Test
+    void refusingOnlyKeeps() {
+        Want want = new Want(1, Map.of("a", Map.of(), "b", Map.of(), "c", Map.of()), Set.of("a", "b"));
+        assertEquals(Map.of(), want.refused(List.of()));
+        assertEquals(Map.of("a", Map.of()), want.refused(List.of("a", "c")), "c is the player's to drop");
     }
 
     @Test

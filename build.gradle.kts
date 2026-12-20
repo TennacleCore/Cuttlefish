@@ -9,12 +9,20 @@ base.archivesName = sc.properties["mod.id"]
 
 val java = if (sc.current.parsed >= "26.1") JavaVersion.VERSION_25 else JavaVersion.VERSION_21
 
+repositories {
+    maven("https://maven.terraformersmc.com/releases/") {
+        content { includeGroup("com.terraformersmc") }
+    }
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:${sc.current.version}")
     loomx.applyMojangMappings()
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
     for (module in listOf("fabric-networking-api-v1", "fabric-command-api-v2", "fabric-resource-loader-v1", "fabric-client-gametest-api-v1"))
         modImplementation(fabricApi.module(module, sc.properties["deps.fabric_api"]))
+
+    modCompileOnly("com.terraformersmc:modmenu:${sc.properties["deps.mod_menu"]}") { isTransitive = false }
 
     testImplementation("net.fabricmc:fabric-loader-junit:${sc.properties["deps.fabric_loader"]}")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.term4.cuttlefish.rule.Rule;
+import io.github.term4.cuttlefish.screen.SettingsScreen;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
@@ -13,7 +14,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 import java.util.List;
 
-/** {@code /cuttlefish}: what this server has on. {@code /cuttlefish <setting> [value]}: the player's own. */
+/** {@code /cuttlefish}: what this server has on. {@code /cuttlefish settings}: the screen. {@code /cuttlefish <setting> [value]}: one of the player's own. */
 final class CuttlefishCommand {
 
     private CuttlefishCommand() {}
@@ -27,6 +28,11 @@ final class CuttlefishCommand {
                         : "Cuttlefish " + Cuttlefish.version() + ": " + String.join(", ", on)));
                 return on.size();
             });
+            // the chat closes after the command
+            root.then(literal("settings").executes(context -> {
+                context.getSource().getClient().schedule(() -> SettingsScreen.open(new SettingsScreen(null)));
+                return 1;
+            }));
             for (Setting setting : Setting.values()) {
                 LiteralArgumentBuilder<FabricClientCommandSource> own = literal(setting.id()).executes(context -> tell(context.getSource(), setting));
                 for (String option : setting.options()) {

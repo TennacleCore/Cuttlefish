@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish.link;
 
 import com.mojang.authlib.GameProfile;
+import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -35,6 +36,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             this.world = world;
             context.waitFor(client -> !TestServer.offered.isEmpty(), 400);
             connects();
+            refuses();
             sneakHeight();
             sprint();
             aim();
@@ -58,6 +60,34 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         rules("sprint_off", "from_the_future");
         equal("acked", List.of("sprint_off"), TestServer.acked);
         rules();
+    }
+
+    private void refuses() {
+        want(List.of("sprint_off"), "sprint_off", "pick_margin");
+        equal("on", List.of("pick_margin", "sprint_off"), Rule.active());
+        choose("false");
+        equal("refused, but required", List.of("sprint_off"), Rule.active());
+        equal("the server is told", List.of("sprint_off"), TestServer.acked);
+        equal("of the refusal", true, TestServer.refused);
+        want(List.of("sprint_off"), "sprint_off", "pick_margin");
+        equal("still held", List.of("sprint_off"), Rule.active());
+        want(List.of());
+        want(List.of("sprint_off"), "sprint_off", "pick_margin");
+        equal("refusing turns none on", List.of(), Rule.active());
+        choose("true");
+        equal("back on at once", List.of("pick_margin", "sprint_off"), TestServer.acked);
+        equal("and told", false, TestServer.refused);
+        rules();
+    }
+
+    private void choose(String value) {
+        context.runOnClient(client -> Setting.SERVER_RULES.set(value));
+        context.waitTicks(5);
+    }
+
+    private void want(List<String> required, String... ids) {
+        int seq = world.getServer().computeOnServer(server -> TestServer.want(server, required, ids));
+        context.waitFor(client -> TestServer.ackSeq == seq, 100);
     }
 
     private void sneakHeight() {

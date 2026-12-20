@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish.link;
 
 import io.github.term4.cuttlefish.Cuttlefish;
+import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.protocol.Ack;
 import io.github.term4.cuttlefish.protocol.ExplosionPush;
 import io.github.term4.cuttlefish.protocol.Hello;
@@ -19,6 +20,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 //? if >=26.1 {
 import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents;
 //?} else {
@@ -44,6 +46,7 @@ public final class Link {
     private static final Type<Payload> VELOCITY = Payload.channel(Rule.VELOCITY_SHORTS.id());
 
     private static volatile boolean greeted;
+    private static @Nullable Want last;
 
     private Link() {}
 
@@ -71,6 +74,7 @@ public final class Link {
         // not queued: the client drops its queue when it leaves
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
             greeted = false;
+            last = null;
             Rule.set(Map.of());
         });
         ClientConfigurationConnectionEvents.INIT.register((listener, client) -> client.execute(Link::clear));
@@ -78,6 +82,7 @@ public final class Link {
 
     private static void clear() {
         greeted = false;
+        last = null;
         apply(Map.of());
     }
 
@@ -89,14 +94,28 @@ public final class Link {
             FabricLoader.getInstance().getModContainer(id)
                     .ifPresent(mod -> beside.put(id, mod.getMetadata().getVersion().getFriendlyString()));
         }
-        send(HELLO, new Hello(Cuttlefish.version(), Rule.ids(), beside).encode());
+        send(HELLO, new Hello(Cuttlefish.version(), Rule.ids(), beside, refuses()).encode());
     }
 
     private static void want(byte[] data) {
-        Want want = Want.decode(data);
-        apply(want.rules());
-        if (ClientPlayNetworking.canSend(ACK)) send(ACK, new Ack(want.seq(), Rule.active()).encode());
+        last = Want.decode(data);
+        obey(last);
     }
+
+    private static void obey(Want want) {
+        apply(refuses() ? want.refused(Rule.active()) : want.rules());
+        if (ClientPlayNetworking.canSend(ACK)) send(ACK, new Ack(want.seq(), Rule.active(), refuses()).encode());
+    }
+
+    private static boolean refuses() { return !Setting.SERVER_RULES.on(); }
+
+    /** The player turned {@link Setting#SERVER_RULES} on or off: the server's last want, judged again. */
+    public static void refusalChanged() {
+        if (last != null) obey(last);
+    }
+
+    /** Whether a rule the player refuses stays on until the game that needs it is over. */
+    public static boolean held() { return refuses() && !Rule.active().isEmpty(); }
 
     private static void apply(Map<String, Map<String, Double>> rules) {
         Set<Rule> changed = Rule.set(rules);

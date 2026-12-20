@@ -5,12 +5,15 @@ plays like vanilla.
 
 Each server turns on the rules it wants. `/cuttlefish` lists what the one you are on has on.
 
-Your own settings work everywhere and change only what you see:
+`/cuttlefish settings` opens your own settings, and so does Mod Menu if you have it. Each is a command too:
 
 | | |
 |---|---|
+| `/cuttlefish server_rules true` or `false` | whether servers may turn on their rules. On by default. With it off you play like vanilla, and a server can keep you out of games that need its rules. Turned off during a game, it waits until that game is over |
 | `/cuttlefish smooth_particles true` or `false` | particles change their picture every frame instead of 20 times a second. On by default |
 | `/cuttlefish sneak_camera server`, `modern`, `1.8` or `1.7` | how the view moves when you sneak: as the server's rules have it (the default), the modern glide, 1.8's snap or 1.7's glide. Your aim is not affected |
+
+To see a server's rules on the F3 screen, press F3 + F6 and turn on `cuttlefish:rules`.
 
 ## Versions
 

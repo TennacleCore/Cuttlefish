@@ -1,0 +1,70 @@
+package io.github.term4.cuttlefish.check;
+
+import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.rule.Rule;
+import io.github.term4.cuttlefish.screen.RulesEntry;
+import io.github.term4.cuttlefish.screen.SettingsScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+//? if >=26.4 {
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.resources.ResourceKey;
+//?}
+
+import java.util.stream.Stream;
+
+/** The player's side: the settings screen and the F3 entry. */
+public final class ScreenChecks extends Checks {
+
+    @Override
+    protected void run() {
+        context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish settings"));
+        context.waitForScreen(SettingsScreen.class);
+        context.takeScreenshot("settings-none");
+        rules(Rule.ids().toArray(String[]::new));
+        equal("the screen follows the rules", true, context.computeOnClient(client -> screen(client) instanceof SettingsScreen));
+        context.takeScreenshot("settings-all");
+
+        equal("buttons", (long) Setting.values().length, context.computeOnClient(client -> buttons(screen(client)).count()));
+        cycle(2);
+        equal("a click on the sneak camera", "modern", Setting.SNEAK_CAMERA.value());
+        context.runOnClient(client -> Setting.SNEAK_CAMERA.set("server"));
+
+        context.setScreen(() -> null);
+        context.runOnClient(client -> client.debugEntries.setStatus(entry(), DebugScreenEntryStatus.ALWAYS_ON));
+        context.waitTicks(3);
+        context.takeScreenshot("rules-entry");
+        context.runOnClient(client -> client.debugEntries.setStatus(entry(), DebugScreenEntryStatus.NEVER));
+    }
+
+    //? if >=26.4 {
+    private static ResourceKey<DebugScreenEntry> entry() { return ResourceKey.create(ClientRegistries.DEBUG_SCREEN_ENTRY, RulesEntry.ID); }
+    //?} else {
+    /*private static net.minecraft.resources.Identifier entry() { return RulesEntry.ID; }
+    *///?}
+
+    private void cycle(int button) {
+        context.runOnClient(client -> {
+            CycleButton<?> clicked = buttons(screen(client)).skip(button).findFirst().orElseThrow();
+            clicked.mouseScrolled(0, 0, 0, -1);
+        });
+    }
+
+    private static Screen screen(Minecraft client) {
+        //? if >=26.1 {
+        return client.gui.screen();
+        //?} else {
+        /*return client.screen;
+        *///?}
+    }
+
+    private static Stream<CycleButton<?>> buttons(GuiEventListener from) {
+        if (from instanceof CycleButton<?> button) return Stream.of(button);
+        return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::buttons) : Stream.empty();
+    }
+}

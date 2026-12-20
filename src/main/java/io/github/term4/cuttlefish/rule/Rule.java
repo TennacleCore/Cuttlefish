@@ -26,6 +26,10 @@ public enum Rule {
     GLIDE_OFF,
     GLIDE_POSE_OFF,
     HONEY_OFF,
+    /** Health, hunger, armor, air and experience; the hotbar stays. */
+    HUD_BARS_OFF,
+    /** Snowballs and eggs break on a block without the server's word. */
+    IMPACT_PARTICLES,
     /** 1.8 swings, then attacks; a Knockback sword slows its holder without a sprint. */
     LEGACY_ATTACK,
     /** What you collide with and aim at, block by block. */
@@ -80,7 +84,9 @@ public enum Rule {
     THROW_SWING_OFF,
     VELOCITY_SHORTS,
     /** No block holds water: a bucket pours beside it, and one placed in water displaces it. */
-    WATERLOGGING_OFF;
+    WATERLOGGING_OFF,
+    /** A stack the server marks shows 1.8's count, a red 0 too. */
+    ZERO_COUNTS;
 
     private final String id = name().toLowerCase(Locale.ROOT);
     private final Map<String, Double> defaults;

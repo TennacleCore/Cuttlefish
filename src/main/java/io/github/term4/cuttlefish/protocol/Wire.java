@@ -28,6 +28,11 @@ public final class Wire {
             return this;
         }
 
+        public Writer bool(boolean value) {
+            out.write(value ? 1 : 0);
+            return this;
+        }
+
         public byte[] bytes() { return out.toByteArray(); }
     }
 
@@ -58,6 +63,10 @@ public final class Wire {
             in.get(bytes);
             return new String(bytes, StandardCharsets.UTF_8);
         }
+
+        public boolean more() { return in.hasRemaining(); }
+
+        public boolean bool() { return in.get() != 0; }
 
         public short int16() { return in.getShort(); }
 

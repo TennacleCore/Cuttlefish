@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish;
 
+import io.github.term4.cuttlefish.link.Link;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -11,9 +12,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
-/** The player's own choices, on every server: looks, never anything a server could notice. */
+/** The player's own choices, on every server. Looks, but for the first. */
 public enum Setting {
 
+    /** Off plays as vanilla, and a server may keep the player out of a game that needs its rules. */
+    SERVER_RULES("true", "false"),
     /** A particle's picture follows the frame, not the tick. */
     SMOOTH_PARTICLES("true", "false"),
     /** How the camera sneaks. The aim is the server's alone. */
@@ -38,8 +41,10 @@ public enum Setting {
 
     public void set(String value) {
         if (!options.contains(value)) throw new IllegalArgumentException(id() + " has no " + value);
+        if (value.equals(this.value)) return;
         this.value = value;
         save(file());
+        if (this == SERVER_RULES) Link.refusalChanged();
     }
 
     static void load() { load(file()); }

@@ -17,6 +17,14 @@ class HooksTest {
                 "net.minecraft.client.Camera",
                 "net.minecraft.client.KeyMapping",
                 "net.minecraft.client.Minecraft",
+                //? if >=26.1 {
+                "net.minecraft.client.gui.GuiGraphicsExtractor",
+                "net.minecraft.client.gui.Hud",
+                //?} else {
+                /*"net.minecraft.client.gui.Gui",
+                "net.minecraft.client.gui.GuiGraphics",
+                *///?}
+                "net.minecraft.client.gui.components.debug.DebugScreenEntries",
                 "net.minecraft.client.multiplayer.MultiPlayerGameMode",
                 //? if >=26.3
                 "net.minecraft.client.multiplayer.ClientPacketListener",
@@ -32,6 +40,7 @@ class HooksTest {
                 "net.minecraft.world.entity.LivingEntity",
                 "net.minecraft.world.entity.player.Player",
                 "net.minecraft.world.entity.projectile.FishingHook",
+                "net.minecraft.world.entity.projectile.Projectile",
                 "net.minecraft.world.entity.projectile.ProjectileUtil",
                 "net.minecraft.world.inventory.Slot",
                 "net.minecraft.world.item.BlockItem",
