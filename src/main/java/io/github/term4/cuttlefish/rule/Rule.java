@@ -10,9 +10,14 @@ import java.util.TreeMap;
 
 /** What a server can turn on, by the id it uses, with the numbers it may send along. All off until asked. */
 public enum Rule {
+    /** No crouching on its own where standing does not fit. */
+    AUTO_SNEAK_OFF,
     BED_BOUNCE_OFF,
     BUBBLE_COLUMN_OFF,
+    CRAWL_POSE_OFF,
     ENTITY_PUSH_OFF,
+    GLIDE_OFF,
+    GLIDE_POSE_OFF,
     HONEY_OFF,
     /** 1.8 swings, then attacks; a Knockback sword slows its holder without a sprint. */
     LEGACY_ATTACK,
@@ -27,6 +32,8 @@ public enum Rule {
     LEGACY_FLUIDS(Map.of("current", 0.014)),
     /** Grip of the block right under the feet; the speed in the air follows a sprint a tick late. */
     LEGACY_FRICTION,
+    /** Moves at once, bounces along walls and bobs by how deep it sits. */
+    LEGACY_HOOK_PHYSICS,
     /** Keys add up instead of meeting on a circle; sneaking slows in flight too. */
     LEGACY_INPUT(Map.of("sneak", 0.3, "item_use", 0.2)),
     LEGACY_JUMP,
@@ -34,17 +41,23 @@ public enum Rule {
     LEGACY_MOMENTUM(Map.of("cutoff", 0.005)),
     /** A packet every tick, with a position only past a distance. */
     LEGACY_MOVE_PACKETS(Map.of("distance", 0.03)),
+    /** Checks for anyone in the way before sending, by its own boxes. */
+    LEGACY_PLACEMENT,
     LEGACY_SLIME,
     LEGACY_SNEAK_HEIGHT(Map.of("eye", 1.54, "box", 1.8)),
     /** Slows for every block of it you touch, at once. */
     LEGACY_SOUL_SAND,
     /** Any wall ends a sprint, water does not, and one lasts 30 seconds. */
     LEGACY_SPRINT,
+    OFFHAND_OFF,
     PICK_MARGIN(Map.of("margin", 0.1)),
     SNEAK_EDGE(Map.of("drop", 1.0)),
     SPRINT_ITEM_USE,
     SPRINT_OFF,
     SPRINT_SNEAK,
+    SWIM_POSE_OFF,
+    /** Nothing used in the air swings the arm but a fishing rod. */
+    THROW_SWING_OFF,
     VELOCITY_SHORTS;
 
     private final String id = name().toLowerCase(Locale.ROOT);

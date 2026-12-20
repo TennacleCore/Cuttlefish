@@ -42,8 +42,10 @@ public final class Course {
 
     public static Course read(Path file) throws IOException { return new Gson().fromJson(Files.readString(file), Course.class); }
 
-    public static List<String> recorded(String name) throws IOException {
-        try (InputStream in = Course.class.getResourceAsStream("/legacy/courses/" + name + ".txt")) {
+    public static List<String> recorded(String name) throws IOException { return recorded("courses", name); }
+
+    public static List<String> recorded(String folder, String name) throws IOException {
+        try (InputStream in = Course.class.getResourceAsStream("/legacy/" + folder + "/" + name + ".txt")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
         }
     }

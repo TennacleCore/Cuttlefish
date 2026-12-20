@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     id("dev.kikugie.loom-back-compat")
 }
@@ -37,6 +39,22 @@ fabricApi.configureTests {
 dependencies { "gametestImplementation"(sourceSets.test.get().output) }
 
 loom.runConfigs.configureEach { vmArg("-Dcuttlefish.courses=${rootProject.file("recorder/courses")}") }
+
+// three parts, each in a client of its own, so they can run at once
+val gameTests = listOf("Rules", "Checks", "Courses").map { part ->
+    loom.runConfigs.create("client$part") {
+        inherit(loom.runConfigs["clientGameTest"])
+        runDirectory = layout.buildDirectory.dir("run/client$part")
+        vmArg("-Dcuttlefish.gametest=$part")
+    }
+    "runClient$part"
+}
+// a hung client fails
+tasks.matching { it.name in gameTests }.configureEach { timeout = Duration.ofMinutes(4) }
+tasks.register("gameTests") {
+    group = "verification"
+    dependsOn(gameTests)
+}
 
 extensions.configure<JavaPluginExtension> {
     withSourcesJar()

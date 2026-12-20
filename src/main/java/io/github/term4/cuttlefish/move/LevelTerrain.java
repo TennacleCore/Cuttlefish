@@ -2,7 +2,7 @@ package io.github.term4.cuttlefish.move;
 
 import io.github.term4.cuttlefish.legacy.Box;
 import io.github.term4.cuttlefish.legacy.Terrain;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
@@ -17,21 +17,29 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-/** The client's world, as a 1.8 player sees it. */
-record LevelTerrain(LocalPlayer player) implements Terrain {
+/** The client's world, as this entity would have met it in 1.8. */
+public record LevelTerrain(Entity entity) implements Terrain {
 
-    private BlockState at(int x, int y, int z) { return player.level().getBlockState(new BlockPos(x, y, z)); }
+    private BlockState at(int x, int y, int z) { return entity.level().getBlockState(new BlockPos(x, y, z)); }
 
     @Override
     public void boxes(int x, int y, int z, Box area, List<Box> out) {
         BlockPos pos = new BlockPos(x, y, z);
-        BlockState state = player.level().getBlockState(pos);
-        if (!state.isAir()) add(state.getCollisionShape(player.level(), pos, CollisionContext.of(player)), x, y, z, area, out);
+        BlockState state = entity.level().getBlockState(pos);
+        if (!state.isAir()) add(state.getCollisionShape(entity.level(), pos, CollisionContext.of(entity)), x, y, z, area, out);
+    }
+
+    @Override
+    public void outline(int x, int y, int z, List<Box> out) {
+        BlockPos pos = new BlockPos(x, y, z);
+        BlockState state = entity.level().getBlockState(pos);
+        if (state.isAir()) return;
+        for (AABB box : state.getShape(entity.level(), pos, CollisionContext.of(entity)).toAabbs()) out.add(Moves.legacy(box));
     }
 
     @Override
     public void entities(Box area, List<Box> out) {
-        for (VoxelShape shape : player.level().getEntityCollisions(player, Moves.modern(area))) add(shape, 0, 0, 0, area, out);
+        for (VoxelShape shape : entity.level().getEntityCollisions(entity, Moves.modern(area))) add(shape, 0, 0, 0, area, out);
     }
 
     private static void add(VoxelShape shape, int x, int y, int z, Box area, List<Box> out) {
@@ -42,7 +50,7 @@ record LevelTerrain(LocalPlayer player) implements Terrain {
         }
     }
 
-    @Override public boolean loaded(int x, int z) { return player.level().hasChunk(x, z); }
+    @Override public boolean loaded(int x, int z) { return entity.level().hasChunk(x, z); }
 
     @Override
     public Kind kind(int x, int y, int z) {
@@ -68,7 +76,7 @@ record LevelTerrain(LocalPlayer player) implements Terrain {
 
     @Override public boolean lava(int x, int y, int z) { return at(x, y, z).getFluidState().is(FluidTags.LAVA); }
 
-    @Override public boolean cube(int x, int y, int z) { return at(x, y, z).isRedstoneConductor(player.level(), new BlockPos(x, y, z)); }
+    @Override public boolean cube(int x, int y, int z) { return at(x, y, z).isRedstoneConductor(entity.level(), new BlockPos(x, y, z)); }
 
     @Override public boolean blocks(int x, int y, int z) {
         BlockState state = at(x, y, z);

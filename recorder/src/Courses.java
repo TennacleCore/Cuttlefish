@@ -119,7 +119,7 @@ final class Courses {
     }
 
     /** Every line the course places, or each of its blocks if they come out different. */
-    private static List<String> blocks(Course course) throws ReflectiveOperationException {
+    static List<String> blocks(Course course) throws ReflectiveOperationException {
         Client client = new Client();
         List<String> lines = new ArrayList<>(course.blocks);
         lines.forEach(line -> place(client, line));
@@ -164,7 +164,7 @@ final class Courses {
         names.forEach((name, binding) -> KeyBinding.setKeyBindState(binding.getKeyCode(), held.contains(name)));
     }
 
-    private static void place(Client client, String line) {
+    static void place(Client client, String line) {
         String[] block = line.split(" ")[0].split(":");
         var state = Client.state(block[0], block.length > 1 ? Integer.parseInt(block[1]) : 0);
         each(line, pos -> client.world.set(pos, state));

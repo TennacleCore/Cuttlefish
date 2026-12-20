@@ -19,7 +19,10 @@ public final class Fluids {
 
     /** Updates {@code inWater} and lets the current push. */
     public static void water(Body b, Terrain world, double current) {
-        Box box = b.box.grow(0, -0.4000000059604645, 0).shrink(0.001);
+        Box low = b.box.grow(0, -0.4000000059604645, 0);
+        // a low one turns over
+        Box box = new Box(low.minX(), Math.min(low.minY(), low.maxY()), low.minZ(),
+                low.maxX(), Math.max(low.minY(), low.maxY()), low.maxZ()).shrink(0.001);
         int top = floor(box.maxY() + 1);
         boolean in = false;
         double flowX = 0, flowY = 0, flowZ = 0;
@@ -52,6 +55,19 @@ public final class Fluids {
             for (int y = floor(box.minY()); y < floor(box.maxY() + 1); y++)
                 for (int z = floor(box.minZ()); z < floor(box.maxZ() + 1); z++)
                     if (world.lava(x, y, z)) return true;
+        return false;
+    }
+
+    /** Deeper levels reach lower, and one that falls fills its block. */
+    static boolean touchesWater(Box box, Terrain world) {
+        for (int x = floor(box.minX()); x < floor(box.maxX() + 1); x++) {
+            for (int y = floor(box.minY()); y < floor(box.maxY() + 1); y++) {
+                for (int z = floor(box.minZ()); z < floor(box.maxZ() + 1); z++) {
+                    int level = world.water(x, y, z);
+                    if (level >= 0 && (level < 8 ? y + 1 - level / 8.0 : y + 1) >= box.minY()) return true;
+                }
+            }
+        }
         return false;
     }
 

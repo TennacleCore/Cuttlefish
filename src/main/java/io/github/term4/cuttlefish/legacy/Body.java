@@ -24,6 +24,7 @@ public final class Body {
     public float flySpeed = 0.05F;
     /** 1.8 sets it at the end of a tick, so it lags the sprint by one. */
     public float airSpeed = 0.02F;
+    public boolean living = true;
     public float stepHeight = 0.6F;
     /** Levels of Jump Boost. */
     public int jumpBoost;

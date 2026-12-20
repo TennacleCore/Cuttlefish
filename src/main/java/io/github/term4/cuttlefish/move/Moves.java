@@ -82,9 +82,9 @@ public final class Moves {
         return new Keys(keys.forward(), keys.backward(), keys.left(), keys.right(), keys.jump(), keys.shift(), keys.sprint());
     }
 
-    static Box legacy(AABB box) { return new Box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ); }
+    public static Box legacy(AABB box) { return new Box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ); }
 
-    static AABB modern(Box box) { return new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()); }
+    public static AABB modern(Box box) { return new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()); }
 
     public Vec2 input() {
         Body b = read();

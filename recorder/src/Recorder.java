@@ -13,6 +13,9 @@ public final class Recorder {
         Path repository = Path.of(args[0]);
         Path out = Files.createDirectories(repository.resolve("src/test/resources/legacy"));
         if (args[1].equals("shapes")) Shapes.write(out.resolve("shapes.txt"));
-        else Courses.run(repository.resolve("recorder/courses"), Files.createDirectories(out.resolve("courses")));
+        else {
+            Courses.run(repository.resolve("recorder/courses"), Files.createDirectories(out.resolve("courses")));
+            Hooks.run(repository.resolve("recorder/hooks"), Files.createDirectories(out.resolve("hooks")));
+        }
     }
 }

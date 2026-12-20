@@ -1,12 +1,12 @@
 package io.github.term4.cuttlefish.move;
 
+import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.legacy.Body;
 import io.github.term4.cuttlefish.legacy.Course;
 import io.github.term4.cuttlefish.legacy.Course.Step;
 import io.github.term4.cuttlefish.legacy.Keys;
 import io.github.term4.cuttlefish.legacy.Teleport;
 import io.github.term4.cuttlefish.rule.Rule;
-import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPromise;
@@ -30,11 +30,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -62,6 +60,7 @@ public final class CoursesGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (!Checks.runs("Courses")) return;
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getServer().runCommand("gamemode creative @a");
             world.getServer().runCommand("tp @a 0.5 64 0.5");
@@ -71,6 +70,10 @@ public final class CoursesGameTest implements FabricClientGameTest {
             if (!wrong.isEmpty()) throw new AssertionError(wrong.size() + " courses differ\n" + String.join("\n", wrong));
             context.waitTicks(5);
             packets();
+
+            List<String> flights = context.computeOnClient(client -> HookFlights.all(client, Rule.LEGACY_HOOK_PHYSICS, Rule.LEGACY_BLOCKS));
+            if (!flights.isEmpty()) throw new AssertionError(flights.size() + " hooks differ\n" + String.join("\n", flights));
+            if (context.computeOnClient(client -> HookFlights.all(client, Rule.LEGACY_BLOCKS)).isEmpty()) throw new AssertionError("no hook needs " + Rule.LEGACY_HOOK_PHYSICS.id());
 
             for (Rule rule : EnumSet.complementOf(EnumSet.copyOf(UNSEEN))) {
                 if (!MOVEMENT.contains(rule)) continue;
@@ -178,10 +181,10 @@ public final class CoursesGameTest implements FabricClientGameTest {
         if (!wrong.isEmpty()) throw new AssertionError(wrong.size() + " courses send differently\n" + String.join("\n", wrong));
     }
 
-    private void mark(Minecraft client, String name) { channel(client.player.connection.getConnection()).eventLoop().execute(() -> sent.add("> " + name)); }
+    private void mark(Minecraft client, String name) { Checks.channel(client.player.connection.getConnection()).eventLoop().execute(() -> sent.add("> " + name)); }
 
     private void recordSends(Connection connection) {
-        channel(connection).pipeline().addLast(new ChannelOutboundHandlerAdapter() {
+        Checks.channel(connection).pipeline().addLast(new ChannelOutboundHandlerAdapter() {
             @Override
             public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) throws Exception {
                 String name = switch (message) {
@@ -197,19 +200,6 @@ public final class CoursesGameTest implements FabricClientGameTest {
                 super.write(ctx, name == null ? message : ServerboundClientTickEndPacket.INSTANCE, promise);
             }
         });
-    }
-
-    private static Channel channel(Connection connection) {
-        for (Field field : Connection.class.getDeclaredFields()) {
-            if (field.getType() != Channel.class) continue;
-            field.setAccessible(true);
-            try {
-                return (Channel) field.get(connection);
-            } catch (IllegalAccessException e) {
-                throw new AssertionError(e);
-            }
-        }
-        throw new AssertionError("no channel");
     }
 
     private static void tick(LocalPlayer player) {
@@ -290,15 +280,17 @@ public final class CoursesGameTest implements FabricClientGameTest {
     }
 
     // without the fall distance, which newer versions count elsewhere
-    private static String expected(String line) { return line.substring(0, line.lastIndexOf(' ', line.lastIndexOf(" | ") - 1)).replaceAll("(?<= )-0\\.0(?= )", "0.0"); }
+    private static String expected(String line) { return unsigned(line.substring(0, line.lastIndexOf(' ', line.lastIndexOf(" | ") - 1))); }
+
+    static String unsigned(String line) { return line.replaceAll("(?<= )-0\\.0(?= )", "0.0"); }
 
     private static String state(LocalPlayer p) {
         var motion = p.getDeltaMovement();
-        return (p.getX() + " " + p.getY() + " " + p.getZ() + " | " + motion.x + " " + motion.y + " " + motion.z + " | " + (p.onGround() ? 1 : 0) + " "
-                + (p.horizontalCollision ? 1 : 0) + " " + (p.isSprinting() ? 1 : 0) + " " + (p.isShiftKeyDown() ? 1 : 0)).replaceAll("(?<= )-0\\.0(?= )", "0.0");
+        return unsigned(p.getX() + " " + p.getY() + " " + p.getZ() + " | " + motion.x + " " + motion.y + " " + motion.z + " | " + (p.onGround() ? 1 : 0) + " "
+                + (p.horizontalCollision ? 1 : 0) + " " + (p.isSprinting() ? 1 : 0) + " " + (p.isShiftKeyDown() ? 1 : 0));
     }
 
-    private static void place(Minecraft client, String line, Map<BlockPos, BlockState> before) {
+    static void place(Minecraft client, String line, Map<BlockPos, BlockState> before) {
         String[] part = line.split(" ");
         int[] at = new int[6];
         for (int i = 0; i < 6; i++) at[i] = Integer.parseInt(part[part.length == 4 ? i % 3 + 1 : i + 1]);

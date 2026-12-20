@@ -1,37 +1,31 @@
 package io.github.term4.cuttlefish.link;
 
 import com.mojang.authlib.GameProfile;
+import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.rule.Rule;
-import io.netty.channel.Channel;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelOutboundHandlerAdapter;
-import io.netty.channel.ChannelPromise;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
-import net.minecraft.network.Connection;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Each rule off, then on, in a running client. */
-public final class RulesGameTest implements FabricClientGameTest {
+public final class RulesGameTest extends Checks implements FabricClientGameTest {
 
     private final List<String> sent = new CopyOnWriteArrayList<>();
-    private ClientGameTestContext context;
-    private TestSingleplayerContext world;
 
     @Override
     public void runTest(ClientGameTestContext context) {
         this.context = context;
+        if (!Checks.runs("Rules")) return;
         TestServer.listen();
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             this.world = world;
@@ -47,6 +41,7 @@ public final class RulesGameTest implements FabricClientGameTest {
         }
         context.waitTicks(5);
         equal("rules after leaving", List.of(), Rule.active());
+        finish();
     }
 
     private void connects() {
@@ -134,7 +129,11 @@ public final class RulesGameTest implements FabricClientGameTest {
     }
 
     private void attackOrder() {
-        context.runOnClient(client -> recordSends(client.player.connection.getConnection()));
+        listen(packet -> {
+            String name = packet.getClass().getSimpleName();
+            if (name.contains("Swing") || name.contains("Punch")) sent.add("swing");
+            if (name.contains("Attack") || name.contains("Interact")) sent.add("attack");
+        });
         equal("modern attack", List.of("attack", "swing"), click());
         rules("pick_margin", "legacy_attack");
         equal("legacy_attack", List.of("swing", "attack"), click());
@@ -143,28 +142,6 @@ public final class RulesGameTest implements FabricClientGameTest {
         equal("legacy_attack on air", List.of("swing"), click());
         rules();
         equal("modern on air", List.of("swing"), click());
-    }
-
-    private void recordSends(Connection connection) {
-        for (Field field : Connection.class.getDeclaredFields()) {
-            if (field.getType() != Channel.class) continue;
-            field.setAccessible(true);
-            Channel channel;
-            try {
-                channel = (Channel) field.get(connection);
-            } catch (IllegalAccessException e) {
-                throw new AssertionError(e);
-            }
-            channel.pipeline().addLast(new ChannelOutboundHandlerAdapter() {
-                @Override
-                public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) throws Exception {
-                    String name = message.getClass().getSimpleName();
-                    if (name.contains("Swing") || name.contains("Punch")) sent.add("swing");
-                    if (name.contains("Attack") || name.contains("Interact")) sent.add("attack");
-                    super.write(ctx, message, promise);
-                }
-            });
-        }
     }
 
     private List<String> click() {
@@ -212,29 +189,8 @@ public final class RulesGameTest implements FabricClientGameTest {
                 context.computeOnClient(client -> client.level.getEntity(id).getDeltaMovement()));
     }
 
-    private void rules(String... ids) {
-        int seq = world.getServer().computeOnServer(server -> TestServer.want(server, ids));
-        for (int i = 0; i < 40 && TestServer.ackSeq != seq; i++) context.waitTick();
-        equal("ack", seq, TestServer.ackSeq);
-        context.waitTicks(2);
-    }
-
     private boolean aimsAtEntity() {
         context.waitTicks(3);
         return context.computeOnClient(client -> client.hitResult instanceof EntityHitResult);
-    }
-
-    private void server(String command) { world.getServer().runCommand(command); }
-
-    private <T> T player(java.util.function.Function<LocalPlayer, T> get) {
-        return context.computeOnClient(client -> get.apply(client.player));
-    }
-
-    private static void near(String what, double expected, double actual) {
-        if (Math.abs(expected - actual) > 1e-4) throw new AssertionError(what + ": expected " + expected + ", was " + actual);
-    }
-
-    private static void equal(String what, Object expected, Object actual) {
-        if (!expected.equals(actual)) throw new AssertionError(what + ": expected " + expected + ", was " + actual);
     }
 }

@@ -14,13 +14,19 @@ class HooksTest {
     @TestFactory
     Stream<DynamicTest> applied() {
         return Stream.of(
+                "net.minecraft.client.KeyMapping",
                 "net.minecraft.client.Minecraft",
+                "net.minecraft.client.multiplayer.MultiPlayerGameMode",
                 "net.minecraft.client.player.LocalPlayer",
                 "net.minecraft.world.entity.Avatar",
                 "net.minecraft.world.entity.Entity",
                 "net.minecraft.world.entity.LivingEntity",
                 "net.minecraft.world.entity.player.Player",
+                "net.minecraft.world.entity.projectile.FishingHook",
                 "net.minecraft.world.entity.projectile.ProjectileUtil",
+                "net.minecraft.world.inventory.Slot",
+                "net.minecraft.world.item.BlockItem",
+                "net.minecraft.world.item.StandingAndWallBlockItem",
                 "net.minecraft.world.level.block.BubbleColumnBlock",
                 "net.minecraft.world.level.block.HoneyBlock",
                 "net.minecraft.world.level.block.SlimeBlock",

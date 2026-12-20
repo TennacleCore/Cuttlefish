@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.term4.cuttlefish.harness",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["TestThreadMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

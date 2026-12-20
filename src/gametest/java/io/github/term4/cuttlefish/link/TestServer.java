@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** The server half of the protocol, on the singleplayer server. */
-final class TestServer {
+public final class TestServer {
 
     private static final Type<Payload> HELLO = Payload.channel(Hello.CHANNEL);
     private static final Type<Payload> ACK = Payload.channel(Ack.CHANNEL);
@@ -21,13 +21,13 @@ final class TestServer {
 
     static volatile List<String> offered = List.of();
     static volatile int hellos;
-    static volatile int ackSeq;
+    public static volatile int ackSeq;
     static volatile List<String> acked = List.of();
     private static int seq;
 
     private TestServer() {}
 
-    static void listen() {
+    public static void listen() {
         ServerPlayNetworking.registerGlobalReceiver(HELLO, (payload, context) -> {
             Wire.Reader in = new Wire.Reader(payload.data());
             in.string();
@@ -43,7 +43,7 @@ final class TestServer {
         });
     }
 
-    static int want(MinecraftServer server, String... ids) {
+    public static int want(MinecraftServer server, String... ids) {
         Wire.Writer out = new Wire.Writer().varInt(++seq).varInt(ids.length);
         for (String id : ids) out.string(id).varInt(0);
         send(server, WANT, out.bytes());

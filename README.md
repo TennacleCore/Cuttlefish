@@ -16,14 +16,16 @@ Each server turns on the rules it wants. `/cuttlefish` lists what the one you ar
 | `./gradlew build` | builds and tests every version |
 | `./gradlew collect` | puts every jar in `build/libs` |
 | `./gradlew :26.4.1:runClient` | starts one version |
-| `./gradlew --parallel runClientGameTest` | checks each rule and walks the recorded courses in a real client, which opens a window per version |
+| `./gradlew --parallel --max-workers=6 gameTests` | checks each rule and walks the recorded courses in real clients, three per version, which open windows |
+| `./gradlew :26.4.1:runClientGameTest` | the same in one window, for one version |
 
 All versions share `src/`. Where they differ, [Stonecutter](https://stonecutter.kikugie.dev) comments pick the lines.
 
 ## Recording 1.8.9
 
 `recorder/` runs the real 1.8.9 player and block code, without a window, and writes what it does to
-`src/test/resources/legacy`: every block state's boxes, and every tick of each course in `recorder/courses`. The mod is
+`src/test/resources/legacy`: every block state's boxes, every tick of each course in `recorder/courses`, and every tick of each fishing
+hook in `recorder/hooks`. The mod is
 tested against those files. It needs an MCP-919 checkout with its libraries and a JDK 21 or newer:
 
 ```

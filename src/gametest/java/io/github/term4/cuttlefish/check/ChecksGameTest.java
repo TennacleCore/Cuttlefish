@@ -1,0 +1,22 @@
+package io.github.term4.cuttlefish.check;
+
+import io.github.term4.cuttlefish.link.TestServer;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+import java.util.List;
+
+public final class ChecksGameTest implements FabricClientGameTest {
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        if (!Checks.runs("Checks")) return;
+        TestServer.listen();
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            context.waitTicks(40);
+            for (Checks checks : List.of(new HandChecks(), new PoseChecks(), new PlacementChecks(), new BlockChecks())) checks.run(context, world);
+        }
+        Checks.finish();
+    }
+}

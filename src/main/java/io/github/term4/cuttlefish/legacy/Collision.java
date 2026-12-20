@@ -40,7 +40,7 @@ public final class Collision {
         b.onGround = b.hitFloorOrCeiling && y < 0;
 
         // stepping into water counts at once, so its current pushes a second time this tick
-        if (!b.inWater) Fluids.water(b, world, Fluids.CURRENT);
+        if (b.living && !b.inWater) Fluids.water(b, world, Fluids.CURRENT);
         if (b.onGround) b.fall = 0;
         else if (step.y < 0) b.fall = (float) (b.fall - step.y);
 

@@ -8,6 +8,9 @@ public interface Terrain {
     /** Adds the boxes at this block that touch the area. */
     void boxes(int x, int y, int z, Box area, List<Box> out);
 
+    /** Adds what you aim at in this block, measured from its corner. */
+    void outline(int x, int y, int z, List<Box> out);
+
     /** Adds the boxes of solid entities, such as boats, that touch the area. */
     default void entities(Box area, List<Box> out) {}
 
