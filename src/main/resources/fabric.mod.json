@@ -9,7 +9,8 @@
   "environment": "client",
   "entrypoints": {
     "client": ["io.github.term4.cuttlefish.Cuttlefish"],
-    "modmenu": ["io.github.term4.cuttlefish.screen.ModMenu"]
+    "modmenu": ["io.github.term4.cuttlefish.screen.ModMenu"],
+    "oneconfig:config": ["io.github.term4.cuttlefish.screen.OneConfig"]
   },
   "mixins": ["cuttlefish.mixins.json"],
   "depends": {

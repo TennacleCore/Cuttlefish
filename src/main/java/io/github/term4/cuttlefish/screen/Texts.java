@@ -1,0 +1,58 @@
+package io.github.term4.cuttlefish.screen;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.github.term4.cuttlefish.Cuttlefish;
+import io.github.term4.cuttlefish.Setting;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+
+/** The words every settings screen shows. */
+public final class Texts {
+
+    private static JsonObject english;
+
+    private Texts() {}
+
+    public static Component name(Setting setting) { return text(setting.id()); }
+
+    public static Component hint(Setting setting) { return text(setting.id() + ".hint"); }
+
+    public static Component value(String value) {
+        return switch (value) {
+            case "true" -> CommonComponents.OPTION_ON;
+            case "false" -> CommonComponents.OPTION_OFF;
+            case "server", "modern" -> text("value." + value);
+            default -> Component.literal(value);
+        };
+    }
+
+    public static Component text(String key) { return Component.translatable(Cuttlefish.ID + "." + key); }
+
+    /** For OneConfig, which wants strings before the game's languages load. */
+    public static synchronized String english(String key) {
+        if (english == null) {
+            try (Reader in = new InputStreamReader(Texts.class.getResourceAsStream("/assets/cuttlefish/lang/en_us.json"), StandardCharsets.UTF_8)) {
+                english = JsonParser.parseReader(in).getAsJsonObject();
+            } catch (Exception e) {
+                Cuttlefish.LOGGER.warn("Could not read the English names", e);
+                english = new JsonObject();
+            }
+        }
+        String full = Cuttlefish.ID + "." + key;
+        return english.has(full) ? english.get(full).getAsString() : key;
+    }
+
+    public static String englishValue(String value) {
+        return switch (value) {
+            case "true" -> "On";
+            case "false" -> "Off";
+            case "server", "modern" -> english("value." + value);
+            default -> value;
+        };
+    }
+}

@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 /** The player's own choices, on every server. Looks, but for the first. */
 public enum Setting {
@@ -51,6 +53,8 @@ public enum Setting {
     /** 1.7 matches 1.8 here. */
     CLOUDS("modern", "1.8");
 
+    private static final List<Consumer<Setting>> watchers = new CopyOnWriteArrayList<>();
+
     /** The first is the default. */
     private final List<String> options;
     private volatile String value;
@@ -74,7 +78,11 @@ public enum Setting {
         this.value = value;
         save(file());
         if (this == SERVER_RULES) Link.refusalChanged();
+        for (Consumer<Setting> watcher : watchers) watcher.accept(this);
     }
+
+    /** Told of every change, from any screen or command. */
+    public static void watch(Consumer<Setting> watcher) { watchers.add(watcher); }
 
     static void load() { load(file()); }
 

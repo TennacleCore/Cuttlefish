@@ -24,6 +24,10 @@ public final class ScreenChecks extends Checks {
     @Override
     protected void run() {
         context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish settings"));
+        context.waitTicks(5);
+        equal("the command opens YACL's screen", "YACLScreen", context.computeOnClient(client -> screen(client).getClass().getSimpleName()));
+        context.takeScreenshot("settings-yacl");
+        context.setScreen(() -> new SettingsScreen(null));
         context.waitForScreen(SettingsScreen.class);
         context.takeScreenshot("settings-none");
         rules(Rule.ids().toArray(String[]::new));

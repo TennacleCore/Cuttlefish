@@ -1,6 +1,5 @@
 package io.github.term4.cuttlefish.screen;
 
-import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.rule.Rule;
@@ -11,7 +10,6 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -51,21 +49,12 @@ public final class SettingsScreen extends OptionsSubScreen {
     }
 
     private static AbstractWidget button(Setting setting) {
-        Component hint = text(setting.id() + ".hint");
-        return CycleButton.<String>builder(SettingsScreen::value, setting.value())
+        Component hint = Texts.hint(setting);
+        return CycleButton.<String>builder(Texts::value, setting.value())
                 .withValues(setting.options())
                 .withTooltip(value -> Tooltip.create(hint))
-                .create(0, 0, 150, 20, text(setting.id()), (button, value) -> setting.set(value));
+                .create(0, 0, 150, 20, Texts.name(setting), (button, value) -> setting.set(value));
     }
 
-    private static Component value(String value) {
-        return switch (value) {
-            case "true" -> CommonComponents.OPTION_ON;
-            case "false" -> CommonComponents.OPTION_OFF;
-            case "server", "modern" -> text("value." + value);
-            default -> Component.literal(value);
-        };
-    }
-
-    private static Component text(String key) { return Component.translatable(Cuttlefish.ID + "." + key); }
+    private static Component text(String key) { return Texts.text(key); }
 }
