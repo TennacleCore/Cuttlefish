@@ -8,6 +8,7 @@
     "combat.KnockbackSwordMixin",
     "combat.PickMarginMixin",
     "eye.SneakHeightMixin",
+    "hand.DropMixin",
     "hand.OffhandMixin",
     "hand.OffhandSlotMixin",
     "hand.SwapKeyMixin",

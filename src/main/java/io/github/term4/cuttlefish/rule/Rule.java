@@ -15,7 +15,10 @@ public enum Rule {
     BED_BOUNCE_OFF,
     BUBBLE_COLUMN_OFF,
     CRAWL_POSE_OFF,
+    DROP_SWING_OFF,
     ENTITY_PUSH_OFF,
+    /** A right click on one; lighting a creeper still swings. */
+    ENTITY_USE_SWING_OFF,
     GLIDE_OFF,
     GLIDE_POSE_OFF,
     HONEY_OFF,
@@ -27,6 +30,8 @@ public enum Rule {
     LEGACY_CLIMBING,
     /** X before Z, a step up in two tries, boxes that meet exactly, cobwebs, and the push out of a wall. */
     LEGACY_COLLISION,
+    /** A dropped item leaves the hand when the server says so. */
+    LEGACY_DROP,
     LEGACY_FLIGHT,
     /** Also ends swimming. */
     LEGACY_FLUIDS(Map.of("current", 0.014)),

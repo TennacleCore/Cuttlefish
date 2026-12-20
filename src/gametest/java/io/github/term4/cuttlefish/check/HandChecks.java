@@ -25,6 +25,8 @@ public final class HandChecks extends Checks {
         swing();
         offhand();
         endsUse();
+        drops();
+        clicksAnEntity();
         server("gamemode creative @a");
     }
 
@@ -41,10 +43,12 @@ public final class HandChecks extends Checks {
         rules();
     }
 
-    private boolean swings(String item) {
+    private boolean swings(String item) { return swings(item, o -> o.keyUse); }
+
+    private boolean swings(String item, Function<Options, KeyMapping> key) {
         server("item replace entity @a weapon.mainhand with " + item);
         context.waitTicks(10);
-        press(o -> o.keyUse);
+        press(key);
         boolean swung = false;
         for (int i = 0; i < 4; i++) {
             //? if >=26.3 {
@@ -104,6 +108,39 @@ public final class HandChecks extends Checks {
         atLeast("legacy_item_use the server ended", 13, used(this::serverEnds));
         rules();
         server("clear @a");
+    }
+
+    private void drops() {
+        equal("modern swing of a drop", true, swings("stone 5", o -> o.keyDrop));
+        equal("modern drop leaves the hand", 4, player(p -> p.getMainHandItem().getCount()));
+        rules("drop_swing_off");
+        equal("drop_swing_off", false, swings("stone 5", o -> o.keyDrop));
+        equal("drop_swing_off leaves the hand", 4, player(p -> p.getMainHandItem().getCount()));
+        rules("legacy_drop");
+        equal("legacy_drop still swings", true, swings("stone 5", o -> o.keyDrop));
+        equal("legacy_drop waits for the server", 5, player(p -> p.getMainHandItem().getCount()));
+        rules();
+        server("kill @e[type=item]");
+        server("clear @a");
+    }
+
+    private void clicksAnEntity() {
+        for (String rule : List.of("", "entity_use_swing_off")) {
+            if (!rule.isEmpty()) rules(rule);
+            equal("swing at a cow with a bucket " + rule, rule.isEmpty(), swingsAt("cow", "bucket"));
+            equal("swing at a creeper with flint and steel " + rule, true, swingsAt("creeper", "flint_and_steel"));
+        }
+        rules();
+        server("clear @a");
+    }
+
+    private boolean swingsAt(String entity, String item) {
+        server("summon " + entity + " 0.5 100 2.3 {NoAI:1b,Silent:1b,Tags:[\"clicked\"]}");
+        server("tp @a 0.5 100 0.5 0 30");
+        boolean swung = swings(item);
+        server("tp @e[tag=clicked] 0 -500 0");
+        context.waitTicks(5);
+        return swung;
     }
 
     private void serverEnds() {
