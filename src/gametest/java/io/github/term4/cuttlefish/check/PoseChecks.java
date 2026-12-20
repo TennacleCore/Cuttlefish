@@ -1,8 +1,13 @@
 package io.github.term4.cuttlefish.check;
 
+import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.rule.Rule;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
+
+import java.util.List;
+import java.util.Map;
 
 public final class PoseChecks extends Checks {
 
@@ -33,6 +38,59 @@ public final class PoseChecks extends Checks {
 
         swim();
         glide();
+        sneak();
+    }
+
+    private void sneak() {
+        server("fill -8 99 -8 8 99 8 stone");
+        server("tp @a 0.5 100 0.5 0 0");
+        context.waitTicks(20);
+        glides("modern", false, true);
+        rules("legacy_sneak_height");
+        glides("legacy_sneak_height", false, false);
+        for (String option : List.of("modern", "1.7")) {
+            context.runOnClient(client -> Setting.SNEAK_CAMERA.set(option));
+            glides("legacy_sneak_height under a " + option + " camera", false, true);
+        }
+        context.runOnClient(client -> {
+            Rule.set(Map.of("legacy_sneak_height", Map.of("ease", 0.4)));
+            Setting.SNEAK_CAMERA.set("1.8");
+        });
+        glides("1.7's aim under a 1.8 camera", true, false);
+        context.runOnClient(client -> Setting.SNEAK_CAMERA.set("server"));
+        glides("1.7's aim", true, true);
+        rules();
+    }
+
+    /** Whether the aim and the camera are ever between standing and sneaking on the way up. */
+    private void glides(String what, boolean aim, boolean camera) {
+        context.getInput().holdKey(o -> o.keyShift);
+        context.waitTicks(20);
+        Eyes low = eyes();
+        context.getInput().releaseKey(o -> o.keyShift);
+        boolean aimed = false, seen = false;
+        for (int i = 0; i < 8; i++) {
+            context.waitTick();
+            Eyes now = eyes();
+            aimed |= between(low.aim(), now.aim());
+            seen |= between(low.camera(), now.camera());
+        }
+        context.waitTicks(20);
+        Eyes high = eyes();
+        equal(what + ": aim glides", aim, aimed);
+        equal(what + ": camera glides", camera, seen);
+        equal(what + ": aim and camera meet low", true, Math.abs(low.aim() - low.camera()) < 1e-3);
+        equal(what + ": aim and camera meet high", true, Math.abs(high.aim() - high.camera()) < 1e-3 && Math.abs(high.aim() - 1.62) < 1e-3);
+    }
+
+    private record Eyes(double aim, double camera) {}
+
+    private static boolean between(double low, double eye) { return eye > low + 1e-3 && eye < 1.62 - 1e-3; }
+
+    // standing still, so only the eyes move
+    private Eyes eyes() {
+        return context.computeOnClient(client -> new Eyes(client.player.getEyePosition(0.5f).y - client.player.getY(),
+                LookChecks.camera(client).position().y - client.player.getY()));
     }
 
     private void swim() {

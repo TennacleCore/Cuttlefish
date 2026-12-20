@@ -10,6 +10,8 @@ import java.util.TreeMap;
 
 /** What a server can turn on, by the id it uses, with the numbers it may send along. All off until asked. */
 public enum Rule {
+    /** Armor used from the hand only fills an empty slot. */
+    ARMOR_SWAP_OFF,
     /** No crouching on its own where standing does not fit. */
     AUTO_SNEAK_OFF,
     BED_BOUNCE_OFF,
@@ -53,7 +55,8 @@ public enum Rule {
     /** Checks for anyone in the way before sending, by its own boxes. */
     LEGACY_PLACEMENT,
     LEGACY_SLIME,
-    LEGACY_SNEAK_HEIGHT(Map.of("eye", 1.54, "box", 1.8)),
+    /** {@code ease}: how much of the way up is left each tick. 1.8 snaps at 0, 1.7 glides at 0.4, and the aim with it. */
+    LEGACY_SNEAK_HEIGHT(Map.of("eye", 1.54, "box", 1.8, "ease", 0.0)),
     /** Slows for every block of it you touch, at once. */
     LEGACY_SOUL_SAND,
     /** Any wall ends a sprint, water does not, and one lasts 30 seconds. */

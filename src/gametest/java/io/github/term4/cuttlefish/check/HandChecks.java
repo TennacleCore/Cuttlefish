@@ -3,6 +3,10 @@ package io.github.term4.cuttlefish.check;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 
@@ -27,6 +31,7 @@ public final class HandChecks extends Checks {
         endsUse();
         drops();
         clicksAnEntity();
+        swapsArmor();
         server("gamemode creative @a");
     }
 
@@ -122,6 +127,28 @@ public final class HandChecks extends Checks {
         rules();
         server("kill @e[type=item]");
         server("clear @a");
+    }
+
+    // the client's half alone: this server swaps whatever the client thinks
+    private void swapsArmor() {
+        rules("armor_swap_off");
+        equal("armor_swap_off fills an empty slot", true, equips(ItemStack.EMPTY));
+        equal("armor_swap_off", false, equips(new ItemStack(Items.IRON_CHESTPLATE)));
+        rules();
+        equal("modern armor swap", true, equips(new ItemStack(Items.IRON_CHESTPLATE)));
+        server("clear @a");
+        context.waitTicks(5);
+    }
+
+    private boolean equips(ItemStack worn) {
+        return player(p -> {
+            p.setItemSlot(EquipmentSlot.CHEST, worn);
+            ItemStack held = new ItemStack(Items.DIAMOND_CHESTPLATE);
+            held.get(DataComponents.EQUIPPABLE).swapWithEquipmentSlot(held, p);
+            boolean on = p.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE);
+            p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            return on;
+        });
     }
 
     private void clicksAnEntity() {

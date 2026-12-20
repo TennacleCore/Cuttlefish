@@ -14,6 +14,7 @@ class HooksTest {
     @TestFactory
     Stream<DynamicTest> applied() {
         return Stream.of(
+                "net.minecraft.client.Camera",
                 "net.minecraft.client.KeyMapping",
                 "net.minecraft.client.Minecraft",
                 "net.minecraft.client.multiplayer.MultiPlayerGameMode",
@@ -33,6 +34,7 @@ class HooksTest {
                 "net.minecraft.world.inventory.Slot",
                 "net.minecraft.world.item.BlockItem",
                 "net.minecraft.world.item.StandingAndWallBlockItem",
+                "net.minecraft.world.item.equipment.Equippable",
                 "net.minecraft.world.level.block.BubbleColumnBlock",
                 "net.minecraft.world.level.block.HoneyBlock",
                 "net.minecraft.world.level.block.SlimeBlock",

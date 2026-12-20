@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,7 +26,7 @@ class SettingTest {
         Setting.load(file);
         assertTrue(Setting.SMOOTH_PARTICLES.on());
 
-        Files.writeString(file, "smooth_particles=false\nfrom_the_future=true\n");
+        Files.writeString(file, "smooth_particles=false\nsneak_camera=1.7\nfrom_the_future=true\n");
         Setting.load(file);
         assertFalse(Setting.SMOOTH_PARTICLES.on());
 
@@ -33,14 +34,17 @@ class SettingTest {
         Setting.save(again);
         Setting.load(dir.resolve("none"));
         assertTrue(Setting.SMOOTH_PARTICLES.on());
+        assertEquals("server", Setting.SNEAK_CAMERA.value());
         Setting.load(again);
         assertFalse(Setting.SMOOTH_PARTICLES.on());
+        assertEquals("1.7", Setting.SNEAK_CAMERA.value());
     }
 
     @Test
     void nonsenseIsTheDefault() throws IOException {
-        Path file = Files.writeString(dir.resolve("bad"), "smooth_particles=maybe");
+        Path file = Files.writeString(dir.resolve("bad"), "smooth_particles=maybe\nsneak_camera=1.6");
         Setting.load(file);
         assertTrue(Setting.SMOOTH_PARTICLES.on());
+        assertEquals("server", Setting.SNEAK_CAMERA.value());
     }
 }

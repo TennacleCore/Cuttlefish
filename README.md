@@ -10,6 +10,7 @@ Your own settings work everywhere and change only what you see:
 | | |
 |---|---|
 | `/cuttlefish smooth_particles true` or `false` | particles change their picture every frame instead of 20 times a second. On by default |
+| `/cuttlefish sneak_camera server`, `modern`, `1.8` or `1.7` | how the view moves when you sneak: as the server's rules have it (the default), the modern glide, 1.8's snap or 1.7's glide. Your aim is not affected |
 
 ## Versions
 

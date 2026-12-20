@@ -29,7 +29,7 @@ public final class LookChecks extends Checks {
         equal("smooth_particles off by command", false, Setting.SMOOTH_PARTICLES.on());
         List<TextureAtlasSprite> ticked = pictures().toList();
         equal("modern particle within a tick", 1L, ticked.stream().distinct().count());
-        context.runOnClient(client -> Setting.SMOOTH_PARTICLES.set(true));
+        context.runOnClient(client -> Setting.SMOOTH_PARTICLES.set("true"));
     }
 
     private Stream<TextureAtlasSprite> pictures() {
@@ -48,7 +48,7 @@ public final class LookChecks extends Checks {
         return sprite(particle);
     }
 
-    private static Camera camera(Minecraft client) {
+    static Camera camera(Minecraft client) {
         //? if >=26.1 {
         return client.gameRenderer.mainCamera();
         //?} else {

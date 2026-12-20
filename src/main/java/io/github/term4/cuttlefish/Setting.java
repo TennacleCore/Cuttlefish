@@ -7,6 +7,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
@@ -14,22 +15,30 @@ import java.util.Properties;
 public enum Setting {
 
     /** A particle's picture follows the frame, not the tick. */
-    SMOOTH_PARTICLES(true);
+    SMOOTH_PARTICLES("true", "false"),
+    /** How the camera sneaks. The aim is the server's alone. */
+    SNEAK_CAMERA("server", "modern", "1.8", "1.7");
 
-    private final boolean initial;
-    private volatile boolean on;
+    /** The first is the default. */
+    private final List<String> options;
+    private volatile String value;
 
-    Setting(boolean initial) {
-        this.initial = initial;
-        this.on = initial;
+    Setting(String... options) {
+        this.options = List.of(options);
+        this.value = options[0];
     }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
-    public boolean on() { return on; }
+    public List<String> options() { return options; }
 
-    public void set(boolean on) {
-        this.on = on;
+    public String value() { return value; }
+
+    public boolean on() { return value.equals("true"); }
+
+    public void set(String value) {
+        if (!options.contains(value)) throw new IllegalArgumentException(id() + " has no " + value);
+        this.value = value;
         save(file());
     }
 
@@ -45,17 +54,14 @@ public enum Setting {
             }
         }
         for (Setting setting : values()) {
-            setting.on = switch (saved.getProperty(setting.id(), "")) {
-                case "true" -> true;
-                case "false" -> false;
-                default -> setting.initial;
-            };
+            String was = saved.getProperty(setting.id(), "");
+            setting.value = setting.options.contains(was) ? was : setting.options.getFirst();
         }
     }
 
     static void save(Path file) {
         Properties all = new Properties();
-        for (Setting setting : values()) all.setProperty(setting.id(), String.valueOf(setting.on));
+        for (Setting setting : values()) all.setProperty(setting.id(), setting.value);
         try (Writer out = Files.newBufferedWriter(file)) {
             all.store(out, null);
         } catch (IOException e) {
