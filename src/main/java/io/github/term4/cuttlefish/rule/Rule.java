@@ -21,6 +21,8 @@ public enum Rule {
     ENTITY_PUSH_OFF,
     /** A right click on one; lighting a creeper still swings. */
     ENTITY_USE_SWING_OFF,
+    /** The push of an explosion as 1.8's floats on our own channel. */
+    EXPLOSION_PUSH,
     GLIDE_OFF,
     GLIDE_POSE_OFF,
     HONEY_OFF,
@@ -32,6 +34,8 @@ public enum Rule {
     LEGACY_CLIMBING,
     /** X before Z, a step up in two tries, boxes that meet exactly, cobwebs, and the push out of a wall. */
     LEGACY_COLLISION,
+    /** A sprint is no bar to a crit, and Sharpness sparkles on a player you hit. */
+    LEGACY_CRITS,
     /** A dropped item leaves the hand when the server says so. */
     LEGACY_DROP,
     LEGACY_FLIGHT,
@@ -48,6 +52,8 @@ public enum Rule {
     /** Any rewrite of the stack in use ends the use, and the server's flag about it is ignored. */
     LEGACY_ITEM_USE,
     LEGACY_JUMP,
+    /** Tools and blocks by 1.8's numbers; a tool that wears on the way does not start a dig over. */
+    LEGACY_MINING,
     /** Drops what is left of a motion on each axis alone. */
     LEGACY_MOMENTUM(Map.of("cutoff", 0.005)),
     /** A packet every tick, with a position only past a distance. */
@@ -61,6 +67,8 @@ public enum Rule {
     LEGACY_SOUL_SAND,
     /** Any wall ends a sprint, water does not, and one lasts 30 seconds. */
     LEGACY_SPRINT,
+    /** Right clicks 1.8 had no use for: stripping, paths, mud, carving, emptying a pot, turning redstone. */
+    MODERN_USES_OFF,
     OFFHAND_OFF,
     PICK_MARGIN(Map.of("margin", 0.1)),
     SNEAK_EDGE(Map.of("drop", 1.0)),
@@ -70,7 +78,9 @@ public enum Rule {
     SWIM_POSE_OFF,
     /** Nothing used in the air swings the arm but a fishing rod. */
     THROW_SWING_OFF,
-    VELOCITY_SHORTS;
+    VELOCITY_SHORTS,
+    /** No block holds water: a bucket pours beside it, and one placed in water displaces it. */
+    WATERLOGGING_OFF;
 
     private final String id = name().toLowerCase(Locale.ROOT);
     private final Map<String, Double> defaults;

@@ -21,5 +21,6 @@ echo "-cp \"$out/recorder$sep$out/client$sep$libraries$mcp/jars/versions/1.8.9/1
 "${java}javac" -nowarn -XDignore.symbol.file -d "$out/recorder" "@$out/classpath" recorder/src/*.java
 "${java}java" "@$out/classpath" Recorder . shapes &
 shapes=$!
+"${java}java" "@$out/classpath" Recorder . mining
 "${java}java" "@$out/classpath" Recorder . courses
 wait $shapes

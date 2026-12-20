@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.link;
 
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.protocol.Ack;
+import io.github.term4.cuttlefish.protocol.ExplosionPush;
 import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.Want;
@@ -14,6 +15,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -38,6 +40,7 @@ public final class Link {
     private static final Type<Payload> HELLO = Payload.channel(Hello.CHANNEL);
     private static final Type<Payload> WANT = Payload.channel(Want.CHANNEL);
     private static final Type<Payload> ACK = Payload.channel(Ack.CHANNEL);
+    private static final Type<Payload> PUSH = Payload.channel(Rule.EXPLOSION_PUSH.id());
     private static final Type<Payload> VELOCITY = Payload.channel(Rule.VELOCITY_SHORTS.id());
 
     private static volatile boolean greeted;
@@ -49,6 +52,7 @@ public final class Link {
         sends(ACK);
         receives(WANT, Link::want);
         receives(VELOCITY, Link::velocity);
+        receives(PUSH, Link::push);
 
         // a server may list the channel before the join or only at the first spawn
         //? if >=26.1 {
@@ -107,6 +111,12 @@ public final class Link {
         ClientLevel level = Minecraft.getInstance().level;
         Entity entity = level == null ? null : level.getEntity(v.entityId());
         if (entity != null) entity.lerpMotion(new Vec3(v.x(), v.y(), v.z()));
+    }
+
+    private static void push(byte[] data) {
+        ExplosionPush push = ExplosionPush.decode(data);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) player.setDeltaMovement(player.getDeltaMovement().add(push.x(), push.y(), push.z()));
     }
 
     private static void sends(Type<Payload> type) {

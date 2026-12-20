@@ -32,14 +32,14 @@ All versions share `src/`. Where they differ, [Stonecutter](https://stonecutter.
 
 `recorder/` runs the real 1.8.9 player and block code, without a window, and writes what it does to
 `src/test/resources/legacy`: every block state's boxes, every tick of each course in `recorder/courses`, and every tick of each fishing
-hook in `recorder/hooks`. The mod is
+hook in `recorder/hooks`, and how fast each tool digs each block. The mod is
 tested against those files. It needs an MCP-919 checkout with its libraries and a JDK 21 or newer:
 
 ```
 sh recorder/record.sh ../MCP-919
 ```
 
-`recorder/table.py` turns the boxes into the table the mod ships.
+`recorder/table.py` turns the boxes into the table the mod ships, and `recorder/mining.py` does the same for mining.
 
 ## Servers
 

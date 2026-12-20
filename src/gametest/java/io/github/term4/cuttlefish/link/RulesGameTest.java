@@ -6,6 +6,8 @@ import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +15,8 @@ import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -36,7 +40,9 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             aim();
             attackOrder();
             knockbackSword();
+            crits();
             velocity();
+            explosionPush();
             rules(Rule.ids().toArray(String[]::new));
         }
         context.waitTicks(5);
@@ -174,6 +180,63 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             client.player.setDeltaMovement(before);
             return after;
         });
+    }
+
+    private void crits() {
+        equal("modern crit", List.of(1, 0), emitters(false, "diamond_sword"));
+        equal("modern crit on a sprint", List.of(0, 0), emitters(true, "diamond_sword"));
+        equal("modern Sharpness", List.of(1, 0), emitters(false, "diamond_sword[enchantments={sharpness:1}]"));
+        rules("legacy_crits");
+        equal("legacy_crits", List.of(1, 0), emitters(false, "diamond_sword"));
+        equal("legacy_crits on a sprint", List.of(1, 0), emitters(true, "diamond_sword"));
+        equal("legacy_crits with Sharpness", List.of(2, 1), emitters(true, "diamond_sword[enchantments={sharpness:1}]"));
+        rules();
+        server("clear @a");
+    }
+
+    /** How many bodies start to sparkle at a hit while falling, then at one on the ground. */
+    private List<Integer> emitters(boolean sprint, String sword) {
+        server("item replace entity @a weapon.mainhand with " + sword);
+        List<Integer> found = new ArrayList<>();
+        for (boolean falls : new boolean[]{true, false}) {
+            context.waitTicks(20);
+            found.add(context.computeOnClient(client -> {
+                RemotePlayer target = new RemotePlayer(client.level, new GameProfile(UUID.randomUUID(), "Target"));
+                LocalPlayer self = client.player;
+                Vec3 motion = self.getDeltaMovement();
+                boolean ground = self.onGround();
+                int before = emitters(client);
+                self.setOnGround(!falls);
+                self.fallDistance = falls ? 1 : 0;
+                self.setSprinting(sprint);
+                self.attack(target);
+                self.setSprinting(false);
+                self.fallDistance = 0;
+                self.setOnGround(ground);
+                self.setDeltaMovement(motion);
+                return emitters(client) - before;
+            }));
+        }
+        return found;
+    }
+
+    private static int emitters(Minecraft client) {
+        try {
+            var field = ParticleEngine.class.getDeclaredField("trackingEmitters");
+            field.setAccessible(true);
+            return ((Collection<?>) field.get(client.particleEngine)).size();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void explosionPush() {
+        Vec3 before = player(p -> p.getDeltaMovement());
+        world.getServer().runOnServer(server -> TestServer.push(server, 0, 5, 0));
+        context.waitTick();
+        context.waitTick();
+        equal("explosion_push", true, player(p -> p.getDeltaMovement().y > 2));
+        context.runOnClient(client -> client.player.setDeltaMovement(before));
     }
 
     private void velocity() {

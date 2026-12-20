@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish;
 
 import io.github.term4.cuttlefish.protocol.Ack;
+import io.github.term4.cuttlefish.protocol.ExplosionPush;
 import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.Want;
@@ -44,6 +45,11 @@ class ProtocolTest {
     @Test
     void velocity() {
         assertEquals(new ShortVelocity(300, 1.0, -0.5, 2891 / 8000.0), ShortVelocity.decode(hex("ac02 1f40 f060 0b4b")));
+    }
+
+    @Test
+    void explosionPush() {
+        assertEquals(new ExplosionPush(1, -0.5f, 0.1f), ExplosionPush.decode(hex("3f800000 bf000000 3dcccccd")));
     }
 
     @Test

@@ -61,6 +61,8 @@ public final class Wire {
 
         public short int16() { return in.getShort(); }
 
+        public float float32() { return in.getFloat(); }
+
         public double float64() { return in.getDouble(); }
     }
 }

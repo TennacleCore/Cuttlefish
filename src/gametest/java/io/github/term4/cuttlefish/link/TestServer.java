@@ -17,6 +17,7 @@ public final class TestServer {
     private static final Type<Payload> HELLO = Payload.channel(Hello.CHANNEL);
     private static final Type<Payload> ACK = Payload.channel(Ack.CHANNEL);
     private static final Type<Payload> WANT = Payload.channel(Want.CHANNEL);
+    private static final Type<Payload> PUSH = Payload.channel("explosion_push");
     private static final Type<Payload> VELOCITY = Payload.channel("velocity_shorts");
 
     static volatile List<String> offered = List.of();
@@ -56,6 +57,10 @@ public final class TestServer {
         byte[] data = new byte[id.length + 6];
         java.nio.ByteBuffer.wrap(data).put(id).putShort((short) x).putShort((short) y).putShort((short) z);
         send(server, VELOCITY, data);
+    }
+
+    static void push(MinecraftServer server, float x, float y, float z) {
+        send(server, PUSH, java.nio.ByteBuffer.allocate(12).putFloat(x).putFloat(y).putFloat(z).array());
     }
 
     private static void send(MinecraftServer server, Type<Payload> type, byte[] data) {
