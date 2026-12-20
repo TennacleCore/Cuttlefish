@@ -36,6 +36,8 @@ public enum Rule {
     LEGACY_HOOK_PHYSICS,
     /** Keys add up instead of meeting on a circle; sneaking slows in flight too. */
     LEGACY_INPUT(Map.of("sneak", 0.3, "item_use", 0.2)),
+    /** Any rewrite of the stack in use ends the use, and the server's flag about it is ignored. */
+    LEGACY_ITEM_USE,
     LEGACY_JUMP,
     /** Drops what is left of a motion on each axis alone. */
     LEGACY_MOMENTUM(Map.of("cutoff", 0.005)),

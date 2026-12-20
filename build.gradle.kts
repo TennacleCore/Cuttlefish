@@ -46,6 +46,8 @@ val gameTests = listOf("Rules", "Checks", "Courses").map { part ->
         inherit(loom.runConfigs["clientGameTest"])
         runDirectory = layout.buildDirectory.dir("run/client$part")
         vmArg("-Dcuttlefish.gametest=$part")
+        // clients starting at once would unpack these over each other
+        vmArg("-Dorg.lwjgl.system.SharedLibraryExtractPath=${layout.buildDirectory.dir("run/client$part/natives").get()}")
     }
     "runClient$part"
 }

@@ -17,6 +17,7 @@ class HooksTest {
                 "net.minecraft.client.KeyMapping",
                 "net.minecraft.client.Minecraft",
                 "net.minecraft.client.multiplayer.MultiPlayerGameMode",
+                "net.minecraft.client.particle.SingleQuadParticle",
                 "net.minecraft.client.player.LocalPlayer",
                 "net.minecraft.world.entity.Avatar",
                 "net.minecraft.world.entity.Entity",

@@ -13,8 +13,9 @@ public final class Cuttlefish implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Setting.load();
         Link.init();
-        ActiveCommand.register();
+        CuttlefishCommand.register();
     }
 
     public static String version() {

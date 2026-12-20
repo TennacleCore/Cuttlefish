@@ -24,6 +24,7 @@ public final class HandChecks extends Checks {
         context.waitTicks(20);
         swing();
         offhand();
+        endsUse();
         server("gamemode creative @a");
     }
 
@@ -92,6 +93,34 @@ public final class HandChecks extends Checks {
         context.getInput().releaseKey(o -> o.keyUse);
         context.waitTicks(3);
         return uses;
+    }
+
+    /** What the server does to a use 10 ticks old: a new stack of the same item, or only its flag. */
+    private void endsUse() {
+        atLeast("modern use, its stack sent again", 13, used(() -> server("item replace entity @a weapon.mainhand with shield[damage=5]")));
+        atMost("modern use the server ended", 9, used(this::serverEnds));
+        rules("legacy_item_use");
+        atMost("legacy_item_use, its stack sent again", 9, used(() -> server("item replace entity @a weapon.mainhand with shield[damage=5]")));
+        atLeast("legacy_item_use the server ended", 13, used(this::serverEnds));
+        rules();
+        server("clear @a");
+    }
+
+    private void serverEnds() {
+        world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().stopUsingItem());
+    }
+
+    private int used(Runnable change) {
+        server("item replace entity @a weapon.mainhand with shield");
+        context.waitTicks(10);
+        context.getInput().holdKey(o -> o.keyUse);
+        context.waitTicks(11);
+        change.run();
+        context.waitTicks(4);
+        int ticks = player(LocalPlayer::getTicksUsingItem);
+        context.getInput().releaseKey(o -> o.keyUse);
+        context.waitTicks(5);
+        return ticks;
     }
 
     private boolean slot() { return player(p -> p.inventoryMenu.slots.get(OFFHAND_SLOT).isActive()); }

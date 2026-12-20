@@ -1,9 +1,15 @@
 # Cuttlefish
 
-A Fabric client mod that plays like 1.8.9 on servers that ask for it. Everywhere else, and in singleplayer, the game is
-vanilla.
+A Fabric client mod that plays like 1.8.9 on servers that ask for it. Everywhere else, and in singleplayer, the game
+plays like vanilla.
 
 Each server turns on the rules it wants. `/cuttlefish` lists what the one you are on has on.
+
+Your own settings work everywhere and change only what you see:
+
+| | |
+|---|---|
+| `/cuttlefish smooth_particles true` or `false` | particles change their picture every frame instead of 20 times a second. On by default |
 
 ## Versions
 
