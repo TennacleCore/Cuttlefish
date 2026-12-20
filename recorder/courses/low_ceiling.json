@@ -1,0 +1,28 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80",
+    "stone:0 -3 66 3 3 66 12",
+    "stone_slab:8 -3 65 13 3 65 20"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 50,
+      "keys": "w sprint jump"
+    },
+    {
+      "ticks": 20,
+      "keys": "w sneak"
+    },
+    {
+      "ticks": 20,
+      "keys": "s"
+    }
+  ]
+}

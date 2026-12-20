@@ -1,0 +1,63 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80",
+    "stone:0 -2 64 5 2 72 5",
+    "ladder:2 0 64 4 0 72 4",
+    "vine:1 2 64 4 2 72 4"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 30,
+      "keys": "w"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "ticks": 10,
+      "keys": "sneak"
+    },
+    {
+      "ticks": 10,
+      "keys": "s"
+    },
+    {
+      "ticks": 20,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 40,
+      "keys": "w"
+    },
+    {
+      "ticks": 10,
+      "keys": "d"
+    },
+    {
+      "ticks": 30
+    },
+    {
+      "ticks": 10,
+      "keys": "w sneak"
+    },
+    {
+      "ticks": 20,
+      "keys": "jump"
+    },
+    {
+      "ticks": 30,
+      "keys": "w d"
+    },
+    {
+      "ticks": 30,
+      "keys": "w"
+    }
+  ]
+}

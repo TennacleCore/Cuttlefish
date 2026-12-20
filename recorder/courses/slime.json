@@ -1,0 +1,42 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80",
+    "slime:0 -40 63 3 40 63 24"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 30,
+      "keys": "w"
+    },
+    {
+      "ticks": 30,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 40,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 20,
+      "keys": "w sneak"
+    },
+    {
+      "ticks": 1,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 60,
+      "keys": "w"
+    },
+    {
+      "ticks": 20
+    }
+  ]
+}

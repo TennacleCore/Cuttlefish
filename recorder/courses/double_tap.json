@@ -1,0 +1,60 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 3
+    },
+    {
+      "ticks": 2,
+      "keys": "w"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "ticks": 10,
+      "keys": "w"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "ticks": 1,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 2,
+      "keys": "w"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "ticks": 12,
+      "keys": "w"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "ticks": 2,
+      "keys": "w"
+    },
+    {
+      "ticks": 8
+    },
+    {
+      "ticks": 10,
+      "keys": "w"
+    }
+  ]
+}

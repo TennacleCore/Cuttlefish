@@ -1,0 +1,29 @@
+{
+  "effects": {
+    "speed": 1,
+    "jump_boost": 2
+  },
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 30,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 60,
+      "keys": "w sprint jump"
+    },
+    {
+      "ticks": 20
+    }
+  ]
+}

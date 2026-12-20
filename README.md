@@ -20,6 +20,16 @@ Each server turns on the rules it wants. `/cuttlefish` lists what the one you ar
 
 All versions share `src/`. Where they differ, [Stonecutter](https://stonecutter.kikugie.dev) comments pick the lines.
 
+## Recording 1.8.9
+
+`recorder/` runs the real 1.8.9 player and block code, without a window, and writes what it does to
+`src/test/resources/legacy`: every block state's boxes, and every tick of each course in `recorder/courses`. The mod is
+tested against those files. It needs an MCP-919 checkout with its libraries and a JDK 21 or newer:
+
+```
+sh recorder/record.sh ../MCP-919
+```
+
 ## Servers
 
 The protocol is three plugin channels, documented with [Polyp](https://github.com/TennacleCore/Polyp), which speaks it.

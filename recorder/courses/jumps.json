@@ -1,0 +1,60 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 3
+    },
+    {
+      "ticks": 30,
+      "keys": "jump"
+    },
+    {
+      "ticks": 40,
+      "keys": "w jump"
+    },
+    {
+      "ticks": 60,
+      "keys": "w sprint jump"
+    },
+    {
+      "ticks": 40,
+      "keys": "w a sprint jump",
+      "turn": 3.7
+    },
+    {
+      "ticks": 20,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 6,
+      "keys": "w sprint jump"
+    },
+    {
+      "ticks": 20,
+      "keys": "w s"
+    },
+    {
+      "ticks": 1,
+      "keys": "jump"
+    },
+    {
+      "ticks": 20
+    },
+    {
+      "ticks": 14,
+      "keys": "w sneak jump"
+    },
+    {
+      "ticks": 20
+    }
+  ]
+}

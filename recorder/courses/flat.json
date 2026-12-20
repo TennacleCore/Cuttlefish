@@ -1,0 +1,85 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 5
+    },
+    {
+      "ticks": 15,
+      "keys": "w"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "ticks": 15,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 8
+    },
+    {
+      "ticks": 10,
+      "keys": "w a"
+    },
+    {
+      "ticks": 10,
+      "keys": "w a sprint"
+    },
+    {
+      "ticks": 6,
+      "keys": "a"
+    },
+    {
+      "ticks": 6,
+      "keys": "s"
+    },
+    {
+      "ticks": 6,
+      "keys": "s d"
+    },
+    {
+      "ticks": 8,
+      "keys": "w sneak"
+    },
+    {
+      "ticks": 8,
+      "keys": "w a sneak"
+    },
+    {
+      "ticks": 6,
+      "keys": "a d"
+    },
+    {
+      "ticks": 12,
+      "keys": "w sprint",
+      "turn": 7.3
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "ticks": 2,
+      "keys": "w"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "ticks": 12,
+      "keys": "w"
+    },
+    {
+      "ticks": 25
+    }
+  ]
+}

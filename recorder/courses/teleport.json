@@ -1,0 +1,80 @@
+{
+  "blocks": [
+    "stone:0 -40 63 -40 40 63 80"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 10,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 5,
+      "keys": "w sprint",
+      "teleport": [
+        10.5,
+        70,
+        3.5
+      ]
+    },
+    {
+      "ticks": 20,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 1,
+      "keys": "w sprint",
+      "teleport": [
+        0,
+        0.5,
+        0,
+        0,
+        0
+      ],
+      "relative": [
+        "X",
+        "Y",
+        "Z",
+        "X_ROT",
+        "Y_ROT"
+      ]
+    },
+    {
+      "ticks": 15,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 5,
+      "keys": "w sprint",
+      "teleport": [
+        4.5,
+        0,
+        0,
+        90,
+        0
+      ],
+      "relative": [
+        "Y",
+        "Z",
+        "X_ROT"
+      ]
+    },
+    {
+      "ticks": 1,
+      "teleport": [
+        0.5,
+        64,
+        0.5
+      ]
+    },
+    {
+      "ticks": 25
+    }
+  ]
+}

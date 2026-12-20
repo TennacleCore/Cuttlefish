@@ -1,0 +1,38 @@
+{
+  "blocks": [
+    "ice:0 -10 63 -40 10 63 20",
+    "packed_ice:0 -10 63 21 10 63 60",
+    "stone:0 -10 63 61 10 63 90"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 20,
+      "keys": "w"
+    },
+    {
+      "ticks": 20
+    },
+    {
+      "ticks": 40,
+      "keys": "w sprint jump"
+    },
+    {
+      "ticks": 20,
+      "keys": "a"
+    },
+    {
+      "ticks": 30,
+      "keys": "w sprint"
+    },
+    {
+      "ticks": 40
+    }
+  ]
+}

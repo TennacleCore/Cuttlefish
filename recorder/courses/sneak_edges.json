@@ -1,0 +1,46 @@
+{
+  "blocks": [
+    "stone:0 -2 63 -2 2 63 2",
+    "stone_slab:8 3 63 -2 3 63 2",
+    "stone:0 4 62 -2 8 62 2"
+  ],
+  "start": [
+    0.5,
+    64,
+    0.5,
+    0,
+    0
+  ],
+  "steps": [
+    {
+      "ticks": 40,
+      "keys": "w sneak"
+    },
+    {
+      "ticks": 20,
+      "keys": "w a sneak"
+    },
+    {
+      "ticks": 40,
+      "keys": "a sneak"
+    },
+    {
+      "ticks": 30,
+      "keys": "s a sneak",
+      "turn": 2.0
+    },
+    {
+      "ticks": 40,
+      "keys": "d sneak",
+      "yaw": 0.0
+    },
+    {
+      "ticks": 10,
+      "keys": "w sneak jump"
+    },
+    {
+      "ticks": 40,
+      "keys": "w sneak"
+    }
+  ]
+}
