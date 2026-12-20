@@ -25,11 +25,33 @@ class HooksTest {
                 "net.minecraft.client.gui.GuiGraphics",
                 *///?}
                 "net.minecraft.client.gui.components.debug.DebugScreenEntries",
+                "net.minecraft.client.model.HumanoidModel",
                 "net.minecraft.client.multiplayer.MultiPlayerGameMode",
                 //? if >=26.3
                 "net.minecraft.client.multiplayer.ClientPacketListener",
                 "net.minecraft.client.particle.SingleQuadParticle",
                 "net.minecraft.client.player.LocalPlayer",
+                //? if >=26.3 {
+                "net.minecraft.client.player.FirstPersonHandsAndItems",
+                "net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer",
+                //?} else {
+                /*"net.minecraft.client.renderer.ItemInHandRenderer",
+                *///?}
+                "net.minecraft.client.renderer.entity.FishingHookRenderer",
+                "net.minecraft.client.renderer.entity.ItemEntityRenderer",
+                "net.minecraft.client.renderer.entity.layers.CapeLayer",
+                "net.minecraft.client.renderer.entity.player.AvatarRenderer",
+                "net.minecraft.client.model.player.PlayerCapeModel",
+                "net.minecraft.client.renderer.fog.FogRenderer",
+                //? if >=26.2 {
+                "net.minecraft.client.renderer.extract.LevelExtractor",
+                //?} else {
+                /*"net.minecraft.client.renderer.LevelRenderer",
+                *///?}
+                "net.minecraft.client.renderer.entity.layers.ItemInHandLayer",
+                "net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState",
+                "net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer",
+                "net.minecraft.client.renderer.texture.OverlayTexture",
                 "net.minecraft.world.entity.Avatar",
                 "net.minecraft.world.entity.Entity",
                 //? if >=26.3 {

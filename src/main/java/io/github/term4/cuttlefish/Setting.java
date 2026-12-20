@@ -20,7 +20,36 @@ public enum Setting {
     /** A particle's picture follows the frame, not the tick. */
     SMOOTH_PARTICLES("true", "false"),
     /** How the camera sneaks. The aim is the server's alone. */
-    SNEAK_CAMERA("server", "modern", "1.8", "1.7");
+    SNEAK_CAMERA("server", "modern", "1.8", "1.7"),
+    /** Other bodies' heads, set at once instead of turned over 3 ticks. */
+    HEAD_TURN("modern", "1.8"),
+    /** The camera always tilts the same way when hurt. */
+    HURT_TILT("modern", "1.8"),
+    /** 1.7 tints a hurt body stronger, armor too. */
+    HURT_TINT("modern", "1.7"),
+    /** When the held item dips: 1.8 on any change to the stack, 1.7 on another item or slot. */
+    ITEM_DIP("modern", "1.8", "1.7"),
+    /** A body walking backward turns away from the walk, as far as 75 degrees from the head. */
+    BODY_TURN("modern", "1.8"),
+    /** 1.7 doesn't lower a sneaking body's top half. */
+    SNEAK_POSE("modern", "1.7"),
+    /** 1.7 flashes the hearts while the player can't be hurt again. */
+    HEARTS("modern", "1.7"),
+    /** Where held items sit, in first and third person. */
+    HELD_ITEM("modern", "1.8", "1.7"),
+    /** 1.7 keeps a swing going on an item in use. */
+    USE_SWING("modern", "1.7"),
+    /** Holding use while digging shows the item in use, as 1.7 did. Only the look: nothing is used. */
+    DIG_USE("modern", "1.7"),
+    /** Where the fishing line starts, and how thick it is. */
+    ROD_LINE("modern", "1.8", "1.7"),
+    /** 1.7 matches 1.8 here. */
+    FOG("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    CAPE("modern", "1.8"),
+    DROPPED_ITEMS("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    CLOUDS("modern", "1.8");
 
     /** The first is the default. */
     private final List<String> options;
