@@ -16,7 +16,7 @@ Each server turns on the rules it wants. `/cuttlefish` lists what the one you ar
 | `./gradlew build` | builds and tests every version |
 | `./gradlew collect` | puts every jar in `build/libs` |
 | `./gradlew :26.4.1:runClient` | starts one version |
-| `./gradlew runClientGameTest` | checks each rule in a real client, which opens a window per version |
+| `./gradlew --parallel runClientGameTest` | checks each rule and walks the recorded courses in a real client, which opens a window per version |
 
 All versions share `src/`. Where they differ, [Stonecutter](https://stonecutter.kikugie.dev) comments pick the lines.
 
@@ -29,6 +29,8 @@ tested against those files. It needs an MCP-919 checkout with its libraries and 
 ```
 sh recorder/record.sh ../MCP-919
 ```
+
+`recorder/table.py` turns the boxes into the table the mod ships.
 
 ## Servers
 
