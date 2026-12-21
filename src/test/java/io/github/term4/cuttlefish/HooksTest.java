@@ -43,6 +43,9 @@ class HooksTest {
                 "net.minecraft.client.renderer.entity.player.AvatarRenderer",
                 "net.minecraft.client.model.player.PlayerCapeModel",
                 "net.minecraft.client.renderer.fog.FogRenderer",
+                "net.minecraft.client.renderer.fog.environment.WaterFogEnvironment",
+                //? if <26.3
+                /*"net.minecraft.client.renderer.ScreenEffectRenderer",*/
                 //? if >=26.2
                 "net.minecraft.client.renderer.extract.LevelExtractor",
                 "net.minecraft.client.renderer.LevelRenderer",

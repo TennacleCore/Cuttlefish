@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish;
 
 import io.github.term4.cuttlefish.link.Link;
+import io.github.term4.cuttlefish.look.Fog;
 import io.github.term4.cuttlefish.screen.SettingsKey;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -18,6 +19,7 @@ public final class Cuttlefish implements ClientModInitializer {
         Link.init();
         CuttlefishCommand.register();
         SettingsKey.register();
+        Fog.register();
     }
 
     public static String version() {

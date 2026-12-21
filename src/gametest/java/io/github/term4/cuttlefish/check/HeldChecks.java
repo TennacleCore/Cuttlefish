@@ -29,6 +29,37 @@ public final class HeldChecks extends Checks {
         server("clear @a");
         fog();
         sky();
+        lowFog();
+        water();
+    }
+
+    private void lowFog() {
+        // a flat world darkens under y 1 in 1.8, only at its floor in modern
+        server("gamemode spectator @a");
+        server("tp @p 3000.5 0.2 3000.5 0 0");
+        context.waitTicks(60);
+        BufferedImage modern = shot("low-fog-modern");
+        context.runOnClient(client -> Setting.FOG.set("1.8"));
+        context.waitTicks(2);
+        BufferedImage legacy = shot("low-fog-1.8");
+        context.runOnClient(client -> Setting.FOG.set("modern"));
+        server("gamemode creative @a");
+        atLeast("1.8 fog under y 32", 1000, changed(modern, legacy));
+    }
+
+    private void water() {
+        server("tp @p 2000.5 100 2000.5 0 0");
+        context.waitTicks(60);
+        server("fill 1990 90 1990 2010 110 2010 water");
+        context.waitTicks(20);
+        BufferedImage modern = shot("water-modern");
+        for (String look : new String[]{"1.8", "1.7"}) {
+            context.runOnClient(client -> Setting.WATER.set(look));
+            context.waitTicks(2);
+            atLeast(look + " water", 1000, changed(modern, shot("water-" + look)));
+        }
+        context.runOnClient(client -> Setting.WATER.set("modern"));
+        server("fill 1990 90 1990 2010 110 2010 air");
     }
 
     private void sky() {
