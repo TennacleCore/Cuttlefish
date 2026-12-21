@@ -42,6 +42,8 @@ public enum Rule {
     LEGACY_CRITS,
     /** A dropped item leaves the hand when the server says so. */
     LEGACY_DROP,
+    /** Places no fire of its own; the server's comes back. */
+    LEGACY_FIRE_CHARGE,
     LEGACY_FLIGHT,
     /** Also ends swimming. */
     LEGACY_FLUIDS(Map.of("current", 0.014)),
@@ -75,6 +77,8 @@ public enum Rule {
     MODERN_USES_OFF,
     OFFHAND_OFF,
     PICK_MARGIN(Map.of("margin", 0.1)),
+    /** Every player's standing box and eye; a 1.8 sneak keeps the width. */
+    PLAYER_BOX(Map.of("width", 0.6, "height", 1.8, "eye", 1.62)),
     SNEAK_EDGE(Map.of("drop", 1.0)),
     SPRINT_ITEM_USE,
     SPRINT_OFF,

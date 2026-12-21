@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** The server half of the protocol, on the singleplayer server. */
 public final class TestServer {
@@ -47,6 +48,16 @@ public final class TestServer {
     }
 
     public static int want(MinecraftServer server, String... ids) { return want(server, List.of(), ids); }
+
+    public static int want(MinecraftServer server, Map<String, Map<String, Double>> rules) {
+        Wire.Writer out = new Wire.Writer().varInt(++seq).varInt(rules.size());
+        rules.forEach((id, values) -> {
+            out.string(id).varInt(values.size());
+            values.forEach((key, value) -> out.string(key).float64(value));
+        });
+        send(server, WANT, out.varInt(0).bytes());
+        return seq;
+    }
 
     static int want(MinecraftServer server, List<String> required, String... ids) {
         Wire.Writer out = new Wire.Writer().varInt(++seq).varInt(ids.length);

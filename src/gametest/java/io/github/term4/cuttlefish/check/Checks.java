@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.Packet;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -70,8 +71,11 @@ public abstract class Checks {
         throw new AssertionError("no channel");
     }
 
-    protected final void rules(String... ids) {
-        int seq = world.getServer().computeOnServer(server -> TestServer.want(server, ids));
+    protected final void rules(String... ids) { acked(world.getServer().computeOnServer(server -> TestServer.want(server, ids))); }
+
+    protected final void rules(Map<String, Map<String, Double>> rules) { acked(world.getServer().computeOnServer(server -> TestServer.want(server, rules))); }
+
+    private void acked(int seq) {
         for (int i = 0; i < 40 && TestServer.ackSeq != seq; i++) context.waitTick();
         equal("ack", seq, TestServer.ackSeq);
         context.waitTicks(2);

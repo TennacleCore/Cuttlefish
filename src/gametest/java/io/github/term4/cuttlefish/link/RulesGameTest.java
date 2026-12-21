@@ -11,14 +11,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -45,6 +52,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             crits();
             velocity();
             explosionPush();
+            fireCharge();
             rules(Rule.ids().toArray(String[]::new));
         }
         context.waitTicks(5);
@@ -105,7 +113,43 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.waitTicks(5);
         rules("legacy_sneak_height");
         near("standing eye", 1.62, player(p -> (double) p.getEyeHeight()));
+        rules(Map.of("player_box", Map.of("width", 0.5, "height", 2.0, "eye", 1.75), "legacy_sneak_height", Map.of()));
+        near("player_box eye", 1.75, player(p -> (double) p.getEyeHeight()));
+        near("player_box eye position", 1.75, player(p -> p.getEyePosition(1).y - p.getY()));
+        near("player_box height", 2.0, player(p -> p.getBoundingBox().getYsize()));
+        near("player_box width", 0.5, player(p -> p.getBoundingBox().getXsize()));
+        context.getInput().holdKey(o -> o.keyShift);
+        context.waitTicks(5);
+        near("player_box sneaking width", 0.5, player(p -> p.getBoundingBox().getXsize()));
+        near("player_box sneaking eye", 1.54, player(p -> (double) p.getEyeHeight()));
+        context.getInput().releaseKey(o -> o.keyShift);
+        context.waitTicks(5);
         rules();
+        near("back to the standard box", 0.6, player(p -> p.getBoundingBox().getXsize()));
+    }
+
+    private void fireCharge() {
+        server("fill 30 99 30 32 99 32 stone");
+        server("tp @a 31.5 100 33.5 180 60");
+        server("item replace entity @a weapon.mainhand with fire_charge 8");
+        context.waitTicks(20);
+        equal("modern fire charge", true, placesFire());
+        rules("legacy_fire_charge");
+        equal("legacy_fire_charge", false, placesFire());
+        rules();
+        server("clear @a");
+    }
+
+    /** On the client alone, so nothing from the server can answer first. */
+    private boolean placesFire() {
+        return context.computeOnClient(client -> {
+            BlockPos floor = new BlockPos(31, 99, 31);
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
+            client.player.getMainHandItem().useOn(new UseOnContext(client.player, InteractionHand.MAIN_HAND, hit));
+            boolean fire = client.level.getBlockState(floor.above()).is(Blocks.FIRE);
+            client.level.removeBlock(floor.above(), false);
+            return fire;
+        });
     }
 
     private void sprint() {

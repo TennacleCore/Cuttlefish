@@ -73,6 +73,7 @@ class HooksTest {
                 "net.minecraft.world.inventory.Slot",
                 "net.minecraft.world.item.BlockItem",
                 "net.minecraft.world.item.BucketItem",
+                "net.minecraft.world.item.FireChargeItem",
                 "net.minecraft.world.item.StandingAndWallBlockItem",
                 "net.minecraft.world.item.equipment.Equippable",
                 "net.minecraft.world.level.block.BubbleColumnBlock",

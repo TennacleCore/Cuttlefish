@@ -121,7 +121,7 @@ public final class Link {
         Set<Rule> changed = Rule.set(rules);
         ClientLevel level = Minecraft.getInstance().level;
         // the client caches every player's box
-        if (level != null && changed.contains(Rule.LEGACY_SNEAK_HEIGHT)) level.players().forEach(AbstractClientPlayer::refreshDimensions);
+        if (level != null && (changed.contains(Rule.LEGACY_SNEAK_HEIGHT) || changed.contains(Rule.PLAYER_BOX))) level.players().forEach(AbstractClientPlayer::refreshDimensions);
     }
 
     // read whether or not the rule is on: each packet says its own format

@@ -33,6 +33,11 @@ public final class Wire {
             return this;
         }
 
+        public Writer float64(double value) {
+            out.writeBytes(ByteBuffer.allocate(8).putDouble(value).array());
+            return this;
+        }
+
         public byte[] bytes() { return out.toByteArray(); }
     }
 
