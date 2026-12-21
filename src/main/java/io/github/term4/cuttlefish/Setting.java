@@ -31,6 +31,8 @@ public enum Setting {
     HURT_TINT("modern", "1.7"),
     /** When the held item dips: 1.8 on any change to the stack, 1.7 on another item or slot. */
     ITEM_DIP("modern", "1.8", "1.7"),
+    /** Off holds the item up while the attack recharges. 1.7 and 1.8 have no recharge to show. */
+    COOLDOWN_DIP("true", "false"),
     /** A body walking backward turns away from the walk, as far as 75 degrees from the head. */
     BODY_TURN("modern", "1.8"),
     /** 1.7 doesn't lower a sneaking body's top half. */

@@ -46,6 +46,11 @@ public final class BodyChecks extends Checks {
         equal("item_dip 1.8", "0.6 0.6 0.6", dips());
         set(Setting.ITEM_DIP, "1.7");
         equal("item_dip 1.7", "0.6 1.0 0.6", dips());
+        set(Setting.ITEM_DIP, "modern");
+        equal("modern cooldown dip", true, cooldown() < 0.5F);
+        set(Setting.COOLDOWN_DIP, "false");
+        equal("cooldown_dip off", 1.0F, cooldown());
+        set(Setting.COOLDOWN_DIP, "true");
 
         for (Setting setting : new Setting[] {Setting.HEAD_TURN, Setting.HURT_TILT, Setting.HURT_TINT, Setting.SNEAK_POSE, Setting.ITEM_DIP})
             set(setting, "modern");
@@ -93,6 +98,20 @@ public final class BodyChecks extends Checks {
                     + dip(client, new ItemStack(Items.STONE, 5), new ItemStack(Items.DIRT, 5));
             client.player.getInventory().setItem(client.player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
             return heights;
+        });
+    }
+
+    /** The held item's height three ticks after a swing. */
+    private float cooldown() {
+        return context.computeOnClient(client -> {
+            int slot = client.player.getInventory().getSelectedSlot();
+            client.player.getInventory().setItem(slot, new ItemStack(Items.DIAMOND_SWORD));
+            for (int i = 0; i < 5; i++) tickHands(client);
+            client.player.resetAttackStrengthTicker();
+            for (int i = 0; i < 3; i++) tickHands(client);
+            float shown = Math.round(height(client) * 10) / 10.0F;
+            client.player.getInventory().setItem(slot, ItemStack.EMPTY);
+            return shown;
         });
     }
 

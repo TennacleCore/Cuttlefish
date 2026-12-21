@@ -9,6 +9,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import io.github.term4.cuttlefish.Setting;
 //? if >=26.3 {
 import net.minecraft.client.player.FirstPersonHandsAndItems;
 
@@ -48,6 +50,9 @@ abstract class ItemDipMixin {
         }
     }
     *///?}
+
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getItemSwapScale(F)F"))
+    private float cuttlefish$cooldown(float scale) { return Setting.COOLDOWN_DIP.on() ? scale : 1.0F; }
 
     @Unique
     private void cuttlefish$tick(LocalPlayer player) {

@@ -21,6 +21,8 @@
   "cuttlefish.hearts.hint": "1.7 flashes your hearts while you can't be hurt again, after a hit only.",
   "cuttlefish.held_item": "Held Items",
   "cuttlefish.held_item.hint": "Where items sit in your hand and in other players' hands.",
+  "cuttlefish.cooldown_dip": "Cooldown Dip",
+  "cuttlefish.cooldown_dip.hint": "The held item lowers after a swing while the attack recharges. 1.7 and 1.8 have no recharge, so their item dips never show it.",
   "cuttlefish.use_swing": "Swing While Using",
   "cuttlefish.use_swing.hint": "1.7 shows a swing on top of blocking, eating or drawing a bow.",
   "cuttlefish.dig_use": "Use While Digging",
