@@ -51,7 +51,8 @@ public enum Setting {
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
-    CLOUDS("modern", "1.8");
+    CLOUDS("modern", "1.8"),
+    GLINT("modern", "1.8", "1.7");
 
     private static final List<Consumer<Setting>> watchers = new CopyOnWriteArrayList<>();
 

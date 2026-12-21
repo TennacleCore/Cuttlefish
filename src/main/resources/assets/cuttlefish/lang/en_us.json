@@ -35,6 +35,8 @@
   "cuttlefish.dropped_items.hint": "1.8 floats every dropped item at the same height and stacks copies straight behind each other.",
   "cuttlefish.clouds": "Cloud Height",
   "cuttlefish.clouds.hint": "1.7 and 1.8 clouds float at height 128. Modern raised them to 192.",
+  "cuttlefish.glint": "Enchantment Glint",
+  "cuttlefish.glint.hint": "1.7 and 1.8 sweep two layers across an enchanted item, each at its own angle and speed. 1.7's is dimmer, and runs in diagonal stripes in the inventory.",
   "cuttlefish.settings": "Settings",
   "cuttlefish.rules.tab": "Server Rules",
   "key.cuttlefish.settings": "Cuttlefish Settings",

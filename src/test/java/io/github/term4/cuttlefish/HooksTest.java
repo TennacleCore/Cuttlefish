@@ -51,6 +51,13 @@ class HooksTest {
                 "net.minecraft.client.renderer.entity.layers.ItemInHandLayer",
                 "net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState",
                 "net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer",
+                "net.minecraft.client.renderer.rendertype.RenderType",
+                //? if >=26.2 {
+                "net.minecraft.client.renderer.feature.ItemFeatureRenderer",
+                //?} else {
+                /*"net.minecraft.client.renderer.entity.ItemRenderer",
+                "net.minecraft.client.renderer.RenderBuffers",
+                *///?}
                 "net.minecraft.client.renderer.texture.OverlayTexture",
                 "net.minecraft.world.entity.Avatar",
                 "net.minecraft.world.entity.Entity",

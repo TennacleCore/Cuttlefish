@@ -2,6 +2,8 @@ package io.github.term4.cuttlefish.check;
 
 import io.github.term4.cuttlefish.Setting;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -23,8 +25,39 @@ public final class HeldChecks extends Checks {
         context.waitTicks(5);
         compare("third person");
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+        glint();
         server("clear @a");
         fog();
+    }
+
+    private void glint() {
+        glint("first-person");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        glint("third-person");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        glint("inventory");
+        context.setScreen(() -> null);
+    }
+
+    // the glint moves, so each look is held against the same items without it
+    private void glint(String view) {
+        equip("");
+        context.waitTicks(5);
+        BufferedImage plain = shot("glint-" + view + "-plain");
+        equip("[enchantment_glint_override=true]");
+        context.waitTicks(5);
+        for (String look : Setting.GLINT.options()) {
+            context.runOnClient(client -> Setting.GLINT.set(look));
+            context.waitTicks(1);
+            atLeast(view + " " + look + " glint", 50, changed(plain, shot("glint-" + view + "-" + look)));
+        }
+        context.runOnClient(client -> Setting.GLINT.set("modern"));
+    }
+
+    private void equip(String components) {
+        server("item replace entity @p hotbar.0 with diamond_sword" + components);
+        server("item replace entity @p armor.chest with diamond_chestplate" + components);
     }
 
     private void fog() {
