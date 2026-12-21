@@ -5,10 +5,7 @@ import io.github.term4.cuttlefish.look.Flames;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.EntityDimensions;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 
 /** Mining cracks, block outlines, block turns, and the fire on a crouching player. */
 public final class WorldLookChecks extends Checks {
@@ -120,27 +117,5 @@ public final class WorldLookChecks extends Checks {
         context.waitTicks(30);
     }
 
-    private static int changed(BufferedImage a, BufferedImage b) {
-        int n = 0;
-        for (int y = 0; y < a.getHeight(); y++) {
-            for (int x = 0; x < a.getWidth(); x++) {
-                int p = a.getRGB(x, y), q = b.getRGB(x, y);
-                for (int shift = 0; shift < 24; shift += 8) {
-                    if (Math.abs((p >> shift & 0xFF) - (q >> shift & 0xFF)) > 16) {
-                        n++;
-                        break;
-                    }
-                }
-            }
-        }
-        return n;
-    }
-
-    private BufferedImage shot(String name) {
-        try {
-            return ImageIO.read(context.takeScreenshot("world-" + name).toFile());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
+    private BufferedImage shot(String name) { return shot("world", name); }
 }

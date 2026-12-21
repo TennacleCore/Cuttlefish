@@ -5,10 +5,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 
 /** Where held items sit, the glint, the fog and the sky, by the player's own settings. */
 public final class HeldChecks extends Checks {
@@ -192,27 +189,5 @@ public final class HeldChecks extends Checks {
         context.waitTicks(1);
     }
 
-    private static int changed(BufferedImage a, BufferedImage b) {
-        int n = 0;
-        for (int y = 0; y < a.getHeight(); y++) {
-            for (int x = 0; x < a.getWidth(); x++) {
-                int p = a.getRGB(x, y), q = b.getRGB(x, y);
-                for (int shift = 0; shift < 24; shift += 8) {
-                    if (Math.abs((p >> shift & 0xFF) - (q >> shift & 0xFF)) > 16) {
-                        n++;
-                        break;
-                    }
-                }
-            }
-        }
-        return n;
-    }
-
-    private BufferedImage shot(String name) {
-        try {
-            return ImageIO.read(context.takeScreenshot("held-" + name).toFile());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
+    private BufferedImage shot(String name) { return shot("held", name); }
 }

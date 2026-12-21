@@ -46,6 +46,8 @@ class HooksTest {
                 "com.mojang.blaze3d.platform.Lighting",
                 "net.minecraft.client.renderer.feature.FlameFeatureRenderer",
                 "net.minecraft.client.renderer.block.ModelBlockRenderer",
+                "net.minecraft.client.renderer.entity.LivingEntityRenderer",
+                "net.minecraft.client.renderer.GameRenderer",
                 "net.minecraft.world.item.ItemStack",
                 "net.minecraft.client.renderer.item.properties.conditional.IsUsingItem",
                 "net.minecraft.client.renderer.item.properties.conditional.FishingRodCast",

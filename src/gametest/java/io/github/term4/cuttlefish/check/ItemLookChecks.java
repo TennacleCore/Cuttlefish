@@ -5,10 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 
 /** Item name colors, the durability bar, and a drawn bow in the hotbar. */
 public final class ItemLookChecks extends Checks {
@@ -81,11 +78,5 @@ public final class ItemLookChecks extends Checks {
         return n;
     }
 
-    private BufferedImage shot(String name) {
-        try {
-            return ImageIO.read(context.takeScreenshot("items-" + name).toFile());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
+    private BufferedImage shot(String name) { return shot("items", name); }
 }

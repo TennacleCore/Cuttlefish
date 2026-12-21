@@ -13,6 +13,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,6 +88,31 @@ public abstract class Checks {
     protected final void press(Function<Options, KeyMapping> key) { context.getInput().pressKey(key); }
 
     protected final void server(String command) { world.getServer().runCommand(command); }
+
+    protected final BufferedImage shot(String group, String name) {
+        try {
+            return ImageIO.read(context.takeScreenshot(group + "-" + name).toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Pixels whose color moved by more than 16 in any channel. */
+    protected static int changed(BufferedImage a, BufferedImage b) {
+        int n = 0;
+        for (int y = 0; y < a.getHeight(); y++) {
+            for (int x = 0; x < a.getWidth(); x++) {
+                int p = a.getRGB(x, y), q = b.getRGB(x, y);
+                for (int shift = 0; shift < 24; shift += 8) {
+                    if (Math.abs((p >> shift & 0xFF) - (q >> shift & 0xFF)) > 16) {
+                        n++;
+                        break;
+                    }
+                }
+            }
+        }
+        return n;
+    }
 
     protected final <T> T player(Function<LocalPlayer, T> get) {
         return context.computeOnClient(client -> get.apply(client.player));

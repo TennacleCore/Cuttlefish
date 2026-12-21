@@ -69,6 +69,15 @@ public enum Setting {
     /** A drawn bow or cast rod in the inventory. 1.7 matches 1.8 here. */
     USE_ICONS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
+    DEATH_LIMBS("modern", "1.8"),
+    DEATH_TOPPLE("true", "false"),
+    /** 1.7 matches 1.8 here. */
+    BOW_ARM("modern", "1.8"),
+    ARM_ANGLE("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    HAND_BOB("modern", "1.8"),
+    MINIMAL_BOB("false", "true"),
+    /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
