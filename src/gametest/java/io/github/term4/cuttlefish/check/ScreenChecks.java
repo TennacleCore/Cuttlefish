@@ -5,6 +5,7 @@ import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.RulesEntry;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
@@ -34,7 +35,9 @@ public final class ScreenChecks extends Checks {
         equal("the screen follows the rules", true, context.computeOnClient(client -> screen(client) instanceof SettingsScreen));
         context.takeScreenshot("settings-all");
 
-        equal("buttons", (long) Setting.values().length, context.computeOnClient(client -> buttons(screen(client)).count()));
+        long numbers = Stream.of(Setting.values()).filter(setting -> setting.range() != null).count();
+        equal("buttons", Setting.values().length - numbers, context.computeOnClient(client -> buttons(screen(client)).count()));
+        equal("sliders", numbers, context.computeOnClient(client -> sliders(screen(client)).count()));
         cycle(2);
         equal("a click on the sneak camera", "modern", Setting.SNEAK_CAMERA.value());
         context.runOnClient(client -> Setting.SNEAK_CAMERA.set("server"));
@@ -65,6 +68,11 @@ public final class ScreenChecks extends Checks {
         //?} else {
         /*return client.screen;
         *///?}
+    }
+
+    private static Stream<AbstractSliderButton> sliders(GuiEventListener from) {
+        if (from instanceof AbstractSliderButton slider) return Stream.of(slider);
+        return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::sliders) : Stream.empty();
     }
 
     private static Stream<CycleButton<?>> buttons(GuiEventListener from) {

@@ -18,7 +18,10 @@ abstract class RodLineMixin {
 
     // the selection box left 1.7 and 1.8 at 2, whatever the window size
     @ModifyVariable(method = "submit", at = @At("STORE"), ordinal = 3)
-    private float cuttlefish$width(float width) { return Setting.ROD_LINE.value().equals("modern") ? width : 2.0F; }
+    private float cuttlefish$width(float width) {
+        if (Setting.THIN_ROD_LINE.on()) return 1.0F;
+        return Setting.ROD_LINE.value().equals("modern") ? width : 2.0F;
+    }
 
     @Inject(method = "getPlayerHandPos", at = @At("HEAD"), cancellable = true)
     private void cuttlefish$legacy(Player owner, float swing, float partialTicks, CallbackInfoReturnable<Vec3> cir) {

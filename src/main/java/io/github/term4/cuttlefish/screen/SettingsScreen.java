@@ -4,12 +4,14 @@ import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -50,6 +52,12 @@ public final class SettingsScreen extends OptionsSubScreen {
 
     private static AbstractWidget button(Setting setting) {
         Component hint = Texts.hint(setting);
+        Setting.Range range = setting.range();
+        if (range != null) {
+            Slider slider = new Slider(setting, range);
+            slider.setTooltip(Tooltip.create(hint));
+            return slider;
+        }
         return CycleButton.<String>builder(Texts::value, setting.value())
                 .withValues(setting.options())
                 .withTooltip(value -> Tooltip.create(hint))
@@ -57,4 +65,23 @@ public final class SettingsScreen extends OptionsSubScreen {
     }
 
     private static Component text(String key) { return Texts.text(key); }
+
+    private static final class Slider extends AbstractSliderButton {
+
+        private final Setting setting;
+        private final Setting.Range range;
+
+        Slider(Setting setting, Setting.Range range) {
+            super(0, 0, 150, 20, Component.empty(), (setting.number() - range.min()) / (range.max() - range.min()));
+            this.setting = setting;
+            this.range = range;
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() { setMessage(CommonComponents.optionNameValue(Texts.name(setting), Component.literal(setting.value()))); }
+
+        @Override
+        protected void applyValue() { setting.set(String.valueOf(range.min() + value * (range.max() - range.min()))); }
+    }
 }

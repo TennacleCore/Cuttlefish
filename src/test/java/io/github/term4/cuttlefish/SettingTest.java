@@ -10,6 +10,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingTest {
@@ -38,6 +39,17 @@ class SettingTest {
         Setting.load(again);
         assertFalse(Setting.SMOOTH_PARTICLES.on());
         assertEquals("1.7", Setting.SNEAK_CAMERA.value());
+    }
+
+    @Test
+    void numbersSnapToTheirSteps() throws IOException {
+        Path file = Files.writeString(dir.resolve("numbers"), "swing_speed=2.04\nitem_scale=9\nitem_x=-0.3\nitem_y=up\n");
+        Setting.load(file);
+        assertEquals("2", Setting.SWING_SPEED.value());
+        assertEquals("1", Setting.ITEM_SCALE.value());
+        assertEquals("-0.3", Setting.ITEM_X.value());
+        assertEquals("0", Setting.ITEM_Y.value());
+        assertThrows(IllegalArgumentException.class, () -> Setting.ITEM_SCALE.set("3"));
     }
 
     @Test

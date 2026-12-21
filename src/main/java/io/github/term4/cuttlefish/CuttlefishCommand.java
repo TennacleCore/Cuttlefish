@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Screens;
@@ -8,9 +9,11 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 //? if >=26.1 {
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 //?} else {
-/*import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+/*import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
 *///?}
 
 import java.util.List;
@@ -36,6 +39,13 @@ final class CuttlefishCommand {
             }));
             for (Setting setting : Setting.values()) {
                 LiteralArgumentBuilder<FabricClientCommandSource> own = literal(setting.id()).executes(context -> tell(context.getSource(), setting));
+                Setting.Range range = setting.range();
+                if (range != null) {
+                    own.then(argument("value", DoubleArgumentType.doubleArg(range.min(), range.max())).executes(context -> {
+                        setting.set(String.valueOf(DoubleArgumentType.getDouble(context, "value")));
+                        return tell(context.getSource(), setting);
+                    }));
+                }
                 for (String option : setting.options()) {
                     own.then(literal(option).executes(context -> {
                         setting.set(option);

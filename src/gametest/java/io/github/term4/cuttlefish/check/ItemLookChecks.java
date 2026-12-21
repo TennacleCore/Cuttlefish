@@ -1,13 +1,18 @@
 package io.github.term4.cuttlefish.check;
 
 import io.github.term4.cuttlefish.Setting;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 
-/** Item name colors, the durability bar, and a drawn bow in the hotbar. */
+/** Item name colors, the durability bar, a drawn bow in the hotbar, and the player's own hand. */
 public final class ItemLookChecks extends Checks {
 
     @Override
@@ -19,6 +24,9 @@ public final class ItemLookChecks extends Checks {
         rarity();
         durability();
         useIcons();
+        swingSpeed();
+        heldItem();
+        castRod();
         server("clear @a");
         server("gamemode creative @a");
     }
@@ -30,6 +38,81 @@ public final class ItemLookChecks extends Checks {
         equal("1.8 golden apple", Rarity.RARE, rarity(Items.GOLDEN_APPLE));
         equal("1.8 enchanted golden apple", Rarity.EPIC, rarity(Items.ENCHANTED_GOLDEN_APPLE));
         context.runOnClient(client -> Setting.RARITY.set("modern"));
+    }
+
+    private void swingSpeed() {
+        int usual = swingTicks();
+        context.runOnClient(client -> Setting.SWING_SPEED.set("2"));
+        int fast = swingTicks();
+        context.runOnClient(client -> Setting.SWING_SPEED.set("1"));
+        atLeast("a swing at all", 2, fast);
+        atMost("a swing twice as fast", usual / 2 + 1, fast);
+    }
+
+    private int swingTicks() {
+        context.waitTicks(10);
+        press(o -> o.keyAttack);
+        int ticks = 0;
+        //? if >=26.3 {
+        while (player(LocalPlayer::isSwinging) && ticks < 40) {
+        //?} else {
+        /*while (player(p -> p.swinging) && ticks < 40) {
+        *///?}
+            context.waitTick();
+            ticks++;
+        }
+        return ticks;
+    }
+
+    private void heldItem() {
+        server("item replace entity @a weapon.mainhand with diamond_sword");
+        context.waitTicks(20);
+        BufferedImage usual = shot("held-usual");
+        context.runOnClient(client -> Setting.ITEM_SCALE.set("1.5"));
+        context.waitTicks(1);
+        atLeast("a bigger held item", 500, changed(usual, shot("held-bigger")));
+        context.runOnClient(client -> {
+            Setting.ITEM_SCALE.set("1");
+            Setting.ITEM_Y.set("0.3");
+        });
+        context.waitTicks(1);
+        atLeast("a raised held item", 500, changed(usual, shot("held-raised")));
+        context.runOnClient(client -> Setting.ITEM_Y.set("0"));
+        context.waitTicks(1);
+        atMost("the held item back", 50, changed(usual, shot("held-back")));
+        server("item replace entity @a weapon.mainhand with air");
+    }
+
+    private void castRod() {
+        server("item replace entity @a weapon.mainhand with fishing_rod");
+        context.waitTicks(10);
+        press(o -> o.keyUse);
+        context.waitTicks(10);
+        equal("a cast rod", true, player(p -> p.fishing != null));
+        List<Object> stick = identity(new ItemStack(Items.STICK));
+        context.runOnClient(client -> Setting.CAST_ROD.set("1.7"));
+        equal("a 1.7 cast rod is a stick", stick, identity(new ItemStack(Items.FISHING_ROD)));
+        context.runOnClient(client -> Setting.CAST_ROD.set("modern"));
+        equal("a modern cast rod", false, stick.equals(identity(new ItemStack(Items.FISHING_ROD))));
+        press(o -> o.keyUse);
+        context.waitTicks(5);
+        server("item replace entity @a weapon.mainhand with air");
+    }
+
+    // what the model cache tells items apart by
+    private List<Object> identity(ItemStack item) {
+        return context.computeOnClient(client -> {
+            List<Object> seen = new ArrayList<>();
+            ItemStackRenderState state = new ItemStackRenderState() {
+                @Override
+                public void appendModelIdentityElement(Object element) {
+                    seen.add(element);
+                    super.appendModelIdentityElement(element);
+                }
+            };
+            client.getItemModelResolver().updateForLiving(state, item, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, client.player);
+            return seen;
+        });
     }
 
     private Rarity rarity(net.minecraft.world.item.Item item) { return context.computeOnClient(client -> new ItemStack(item).getRarity()); }

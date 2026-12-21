@@ -6,6 +6,7 @@ import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.CyclingListControllerBuilder;
+import dev.isxander.yacl3.api.controller.DoubleSliderControllerBuilder;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.rule.Rule;
@@ -32,11 +33,20 @@ final class Yacl {
         return config.build().generateScreen(before);
     }
 
-    private static Option<String> option(Setting setting) {
+    private static Option<?> option(Setting setting) {
+        Setting.Range range = setting.range();
+        if (range != null) {
+            return Option.<Double>createBuilder()
+                    .name(Texts.name(setting))
+                    .description(OptionDescription.of(Texts.hint(setting)))
+                    .binding(Double.parseDouble(setting.initial()), setting::number, number -> setting.set(String.valueOf(number)))
+                    .controller(option -> DoubleSliderControllerBuilder.create(option).range(range.min(), range.max()).step(range.step()))
+                    .build();
+        }
         return Option.<String>createBuilder()
                 .name(Texts.name(setting))
                 .description(OptionDescription.of(Texts.hint(setting)))
-                .binding(setting.options().getFirst(), setting::value, setting::set)
+                .binding(setting.initial(), setting::value, setting::set)
                 .controller(option -> CyclingListControllerBuilder.create(option).values(setting.options()).formatValue(Texts::value))
                 .build();
     }

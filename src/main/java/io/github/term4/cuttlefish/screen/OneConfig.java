@@ -23,12 +23,15 @@ public final class OneConfig implements ConfigEntrypoint {
     private static final class Page extends Config {
 
         private final Map<Setting, Property<Integer>> shown = new EnumMap<>(Setting.class);
+        private final Map<Setting, Property<Float>> numbers = new EnumMap<>(Setting.class);
 
         Page() {
             super("cuttlefish.json", "Cuttlefish", Category.COMBAT);
             Setting.watch(setting -> {
                 Property<Integer> property = shown.get(setting);
                 if (property != null) property.setAsSilently(index(setting));
+                Property<Float> number = numbers.get(setting);
+                if (number != null) number.setAsSilently((float) setting.number());
             });
         }
 
@@ -38,6 +41,17 @@ public final class OneConfig implements ConfigEntrypoint {
             for (Setting setting : Setting.values()) {
                 String title = Texts.english(setting.id());
                 String hint = Texts.english(setting.id() + ".hint");
+                Setting.Range range = setting.range();
+                if (range != null) {
+                    Property<Float> number = TreeBuilders.slider(tree, setting.id(), title, (float) setting.number(),
+                            (float) range.min(), (float) range.max(), (float) range.step(), "", hint);
+                    number.addCallback(value -> {
+                        setting.set(String.valueOf(value));
+                        return false;
+                    });
+                    numbers.put(setting, number);
+                    continue;
+                }
                 List<String> names = setting.options().stream().map(Texts::englishValue).toList();
                 Property<Integer> property = TreeBuilders.dropdown(tree, setting.id(), title, 0, names, Map.of(), hint);
                 property.addCallback(index -> {
@@ -52,6 +66,7 @@ public final class OneConfig implements ConfigEntrypoint {
         @Override
         protected void onInitialized(Tree tree) {
             shown.forEach((setting, property) -> property.setAsSilently(index(setting)));
+            numbers.forEach((setting, property) -> property.setAsSilently((float) setting.number()));
         }
 
         private static int index(Setting setting) { return setting.options().indexOf(setting.value()); }

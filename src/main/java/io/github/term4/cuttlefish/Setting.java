@@ -3,7 +3,11 @@ package io.github.term4.cuttlefish;
 import io.github.term4.cuttlefish.link.Link;
 import net.fabricmc.loader.api.FabricLoader;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
@@ -47,6 +51,10 @@ public enum Setting {
     DIG_USE("modern", "1.7"),
     /** Where the fishing line starts, and how thick it is. */
     ROD_LINE("modern", "1.8", "1.7"),
+    /** One pixel, whatever the look above. */
+    THIN_ROD_LINE("false", "true"),
+    /** 1.7 shows a cast rod as a stick in third person. */
+    CAST_ROD("modern", "1.7"),
     /** Where it starts, how light and void darken it. */
     FOG("modern", "1.8", "1.7"),
     /** The fog and the overlay under water. */
@@ -88,40 +96,93 @@ public enum Setting {
     /** 1.7 matches 1.8 here. */
     TOASTS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
+    TITLE("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    CHAT("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    INVENTORY("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     CLOUDS("modern", "1.8"),
     GLINT("modern", "1.8", "1.7"),
     /** 1.7 matches 1.8 here. */
-    SKY("modern", "1.8");
+    SKY("modern", "1.8"),
+    /** The player's own swings, as a multiple of their usual speed. */
+    SWING_SPEED(0.5, 3, 0.1, 1),
+    /** The item in the first-person hand. */
+    ITEM_SCALE(0.5, 2, 0.05, 1),
+    /** Blocks the first-person item moves right, up and back. */
+    ITEM_X(-1, 1, 0.05, 0),
+    ITEM_Y(-1, 1, 0.05, 0),
+    ITEM_Z(-1, 1, 0.05, 0);
+
+    /** A number setting's bounds. */
+    public record Range(double min, double max, double step) {
+
+        boolean holds(double value) { return value >= min && value <= max; }
+
+        String snap(double value) {
+            double snapped = min + Math.round((value - min) / step) * step;
+            return BigDecimal.valueOf(Math.clamp(snapped, min, max)).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        }
+    }
 
     private static final List<Consumer<Setting>> watchers = new CopyOnWriteArrayList<>();
 
-    /** The first is the default. */
+    /** The first is the default. Empty for a number. */
     private final List<String> options;
+    private final @Nullable Range range;
+    private final String initial;
     private volatile String value;
 
     Setting(String... options) {
         this.options = List.of(options);
-        this.value = options[0];
+        this.range = null;
+        this.initial = options[0];
+        this.value = initial;
+    }
+
+    Setting(double min, double max, double step, double initial) {
+        this.options = List.of();
+        this.range = new Range(min, max, step);
+        this.initial = range.snap(initial);
+        this.value = this.initial;
     }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
     public List<String> options() { return options; }
 
+    /** Null for a choice. */
+    public @Nullable Range range() { return range; }
+
+    public String initial() { return initial; }
+
+    public double number() { return Double.parseDouble(value); }
+
     public String value() { return value; }
 
     public boolean on() { return value.equals("true"); }
 
     public void set(String value) {
-        if (!options.contains(value)) throw new IllegalArgumentException(id() + " has no " + value);
+        if (!accepts(value)) throw new IllegalArgumentException(id() + " has no " + value);
+        if (range != null) value = range.snap(Double.parseDouble(value));
         if (value.equals(this.value)) return;
         this.value = value;
         save(file());
         if (this == SERVER_RULES) Link.refusalChanged();
         for (Consumer<Setting> watcher : watchers) watcher.accept(this);
+    }
+
+    private boolean accepts(String value) {
+        if (range == null) return options.contains(value);
+        try {
+            return range.holds(Double.parseDouble(value));
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** Told of every change, from any screen or command. */
@@ -140,7 +201,7 @@ public enum Setting {
         }
         for (Setting setting : values()) {
             String was = saved.getProperty(setting.id(), "");
-            setting.value = setting.options.contains(was) ? was : setting.options.getFirst();
+            setting.value = !setting.accepts(was) ? setting.initial : setting.range == null ? was : setting.range.snap(Double.parseDouble(was));
         }
     }
 

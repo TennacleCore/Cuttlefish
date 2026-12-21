@@ -2,6 +2,15 @@ package io.github.term4.cuttlefish.check;
 
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
+import net.minecraft.client.gui.screens.TitleScreen;
+//? if >=26.4 {
+import net.minecraft.client.gui.components.AbstractWidget;
+//?} else {
+/*import net.minecraft.client.gui.components.ImageButton;
+*///?}
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import io.github.term4.cuttlefish.mixin.look.ContainerSpotAccessor;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.network.chat.Component;
 import io.github.term4.cuttlefish.Setting;
 import net.minecraft.client.CameraType;
@@ -25,7 +34,128 @@ public final class ViewLookChecks extends Checks {
         nameTags();
         server("fill -8 100 -8 8 104 8 air");
         toasts();
+        chat();
+        inventory();
+        title();
         loading();
+    }
+
+    private void chat() {
+        server("kill @e[type=item]");
+        int[] modern = chatEdges("modern"), legacy = chatEdges("1.8");
+        int scale = context.computeOnClient(client -> client.getWindow().getWidth() / client.getWindow().getGuiScaledWidth());
+        equal("1.8's chat 2 further in", 2 * scale, legacy[0] - modern[0]);
+        equal("1.8's chat 12 lower", 12 * scale, legacy[1] - modern[1]);
+        context.runOnClient(client -> Setting.CHAT.set("modern"));
+    }
+
+    // the leftmost and lowest pixel a message changes
+    private int[] chatEdges(String look) {
+        context.runOnClient(client -> {
+            Setting.CHAT.set(look);
+            chat(client).clearMessages(false);
+        });
+        context.waitTicks(2);
+        BufferedImage before = shot("view", "chat-none-" + look);
+        context.runOnClient(client -> say(chat(client), Component.literal("Cuttlefish")));
+        context.waitTicks(2);
+        BufferedImage after = shot("view", "chat-" + look);
+        context.runOnClient(client -> chat(client).clearMessages(false));
+        int left = Integer.MAX_VALUE, bottom = -1;
+        for (int y = after.getHeight() / 2; y < after.getHeight(); y++) {
+            for (int x = 0; x < after.getWidth() / 3; x++) {
+                int p = before.getRGB(x, y), q = after.getRGB(x, y);
+                if (Math.abs((p >> 16 & 0xFF) - (q >> 16 & 0xFF)) + Math.abs((p >> 8 & 0xFF) - (q >> 8 & 0xFF)) + Math.abs((p & 0xFF) - (q & 0xFF)) < 24) continue;
+                left = Math.min(left, x);
+                bottom = Math.max(bottom, y);
+            }
+        }
+        return new int[] {left, bottom};
+    }
+
+    // creative swaps in its own screen
+    private void inventory() {
+        server("gamemode survival @a");
+        context.waitTicks(5);
+        context.runOnClient(client -> Setting.INVENTORY.set("1.8"));
+        openInventory();
+        equal("1.8's crafting grid", "88,26", context.computeOnClient(client -> spot(client, 1)));
+        equal("1.8's crafting result", "144,36", context.computeOnClient(client -> spot(client, 0)));
+        equal("no recipe book button", 0L, context.computeOnClient(client -> bookButtons(client)));
+        int centered = context.computeOnClient(client -> (client.getWindow().getGuiScaledWidth() - 176) / 2);
+        equal("centered with no effects", centered, context.computeOnClient(ViewLookChecks::left));
+        server("effect give @a speed 60");
+        server("effect give @a haste 60 1");
+        context.waitTicks(5);
+        equal("moved over for effects", centered + 60, context.computeOnClient(ViewLookChecks::left));
+        context.takeScreenshot("view-inventory-1.8");
+        server("effect clear @a");
+        context.waitTicks(5);
+        equal("back once they end", centered, context.computeOnClient(ViewLookChecks::left));
+        context.runOnClient(client -> Setting.INVENTORY.set("modern"));
+        openInventory();
+        equal("modern crafting grid", "98,18", context.computeOnClient(client -> spot(client, 1)));
+        equal("a recipe book button", 1L, context.computeOnClient(client -> bookButtons(client)));
+        context.setScreen(() -> null);
+        server("gamemode creative @a");
+    }
+
+    private void openInventory() {
+        context.setScreen(() -> null);
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitForScreen(InventoryScreen.class);
+        context.waitTicks(2);
+    }
+
+    private static String spot(Minecraft client, int slot) {
+        Slot at = client.player.inventoryMenu.slots.get(slot);
+        return at.x + "," + at.y;
+    }
+
+    private static long bookButtons(Minecraft client) {
+        //? if >=26.4 {
+        return screen(client).children().stream()
+                .filter(child -> child instanceof AbstractWidget widget && widget.isVisible() && child.getClass().getSimpleName().equals("RecipeBookToggleButton"))
+                .count();
+        //?} else {
+        /*return screen(client).children().stream().filter(child -> child instanceof ImageButton button && button.visible).count();
+        *///?}
+    }
+
+    private static net.minecraft.client.gui.screens.Screen screen(Minecraft client) {
+        //? if >=26.1 {
+        return client.gui.screen();
+        //?} else {
+        /*return client.screen;
+        *///?}
+    }
+
+    private static int left(Minecraft client) { return ((ContainerSpotAccessor) screen(client)).cuttlefish$left(); }
+
+    private void title() {
+        context.setScreen(TitleScreen::new);
+        context.waitForScreen(TitleScreen.class);
+        context.waitTicks(5);
+        int modern = brightTop(shot("view", "title-modern"));
+        context.runOnClient(client -> Setting.TITLE.set("1.8"));
+        context.waitTicks(3);
+        int legacy = brightTop(shot("view", "title-1.8"));
+        context.runOnClient(client -> Setting.TITLE.set("modern"));
+        context.setScreen(() -> null);
+        atLeast("1.8's white wash over the top", modern + 40, legacy);
+    }
+
+    // above the logo
+    private static int brightTop(BufferedImage shot) {
+        long sum = 0;
+        int rows = shot.getHeight() / 10;
+        for (int y = 0; y < rows; y++) {
+            for (int x = 0; x < shot.getWidth(); x++) {
+                int rgb = shot.getRGB(x, y);
+                sum += (rgb >> 16 & 0xFF) + (rgb >> 8 & 0xFF) + (rgb & 0xFF);
+            }
+        }
+        return (int) (sum / (3L * rows * shot.getWidth()));
     }
 
     private void toasts() {
@@ -120,9 +250,17 @@ public final class ViewLookChecks extends Checks {
     //? if >=26.2 {
     private static net.minecraft.client.gui.components.toasts.ToastManager toasts(Minecraft client) { return client.gui.toastManager(); }
 
+    private static net.minecraft.client.gui.components.ChatComponent chat(Minecraft client) { return client.gui.hud.getChat(); }
+
+    private static void say(net.minecraft.client.gui.components.ChatComponent chat, Component line) { chat.addClientSystemMessage(line); }
+
     private static net.minecraft.client.gui.screens.Overlay overlay(Minecraft client) { return client.gui.overlay(); }
     //?} else {
     /*private static net.minecraft.client.gui.components.toasts.ToastManager toasts(Minecraft client) { return client.getToastManager(); }
+
+    private static net.minecraft.client.gui.components.ChatComponent chat(Minecraft client) { return client.gui.getChat(); }
+
+    private static void say(net.minecraft.client.gui.components.ChatComponent chat, Component line) { chat.addMessage(line); }
 
     private static net.minecraft.client.gui.screens.Overlay overlay(Minecraft client) { return client.getOverlay(); }
     *///?}
