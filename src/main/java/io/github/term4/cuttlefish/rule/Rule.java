@@ -25,11 +25,15 @@ public enum Rule {
     EXPLOSION_PUSH,
     GLIDE_OFF,
     GLIDE_POSE_OFF,
+    /** A bobber hooked into you is not drawn in first person. No version does this. */
+    HIDE_ROD_BOBBER,
     HONEY_OFF,
     /** Health, hunger, armor, air and experience; the hotbar stays. */
     HUD_BARS_OFF,
     /** Snowballs and eggs break on a block without the server's word. */
     IMPACT_PARTICLES,
+    /** Starts an item use while mining, as 1.7 does. */
+    LEFT_CLICK_ITEM_USE,
     /** 1.8 swings, then attacks; a Knockback sword slows its holder without a sprint. */
     LEGACY_ATTACK,
     /** What you collide with and aim at, block by block. */
@@ -74,6 +78,10 @@ public enum Rule {
     /** Any wall ends a sprint, water does not, and one lasts 30 seconds. */
     LEGACY_SPRINT,
     /** Right clicks 1.8 had no use for: stripping, paths, mud, carving, emptying a pot, turning redstone. */
+    /** Mines on while an item is in use, as 1.7 does. */
+    MINING_ITEM_USE,
+    /** No wait after a swing at nothing, as in 1.7. */
+    MISS_PENALTY,
     MODERN_USES_OFF,
     OFFHAND_OFF,
     PICK_MARGIN(Map.of("margin", 0.1)),
