@@ -48,12 +48,17 @@ public final class HeldChecks extends Checks {
         context.runOnClient(client -> Setting.LIGHTMAP.set("modern"));
         server("fill 3995 99 3995 4005 106 4005 air");
         // 1.8's dim block light is far less yellow
-        atLeast("1.8 torch light, blue lift", 4, (int) (blue(legacy) - blue(modern)));
+        atLeast("1.8 torch light, less yellow", 4, (int) (yellow(modern) - yellow(legacy)));
     }
 
-    private static double blue(BufferedImage image) {
+    private static double yellow(BufferedImage image) {
         long sum = 0;
-        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) sum += image.getRGB(x, y) & 0xFF;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int p = image.getRGB(x, y);
+                sum += (p >> 16 & 0xFF) - (p & 0xFF);
+            }
+        }
         return (double) sum / (image.getWidth() * image.getHeight());
     }
 

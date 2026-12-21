@@ -62,6 +62,12 @@ public enum Setting {
     /** 1.7 matches 1.8 here. */
     FLAMES("modern", "1.8"),
     FAST_GRASS("false", "true"),
+    /** Item name colors. 1.7 matches 1.8 here. */
+    RARITY("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    DURABILITY("modern", "1.8"),
+    /** A drawn bow or cast rod in the inventory. 1.7 matches 1.8 here. */
+    USE_ICONS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
