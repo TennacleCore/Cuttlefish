@@ -37,6 +37,8 @@
   "cuttlefish.clouds.hint": "1.7 and 1.8 clouds float at height 128. Modern raised them to 192.",
   "cuttlefish.glint": "Enchantment Glint",
   "cuttlefish.glint.hint": "1.7 and 1.8 sweep two layers across an enchanted item, each at its own angle and speed. 1.7's is dimmer, and runs in diagonal stripes in the inventory.",
+  "cuttlefish.sky": "Sky",
+  "cuttlefish.sky.hint": "1.7 and 1.8 lay a dark blue floor at the horizon's height, seen past the world's edge and in the void, and draw no sky under 4 chunks.",
   "cuttlefish.settings": "Settings",
   "cuttlefish.rules.tab": "Server Rules",
   "key.cuttlefish.settings": "Cuttlefish Settings",

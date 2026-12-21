@@ -43,11 +43,10 @@ class HooksTest {
                 "net.minecraft.client.renderer.entity.player.AvatarRenderer",
                 "net.minecraft.client.model.player.PlayerCapeModel",
                 "net.minecraft.client.renderer.fog.FogRenderer",
-                //? if >=26.2 {
+                //? if >=26.2
                 "net.minecraft.client.renderer.extract.LevelExtractor",
-                //?} else {
-                /*"net.minecraft.client.renderer.LevelRenderer",
-                *///?}
+                "net.minecraft.client.renderer.LevelRenderer",
+                "net.minecraft.client.renderer.SkyRenderer",
                 "net.minecraft.client.renderer.entity.layers.ItemInHandLayer",
                 "net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState",
                 "net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer",

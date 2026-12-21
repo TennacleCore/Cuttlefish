@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
-/** Where held items sit, and the fog, by the player's own settings. */
+/** Where held items sit, the glint, the fog and the sky, by the player's own settings. */
 public final class HeldChecks extends Checks {
 
     @Override
@@ -28,6 +28,23 @@ public final class HeldChecks extends Checks {
         glint();
         server("clear @a");
         fog();
+        sky();
+    }
+
+    private void sky() {
+        // a hole in the flat floor, far from the other checks, looked into from the horizon's height up
+        server("gamemode spectator @a");
+        server("tp @p 1000.5 0 1000.5 0 90");
+        context.waitTicks(100);
+        server("fill 980 -64 980 1020 -60 1020 air");
+        context.waitTicks(20);
+        BufferedImage modern = shot("sky-modern");
+        context.runOnClient(client -> Setting.SKY.set("1.8"));
+        context.waitTicks(1);
+        BufferedImage legacy = shot("sky-1.8");
+        context.runOnClient(client -> Setting.SKY.set("modern"));
+        server("gamemode creative @a");
+        atLeast("1.8 void", 1000, changed(modern, legacy));
     }
 
     private void glint() {

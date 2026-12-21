@@ -52,7 +52,9 @@ public enum Setting {
     DROPPED_ITEMS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     CLOUDS("modern", "1.8"),
-    GLINT("modern", "1.8", "1.7");
+    GLINT("modern", "1.8", "1.7"),
+    /** 1.7 matches 1.8 here. */
+    SKY("modern", "1.8");
 
     private static final List<Consumer<Setting>> watchers = new CopyOnWriteArrayList<>();
 
