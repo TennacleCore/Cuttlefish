@@ -31,6 +31,27 @@ public final class HeldChecks extends Checks {
         sky();
         lowFog();
         water();
+        shading();
+    }
+
+    private void shading() {
+        // hotbar slot 1 at gui scale 2; 1.8 over modern, from each side face's normal and light
+        server("item replace entity @a hotbar.1 with white_concrete");
+        context.waitTicks(20);
+        BufferedImage modern = shot("shading-modern");
+        context.runOnClient(client -> Setting.SHADING.set("1.8"));
+        context.waitTicks(2);
+        BufferedImage legacy = shot("shading-1.8");
+        context.runOnClient(client -> Setting.SHADING.set("modern"));
+        server("item replace entity @a hotbar.1 with air");
+        within("1.8 inventory block, left face", 0.637 / 0.651, red(legacy, 297, 463) / red(modern, 297, 463), 0.02);
+        within("1.8 inventory block, right face", 0.435 / 0.400, red(legacy, 309, 463) / red(modern, 309, 463), 0.02);
+    }
+
+    private static double red(BufferedImage image, int cx, int cy) {
+        double sum = 0;
+        for (int y = cy - 1; y <= cy + 1; y++) for (int x = cx - 1; x <= cx + 1; x++) sum += image.getRGB(x, y) >> 16 & 0xFF;
+        return sum / 9;
     }
 
     private void lowFog() {

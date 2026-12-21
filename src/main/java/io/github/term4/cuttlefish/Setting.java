@@ -52,6 +52,8 @@ public enum Setting {
     /** The fog and the overlay under water. */
     WATER("modern", "1.8", "1.7"),
     /** 1.7 matches 1.8 here. */
+    SHADING("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */

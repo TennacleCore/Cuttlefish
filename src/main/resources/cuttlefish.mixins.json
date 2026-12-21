@@ -42,6 +42,8 @@
     "look.DroppedItemMixin",
     "look.FlatAccessor",
     "look.FogMixin",
+    "look.ItemAtlasShadingMixin",
+    "look.LightingMixin",
     "look.WaterFogMixin",
     "look.WaterOverlayMixin",
     "look.GlintArmorMixin",

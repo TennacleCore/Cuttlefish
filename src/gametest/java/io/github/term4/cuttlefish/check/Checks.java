@@ -93,6 +93,10 @@ public abstract class Checks {
         if (Math.abs(expected - actual) > 1e-4) fail(what + ": expected " + expected + ", was " + actual);
     }
 
+    protected static void within(String what, double expected, double actual, double tolerance) {
+        if (Math.abs(expected - actual) > tolerance) fail(what + ": expected " + expected + ", was " + actual);
+    }
+
     protected static void atLeast(String what, int least, int actual) {
         if (actual < least) fail(what + ": expected " + least + " or more, was " + actual);
     }
