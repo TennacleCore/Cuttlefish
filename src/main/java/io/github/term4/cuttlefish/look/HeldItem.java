@@ -31,41 +31,58 @@ public final class HeldItem {
 
     private static final float DEG = (float) (Math.PI / 180);
 
+    private enum Need { ANY, THIN, HEAD }
+
     enum Kind {
         FP_ITEM(false, v(0, -90, 25), v(1.13F, 3.2F, 1.13F), 0.68F, v(0, 90, -25)),
         FP_ROD(false, v(0, 90, 25), v(0, 1.6F, 0.8F), 0.68F, v(0, -90, -25)),
         FP_BLOCK(false, v(0, 45, 0), v(0, 0, 0), 0.4F, v(0, 225, 0)),
+        FP_THIN(false, v(0, 45, 0), v(0, 4.2F, 0), 0.4F, v(0, 225, 0)),
+        FP_HEAD(false, v(0, 0, 0), v(0, 0, 0), 1, null, Need.HEAD),
         TP_GENERATED(true, v(0, 0, 0), v(0, 3, 1), 0.55F, null),
         TP_HANDHELD(true, v(0, -90, 55), v(0, 4, 0.5F), 0.85F, v(0, 90, -55)),
         TP_ROD(true, v(0, 90, 55), v(0, 4, 2.5F), 0.85F, v(0, -90, -55)),
         TP_BOW(true, v(-80, 260, -40), v(-1, -2, 2.5F), 0.9F, v(-80, -280, 40)),
-        TP_BLOCK(true, v(75, 45, 0), v(0, 2.5F, 0), 0.375F, null);
+        TP_BLOCK(true, v(75, 45, 0), v(0, 2.5F, 0), 0.375F, null),
+        TP_THIN(true, v(75, 45, 0), v(0, 2.5F, 2), 0.375F, null),
+        TP_HEAD(true, v(45, 45, 0), v(0, 3, 0), 0.5F, null, Need.HEAD),
+        GUI_THIN(null, v(30, 225, 0), v(0, 0, 0), 0.625F, null, Need.THIN),
+        GUI_HEAD(null, v(30, 45, 0), v(0, 3, 0), 1, null, Need.HEAD);
 
-        final boolean thirdPerson;
+        /** Null for slots. */
+        final @Nullable Boolean thirdPerson;
         final Vector3fc rotation, translation, leftRotation;
         final float scale;
+        final Need need;
 
-        Kind(boolean thirdPerson, Vector3fc rotation, Vector3fc pixels, float scale, @Nullable Vector3fc leftRotation) {
+        Kind(@Nullable Boolean thirdPerson, Vector3fc rotation, Vector3fc pixels, float scale, @Nullable Vector3fc leftRotation) {
+            this(thirdPerson, rotation, pixels, scale, leftRotation, Need.ANY);
+        }
+
+        Kind(@Nullable Boolean thirdPerson, Vector3fc rotation, Vector3fc pixels, float scale, @Nullable Vector3fc leftRotation, Need need) {
             this.thirdPerson = thirdPerson;
             this.rotation = rotation;
             this.translation = new Vector3f(pixels).div(16);
             this.scale = scale;
             this.leftRotation = leftRotation;
+            this.need = need;
         }
 
-        boolean matches(Vector3fc rotation, Vector3fc translation, Vector3fc scale) {
+        boolean matches(Vector3fc rotation, Vector3fc translation, Vector3fc scale, HeldShape shape) {
+            if (need == Need.HEAD && shape != HeldShape.HEAD || need == Need.THIN && !shape.thin()) return false;
             return close(translation, this.translation) && close(scale, v(this.scale, this.scale, this.scale))
                     && (close(rotation, this.rotation) || leftRotation != null && close(rotation, leftRotation));
         }
     }
 
     /** Replaces the display transform before the model's -0.5 centering, or null to keep it. */
-    public static @Nullable Matrix4f matrix(Vector3fc rotation, Vector3fc translation, Vector3fc scale, boolean left) {
+    public static @Nullable Matrix4f matrix(Vector3fc rotation, Vector3fc translation, Vector3fc scale, boolean left, HeldShape shape) {
         String version = Setting.HELD_ITEM.value();
         if (version.equals("modern")) return null;
-        Kind kind = Arrays.stream(Kind.values()).filter(k -> k.matches(rotation, translation, scale)).findFirst().orElse(null);
-        if (kind == null || kind.thirdPerson != thirdPerson) return null;
-        Matrix4f right = version.equals("1.7") ? legacy17(kind, blocking) : legacy18(kind, sneak);
+        Kind kind = Arrays.stream(Kind.values()).filter(k -> k.matches(rotation, translation, scale, shape)).findFirst().orElse(null);
+        if (kind == null || kind.thirdPerson != null && kind.thirdPerson != thirdPerson) return null;
+        Matrix4f right = version.equals("1.7") ? legacy17(kind, blocking, shape) : legacy18(kind, sneak, shape);
+        if (right == null) return null;
         if (right.determinant3x3() < 0) right.scale(1, 1, -1); // a flat item looks the same from both sides
         if (!left) return right;
         // keep modern's left hand turn, which shows the texture the right way round
@@ -75,11 +92,16 @@ public final class HeldItem {
                 .mul(modernLeft.invert()).mul(applied(rotation, translation, scale, true));
     }
 
-    static Matrix4f legacy18(Kind kind, Vector3fc sneak) {
+    static @Nullable Matrix4f legacy18(Kind kind, Vector3fc sneak, HeldShape shape) {
         return switch (kind) {
             case FP_ITEM -> firstPerson().mul(display18(v(0, -135, 25), v(0, 4, 2), 1.7F));
             case FP_ROD -> firstPerson().mul(display18(v(0, 45, 25), v(0, 4, 2), 1.7F));
             case FP_BLOCK -> firstPerson();
+            case FP_THIN -> firstPerson().mul(display18(v(0, 0, 0), v(0, shape.lift18, 0), 1)).mul(around(shape.shape18));
+            case FP_HEAD -> firstPerson().mul(display18(v(0, -180, 0), v(0, 0, 0), 0.55F)).mul(HEAD18);
+            case GUI_THIN -> modern(kind).mul(around(shape.shape18));
+            case GUI_HEAD -> new Matrix4f().rotateX(30 * DEG).rotateY(225 * DEG).scale(0.625F)
+                    .mul(display18(v(0, 180, 0), v(0, 0, 0), 0.7F)).mul(HEAD18);
             default -> {
                 Matrix4f arm = arm();
                 arm.translate(sneak);
@@ -88,14 +110,21 @@ public final class HeldItem {
                     case TP_HANDHELD -> display18(v(0, 90, -35), v(0, 1.25F, -3.5F), 0.85F);
                     case TP_ROD -> display18(v(180, 90, -35), v(0, 0, -3.5F), 0.85F);
                     case TP_BOW -> display18(v(5, 80, -45), v(0.75F, 0, 0.25F), 1);
+                    case TP_THIN -> display18(v(10, -45, 170), v(0, shape.height18, -2.75F), 0.375F).mul(around(shape.shape18));
+                    case TP_HEAD -> display18(v(180, -45, 0), v(0, 1, -2.5F), 0.25F).mul(HEAD18);
                     default -> display18(v(10, -45, 170), v(0, 1.5F, -2.75F), 0.375F);
                 });
             }
         };
     }
 
-    static Matrix4f legacy17(Kind kind, boolean blocking) {
+    // 1.7 draws heads flat, as generated items
+    static @Nullable Matrix4f legacy17(Kind kind, boolean blocking, HeldShape shape) {
         return switch (kind) {
+            case FP_HEAD, TP_HEAD, GUI_HEAD -> null;
+            case FP_THIN -> legacy17(Kind.FP_BLOCK, blocking, shape).mul(around(shape.shape17));
+            case TP_THIN -> legacy17(Kind.TP_BLOCK, blocking, shape).mul(around(shape.shape17));
+            case GUI_THIN -> modern(kind).mul(around(shape.shape17));
             case FP_ITEM -> firstPerson().mul(flat17());
             case FP_ROD -> firstPerson().rotateY(180 * DEG).mul(flat17());
             case FP_BLOCK -> firstPerson().rotateY(90 * DEG);
@@ -114,6 +143,16 @@ public final class HeldItem {
             }
         };
     }
+
+    /** 1.8's skull item frame from modern's: twice the size, sitting on the origin. */
+    private static final Matrix4f HEAD18 = new Matrix4f().translate(0, 0.5F, 0).scale(2);
+
+    /** A change of the model's own shape, kept ahead of the -0.5 centering that follows. */
+    private static Matrix4f around(Matrix4f shape) {
+        return new Matrix4f().translate(-0.5F, -0.5F, -0.5F).mul(shape).translate(0.5F, 0.5F, 0.5F);
+    }
+
+    private static Matrix4f modern(Kind kind) { return applied(kind.rotation, kind.translation, v(kind.scale, kind.scale, kind.scale), false); }
 
     /** First person: the old arm turn and scale, in modern's frame after its swing. */
     private static Matrix4f firstPerson() { return new Matrix4f().rotateY(45 * DEG).scale(0.4F); }

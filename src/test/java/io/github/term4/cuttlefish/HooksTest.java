@@ -95,6 +95,9 @@ class HooksTest {
                 "net.minecraft.client.renderer.SkyRenderer",
                 "net.minecraft.client.renderer.entity.layers.ItemInHandLayer",
                 "net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState",
+                "net.minecraft.client.renderer.item.ItemStackRenderState",
+                "net.minecraft.client.renderer.item.SpecialModelWrapper",
+                "net.minecraft.client.renderer.blockentity.SkullBlockRenderer",
                 "net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer",
                 "net.minecraft.client.renderer.rendertype.RenderType",
                 //? if >=26.2 {

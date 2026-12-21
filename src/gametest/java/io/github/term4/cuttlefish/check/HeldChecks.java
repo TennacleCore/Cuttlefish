@@ -22,6 +22,7 @@ public final class HeldChecks extends Checks {
         context.waitTicks(5);
         compare("third person");
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+        shapes();
         glint();
         server("clear @a");
         fog();
@@ -182,6 +183,25 @@ public final class HeldChecks extends Checks {
         // a sword sits the same in 1.8 and modern
         atMost(view + " 1.8 sword", 200, changed(modern, legacy18));
         atLeast(view + " 1.7 sword", 300, changed(modern, legacy17));
+    }
+
+    // a head and a carpet in hand and in the hotbar: each old look draws them its own way
+    private void shapes() {
+        for (String item : new String[] {"skeleton_skull", "white_carpet"}) {
+            server("item replace entity @p hotbar.0 with " + item);
+            context.waitTicks(40);
+            BufferedImage modern = shot(item + "-modern");
+            set("1.8");
+            BufferedImage legacy18 = shot(item + "-1.8");
+            set("1.7");
+            BufferedImage legacy17 = shot(item + "-1.7");
+            set("modern");
+            atLeast("1.8 " + item, 200, changed(modern, legacy18));
+            atLeast("1.7 " + item, 200, changed(modern, legacy17));
+            atLeast("1.7 and 1.8 " + item, 200, changed(legacy18, legacy17));
+        }
+        server("item replace entity @p hotbar.0 with diamond_sword");
+        context.waitTicks(40);
     }
 
     private void set(String value) {
