@@ -61,6 +61,7 @@ public enum Setting {
     CRACKS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     FLAMES("modern", "1.8"),
+    FAST_GRASS("false", "true"),
     /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),

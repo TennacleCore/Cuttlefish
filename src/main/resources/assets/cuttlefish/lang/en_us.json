@@ -39,6 +39,8 @@
   "cuttlefish.rotations.hint": "Blocks like dirt and sand turn their texture at random so the ground doesn't tile. 1.8 did it for fewer blocks than modern, 1.7 for none.",
   "cuttlefish.cracks": "Mining cracks",
   "cuttlefish.cracks.hint": "1.7 and 1.8 show the first crack a tenth of the way into mining a block. Modern shows it the moment you start.",
+  "cuttlefish.fast_grass": "Fast grass",
+  "cuttlefish.fast_grass.hint": "Grass block sides without the biome color, as 1.7 drew them on fast graphics.",
   "cuttlefish.flames": "Burning players",
   "cuttlefish.flames.hint": "1.7 and 1.8 draw the fire around a burning player at full height even when they sneak or swim. Modern shrinks it to their pose.",
   "cuttlefish.shading": "Shading",

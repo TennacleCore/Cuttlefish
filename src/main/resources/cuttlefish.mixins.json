@@ -42,6 +42,7 @@
     "look.DroppedItemMixin",
     "look.FlatAccessor",
     "look.CracksMixin",
+    "look.FastGrassMixin",
     "look.FlameMixin",
     "look.FogMixin",
     "look.ItemAtlasShadingMixin",

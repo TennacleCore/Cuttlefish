@@ -26,6 +26,7 @@ public final class WorldLookChecks extends Checks {
         outline();
         flames();
         rotations();
+        grass();
         server("fill -8 99 -8 8 99 8 stone");
         server("fill -8 100 -8 8 104 8 air");
         server("gamemode creative @a");
@@ -102,6 +103,20 @@ public final class WorldLookChecks extends Checks {
         context.waitTicks(30);
         atLeast("1.7 dirt unturned", 1000, changed(dirt, shot("rotations-dirt-1.7")));
         context.runOnClient(client -> Setting.ROTATIONS.set("modern"));
+        context.waitTicks(30);
+    }
+
+    private void grass() {
+        server("fill -8 99 -8 8 99 8 stone");
+        server("fill -1 100 2 1 101 2 grass_block");
+        server("tp @a 0.5 100 0.5 0 0");
+        context.waitTicks(30);
+        BufferedImage tinted = shot("grass-modern");
+        context.runOnClient(client -> Setting.FAST_GRASS.set("true"));
+        context.waitTicks(30);
+        atLeast("fast grass sides", 1000, changed(tinted, shot("grass-fast")));
+        context.runOnClient(client -> Setting.FAST_GRASS.set("false"));
+        server("fill -1 100 2 1 101 2 air");
         context.waitTicks(30);
     }
 
