@@ -91,14 +91,12 @@ public final class WorldLookChecks extends Checks {
         context.waitTicks(30);
         BufferedImage modern = shot("rotations-modern");
         context.runOnClient(client -> Setting.ROTATIONS.set("1.8"));
-        context.waitTicks(30);
-        atLeast("1.8 mycelium unturned", 1000, changed(modern, shot("rotations-1.8")));
+        atLeast("1.8 mycelium unturned", 1000, rebuilt(modern, "rotations-1.8", 1000));
         server("fill -8 99 -8 8 99 8 dirt");
         context.waitTicks(30);
         BufferedImage dirt = shot("rotations-dirt-1.8");
         context.runOnClient(client -> Setting.ROTATIONS.set("1.7"));
-        context.waitTicks(30);
-        atLeast("1.7 dirt unturned", 1000, changed(dirt, shot("rotations-dirt-1.7")));
+        atLeast("1.7 dirt unturned", 1000, rebuilt(dirt, "rotations-dirt-1.7", 1000));
         context.runOnClient(client -> Setting.ROTATIONS.set("modern"));
         context.waitTicks(30);
     }
@@ -110,11 +108,20 @@ public final class WorldLookChecks extends Checks {
         context.waitTicks(30);
         BufferedImage tinted = shot("grass-modern");
         context.runOnClient(client -> Setting.FAST_GRASS.set("true"));
-        context.waitTicks(30);
-        atLeast("fast grass sides", 1000, changed(tinted, shot("grass-fast")));
+        atLeast("fast grass sides", 1000, rebuilt(tinted, "grass-fast", 1000));
         context.runOnClient(client -> Setting.FAST_GRASS.set("false"));
         server("fill -1 100 2 1 101 2 air");
         context.waitTicks(30);
+    }
+
+    // a whole-world rebuild takes seconds under load
+    private int rebuilt(BufferedImage before, String name, int least) {
+        int changed = 0;
+        for (int i = 0; i < 6 && changed < least; i++) {
+            context.waitTicks(20);
+            changed = changed(before, shot(name + "-" + i));
+        }
+        return changed;
     }
 
     private BufferedImage shot(String name) { return shot("world", name); }

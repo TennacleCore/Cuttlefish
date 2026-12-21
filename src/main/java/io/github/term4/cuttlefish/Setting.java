@@ -78,6 +78,10 @@ public enum Setting {
     HAND_BOB("modern", "1.8"),
     MINIMAL_BOB("false", "true"),
     /** 1.7 matches 1.8 here. */
+    CAMERA("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    CROSSHAIR("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
