@@ -53,6 +53,8 @@
     "look.FlameMixin",
     "look.MinimalBobMixin",
     "look.NameTagMixin",
+    "look.LoadingMixin",
+    "look.ToastMixin",
     "look.SneakBobMixin",
     "look.ItemBarMixin",
     "look.FogMixin",

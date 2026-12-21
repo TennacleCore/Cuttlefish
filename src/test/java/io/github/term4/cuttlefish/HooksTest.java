@@ -54,6 +54,8 @@ class HooksTest {
                 /*"net.minecraft.client.renderer.feature.NameTagFeatureRenderer$Storage",
                 *///?}
                 "net.minecraft.client.renderer.GameRenderer",
+                "net.minecraft.client.gui.screens.LoadingOverlay",
+                "net.minecraft.client.gui.components.toasts.ToastManager",
                 "net.minecraft.world.item.ItemStack",
                 "net.minecraft.client.renderer.item.properties.conditional.IsUsingItem",
                 "net.minecraft.client.renderer.item.properties.conditional.FishingRodCast",
