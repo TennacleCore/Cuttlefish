@@ -44,6 +44,12 @@ class HooksTest {
                 "net.minecraft.client.model.player.PlayerCapeModel",
                 "net.minecraft.client.renderer.fog.FogRenderer",
                 "com.mojang.blaze3d.platform.Lighting",
+                "net.minecraft.client.renderer.feature.FlameFeatureRenderer",
+                "net.minecraft.client.renderer.LevelRenderer",
+                //? if >=26.2
+                "net.minecraft.client.renderer.block.BlockStateModelSet",
+                //? if <26.2
+                /*"net.minecraft.client.renderer.block.BlockModelShaper",*/
                 //? if >=26.2
                 "net.minecraft.client.renderer.Lightmap",
                 //? if <26.2

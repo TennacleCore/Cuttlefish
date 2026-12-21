@@ -55,6 +55,12 @@ public enum Setting {
     SHADING("modern", "1.8"),
     /** How light levels turn into brightness. 1.7 matches 1.8 here. */
     LIGHTMAP("modern", "1.8"),
+    OUTLINE("modern", "1.8", "1.7"),
+    ROTATIONS("modern", "1.8", "1.7"),
+    /** Mining cracks. 1.7 matches 1.8 here. */
+    CRACKS("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    FLAMES("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),

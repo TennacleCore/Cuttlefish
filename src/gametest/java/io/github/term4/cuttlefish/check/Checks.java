@@ -106,6 +106,6 @@ public abstract class Checks {
     }
 
     protected static void equal(String what, Object expected, Object actual) {
-        if (!expected.equals(actual)) fail(what + ": expected " + expected + ", was " + actual);
+        if (!java.util.Objects.equals(expected, actual)) fail(what + ": expected " + expected + ", was " + actual);
     }
 }
