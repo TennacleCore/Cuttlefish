@@ -82,6 +82,8 @@ public enum Setting {
     /** 1.7 matches 1.8 here. */
     CROSSHAIR("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
+    NAME_TAGS("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */

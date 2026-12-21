@@ -47,6 +47,12 @@ class HooksTest {
                 "net.minecraft.client.renderer.feature.FlameFeatureRenderer",
                 "net.minecraft.client.renderer.block.ModelBlockRenderer",
                 "net.minecraft.client.renderer.entity.LivingEntityRenderer",
+                //? if >=26.2 {
+                "net.minecraft.client.renderer.SubmitNodeCollection",
+                "net.minecraft.client.renderer.entity.EntityRenderer",
+                //?} else {
+                /*"net.minecraft.client.renderer.feature.NameTagFeatureRenderer$Storage",
+                *///?}
                 "net.minecraft.client.renderer.GameRenderer",
                 "net.minecraft.world.item.ItemStack",
                 "net.minecraft.client.renderer.item.properties.conditional.IsUsingItem",

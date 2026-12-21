@@ -19,6 +19,7 @@ public final class ViewLookChecks extends Checks {
         firstPerson();
         thirdPerson();
         crosshair();
+        nameTags();
         server("fill -8 100 -8 8 104 8 air");
     }
 
@@ -59,6 +60,17 @@ public final class ViewLookChecks extends Checks {
         context.waitTicks(1);
         atLeast("1.8 crosshair in third person", 10, changed(legacy, shot("view", "crosshair-third-modern")));
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    private void nameTags() {
+        server("summon armor_stand 0.5 100 4.5 {CustomName:'Cuttlefish',CustomNameVisible:1b,Invisible:1b,NoGravity:1b}");
+        context.waitTicks(10);
+        BufferedImage modern = shot("view", "tag-modern");
+        context.runOnClient(client -> Setting.NAME_TAGS.set("1.8"));
+        context.waitTicks(1);
+        atLeast("1.8 name tag", 50, changed(modern, shot("view", "tag-1.8")));
+        context.runOnClient(client -> Setting.NAME_TAGS.set("modern"));
+        server("kill @e[type=armor_stand]");
     }
 
     private static net.minecraft.world.phys.Vec3 camera(Minecraft client) {
