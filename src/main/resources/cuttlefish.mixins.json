@@ -44,6 +44,8 @@
     "look.FogMixin",
     "look.ItemAtlasShadingMixin",
     "look.LightingMixin",
+    "look.LightmapMixin",
+    "look.SkyFlashAccessor",
     "look.WaterFogMixin",
     "look.WaterOverlayMixin",
     "look.GlintArmorMixin",

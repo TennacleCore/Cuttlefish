@@ -31,6 +31,8 @@
   "cuttlefish.rod_line.hint": "Where the fishing line leaves your rod, and how thick it is. The old lines are always 2 pixels wide.",
   "cuttlefish.fog": "Fog",
   "cuttlefish.fog.hint": "1.7 and 1.8 start the fog at three quarters of your render distance, dim it in dark places unless you see far, and darken it below y 32. Modern starts it close to the edge and darkens it only near the bottom of the world.",
+  "cuttlefish.lightmap": "Light",
+  "cuttlefish.lightmap.hint": "1.7 and 1.8 light the world warmer: torches glow orange and flicker, dark places stay darker, and the End has its own fixed light. Modern's light is whiter and more even.",
   "cuttlefish.shading": "Shading",
   "cuttlefish.shading.hint": "1.7 and 1.8 light blocks in your inventory from a slightly different angle, and light mobs in the Nether from above like everywhere else. Modern lights them from below there.",
   "cuttlefish.water": "Water",

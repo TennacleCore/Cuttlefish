@@ -53,6 +53,8 @@ public enum Setting {
     WATER("modern", "1.8", "1.7"),
     /** 1.7 matches 1.8 here. */
     SHADING("modern", "1.8"),
+    /** How light levels turn into brightness. 1.7 matches 1.8 here. */
+    LIGHTMAP("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),

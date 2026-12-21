@@ -32,6 +32,29 @@ public final class HeldChecks extends Checks {
         lowFog();
         water();
         shading();
+        lightmap();
+    }
+
+    private void lightmap() {
+        server("tp @p 4000.5 101 4000.5 0 30");
+        context.waitTicks(60);
+        server("fill 3995 99 3995 4005 106 4005 stone hollow");
+        server("setblock 4000 100 4003 torch");
+        context.waitTicks(40);
+        BufferedImage modern = shot("lightmap-modern");
+        context.runOnClient(client -> Setting.LIGHTMAP.set("1.8"));
+        context.waitTicks(2);
+        BufferedImage legacy = shot("lightmap-1.8");
+        context.runOnClient(client -> Setting.LIGHTMAP.set("modern"));
+        server("fill 3995 99 3995 4005 106 4005 air");
+        // 1.8's dim block light is far less yellow
+        atLeast("1.8 torch light, blue lift", 4, (int) (blue(legacy) - blue(modern)));
+    }
+
+    private static double blue(BufferedImage image) {
+        long sum = 0;
+        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) sum += image.getRGB(x, y) & 0xFF;
+        return (double) sum / (image.getWidth() * image.getHeight());
     }
 
     private void shading() {
