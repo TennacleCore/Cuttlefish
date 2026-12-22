@@ -87,7 +87,7 @@
   "cuttlefish.inventory": "Inventory",
   "cuttlefish.inventory.hint": "1.7 and 1.8 have no recipe book, set the crafting grid lower and further left, and list your effects on the left of the inventory, moving it over to make room.",
   "cuttlefish.debug_screen": "Debug screen",
-  "cuttlefish.debug_screen.hint": "1.7 draws the F3 text with a shadow and no gray boxes behind it.",
+  "cuttlefish.debug_screen.hint": "With F3 open, 1.8 shows thin red, green and blue lines in place of the crosshair. 1.7 keeps the plain crosshair and draws the text with a shadow and no gray boxes.",
   "cuttlefish.tooltips": "Tooltips",
   "cuttlefish.tooltips.hint": "1.7 and 1.8 draw tooltips in flat purple, without modern's rounded frame. A server's own tooltip style stays.",
   "cuttlefish.slot_hover": "Slot hover",

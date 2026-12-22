@@ -25,6 +25,7 @@ class HooksTest {
                 "net.minecraft.client.gui.GuiGraphics",
                 *///?}
                 "net.minecraft.client.gui.components.debug.DebugScreenEntries",
+                "net.minecraft.client.gui.components.debug.DebugScreenEntryList",
                 "net.minecraft.client.model.HumanoidModel",
                 "net.minecraft.client.multiplayer.MultiPlayerGameMode",
                 //? if >=26.3

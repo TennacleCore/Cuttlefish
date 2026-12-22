@@ -45,11 +45,20 @@ public final class ScreenLookChecks extends Checks {
         int modern = changed(off, shot("screen", "debug-modern"));
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("1.7"));
         context.waitTicks(2);
+        BufferedImage oldCross = center(shot("screen", "debug-1.7-crosshair"));
         int flat = changed(off, shot("screen", "debug-1.7"));
+        context.runOnClient(client -> Setting.DEBUG_SCREEN.set("1.8"));
+        context.waitTicks(2);
+        BufferedImage axes = center(shot("screen", "debug-1.8"));
+        context.runOnClient(client -> Setting.DEBUG_SCREEN.set("modern"));
+        context.waitTicks(2);
+        BufferedImage gizmo = center(shot("screen", "debug-modern-again"));
         context.getInput().pressKey(InputConstants.KEY_F3);
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("modern"));
         context.waitTicks(2);
         atMost("1.7 debug screen has no boxes", modern / 2, flat);
+        atLeast("1.8 axes differ from modern's", 10, changed(gizmo, axes));
+        atLeast("1.7 crosshair differs from modern's axes", 10, changed(gizmo, oldCross));
     }
 
     private void slots() {
@@ -112,5 +121,9 @@ public final class ScreenLookChecks extends Checks {
         //?} else {
         /*return client.screen;
         *///?}
+    }
+
+    private static BufferedImage center(BufferedImage all) {
+        return all.getSubimage(all.getWidth() / 2 - 30, all.getHeight() / 2 - 30, 60, 60);
     }
 }

@@ -101,8 +101,7 @@ public enum Setting {
     CHAT("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     INVENTORY("modern", "1.8"),
-    /** 1.8 matches modern here. */
-    DEBUG_SCREEN("modern", "1.7"),
+    DEBUG_SCREEN("modern", "1.8", "1.7"),
     /** 1.7 matches 1.8 here. */
     TOOLTIPS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
