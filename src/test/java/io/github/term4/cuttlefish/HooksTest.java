@@ -98,6 +98,20 @@ class HooksTest {
                 "net.minecraft.client.renderer.item.ItemStackRenderState",
                 "net.minecraft.client.renderer.item.SpecialModelWrapper",
                 "net.minecraft.client.renderer.blockentity.SkullBlockRenderer",
+                "net.minecraft.client.gui.Font",
+                "net.minecraft.client.gui.Font$PreparedTextBuilder",
+                "net.minecraft.client.gui.font.FontSet",
+                "net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil",
+                "net.minecraft.client.gui.components.AbstractButton",
+                "net.minecraft.client.gui.components.AbstractSliderButton",
+                "net.minecraft.client.gui.components.AbstractSelectionList",
+                "net.minecraft.client.gui.components.AbstractScrollArea",
+                //? if >=26.4 {
+                "net.minecraft.client.gui.components.inventory.SlotWidget",
+                "net.minecraft.client.gui.components.debug.DebugGroupContents",
+                //?} else {
+                /*"net.minecraft.client.gui.components.DebugScreenOverlay",
+                *///?}
                 "net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer",
                 "net.minecraft.client.renderer.rendertype.RenderType",
                 //? if >=26.2 {

@@ -101,6 +101,16 @@ public enum Setting {
     CHAT("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     INVENTORY("modern", "1.8"),
+    /** 1.8 matches modern here. */
+    DEBUG_SCREEN("modern", "1.7"),
+    /** 1.7 matches 1.8 here. */
+    TOOLTIPS("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    SLOT_HOVER("modern", "1.8"),
+    /** Buttons and lists. 1.7 also centers a short list. */
+    WIDGETS("modern", "1.8", "1.7"),
+    /** Strikethrough and obfuscated text. 1.7 matches 1.8 here. */
+    TEXT("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     CAPE("modern", "1.8"),
     DROPPED_ITEMS("modern", "1.8"),
