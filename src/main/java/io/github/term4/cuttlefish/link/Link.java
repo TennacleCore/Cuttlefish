@@ -5,9 +5,12 @@ import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.protocol.Ack;
 import io.github.term4.cuttlefish.protocol.ExplosionPush;
 import io.github.term4.cuttlefish.protocol.Hello;
+import io.github.term4.cuttlefish.protocol.ProfileOffer;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.Want;
 import io.github.term4.cuttlefish.rule.Picks;
+import io.github.term4.cuttlefish.screen.OfferScreen;
+import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -48,6 +51,7 @@ public final class Link {
     private static final Type<Payload> ACK = Payload.channel(Ack.CHANNEL);
     private static final Type<Payload> PUSH = Payload.channel(Rule.EXPLOSION_PUSH.id());
     private static final Type<Payload> VELOCITY = Payload.channel(Rule.VELOCITY_SHORTS.id());
+    private static final Type<Payload> PROFILE = Payload.channel(ProfileOffer.CHANNEL);
 
     private static volatile boolean greeted;
     private static @Nullable Want last;
@@ -60,6 +64,7 @@ public final class Link {
         receives(WANT, Link::want);
         receives(VELOCITY, Link::velocity);
         receives(PUSH, Link::push);
+        receives(PROFILE, Link::offer);
 
         // a server may list the channel before the join or only at the first spawn
         //? if >=26.1 {
@@ -81,6 +86,7 @@ public final class Link {
             greeted = false;
             last = null;
             Rule.set(Map.of());
+            Setting.giveBack();
         });
         ClientConfigurationConnectionEvents.INIT.register((listener, client) -> client.execute(Link::clear));
     }
@@ -193,6 +199,16 @@ public final class Link {
         ClientLevel level = Minecraft.getInstance().level;
         Entity entity = level == null ? null : level.getEntity(v.entityId());
         if (entity != null) entity.lerpMotion(new Vec3(v.x(), v.y(), v.z()));
+    }
+
+    private static void offer(byte[] data) {
+        ProfileOffer offer = ProfileOffer.decode(data);
+        Minecraft client = Minecraft.getInstance();
+        //? if >=26.1 {
+        SettingsScreen.open(new OfferScreen(client.gui.screen(), offer));
+        //?} else {
+        /*SettingsScreen.open(new OfferScreen(client.screen, offer));
+        *///?}
     }
 
     private static void push(byte[] data) {

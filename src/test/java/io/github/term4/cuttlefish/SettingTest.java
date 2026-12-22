@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish;
 
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -58,5 +59,24 @@ class SettingTest {
         Setting.load(file);
         assertTrue(Setting.SMOOTH_PARTICLES.on());
         assertEquals("server", Setting.SNEAK_CAMERA.value());
+    }
+
+    @Test
+    void codeRoundTrips() {
+        Map<String, String> looks = new java.util.LinkedHashMap<>();
+        for (Setting setting : Setting.values()) if (setting.look()) looks.put(setting.id(), setting.era("1.7"));
+        String code = io.github.term4.cuttlefish.profile.ProfileCode.encode(looks);
+        assertEquals(looks, io.github.term4.cuttlefish.profile.ProfileCode.decode(code));
+        assertEquals(null, io.github.term4.cuttlefish.profile.ProfileCode.decode("hello"));
+        assertEquals(null, io.github.term4.cuttlefish.profile.ProfileCode.decode("cf1:!!!"));
+    }
+
+    @Test
+    void eras() {
+        assertEquals("1.8", Setting.TOOLTIPS.era("1.7"), "1.7 matches 1.8");
+        assertEquals("modern", Setting.HURT_TINT.era("1.8"), "1.8 matches modern");
+        assertEquals("false", Setting.COOLDOWN_DIP.era("1.8"));
+        assertEquals("1.7", Setting.DEBUG_SCREEN.era("1.7"));
+        assertEquals(Setting.SERVER_RULES.initial(), Setting.SERVER_RULES.era("1.7"), "not a look");
     }
 }

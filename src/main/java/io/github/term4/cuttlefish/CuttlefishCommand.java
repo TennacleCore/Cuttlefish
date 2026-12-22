@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Screens;
+import io.github.term4.cuttlefish.screen.ProfilesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -35,6 +36,10 @@ final class CuttlefishCommand {
             // the chat closes after the command
             root.then(literal("settings").executes(context -> {
                 context.getSource().getClient().schedule(() -> SettingsScreen.open(Screens.settings(null)));
+                return 1;
+            }));
+            root.then(literal("profiles").executes(context -> {
+                context.getSource().getClient().schedule(() -> SettingsScreen.open(new ProfilesScreen(null)));
                 return 1;
             }));
             for (Setting setting : Setting.values()) {

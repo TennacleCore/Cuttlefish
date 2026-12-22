@@ -7,7 +7,7 @@ import java.util.Map;
 public record Hello(String version, List<String> offers, Map<String, String> beside, boolean refuses) {
 
     public static final String CHANNEL = "hello";
-    private static final int PROTOCOL = 1;
+    private static final int PROTOCOL = 2;
 
     public byte[] encode() {
         Wire.Writer out = new Wire.Writer().string(version).varInt(PROTOCOL).varInt(offers.size());

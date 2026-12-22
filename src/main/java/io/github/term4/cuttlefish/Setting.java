@@ -13,6 +13,9 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -139,6 +142,8 @@ public enum Setting {
     }
 
     private static final List<Consumer<Setting>> watchers = new CopyOnWriteArrayList<>();
+    /** The player's own values while a server's profile is borrowed; what the file keeps. */
+    private static volatile @Nullable Map<Setting, String> kept;
 
     /** The first is the default. Empty for a number. */
     private final List<String> options;
@@ -191,12 +196,73 @@ public enum Setting {
 
     public void set(String value) {
         if (!accepts(value)) throw new IllegalArgumentException(id() + " has no " + value);
+        if (change(value)) save(file());
+    }
+
+    private boolean change(String value) {
         if (range != null) value = range.snap(Double.parseDouble(value));
-        if (value.equals(this.value)) return;
+        if (value.equals(this.value)) return false;
         this.value = value;
-        save(file());
         if (this == SERVER_RULES) Link.refusalChanged();
         for (Consumer<Setting> watcher : watchers) watcher.accept(this);
+        return true;
+    }
+
+    /** Whether profiles carry it: every look, not whether the server's rules apply. */
+    public boolean look() { return this != SERVER_RULES; }
+
+    /** This look as {@code era} had it: the era's own option, 1.8's for 1.7 where they match, else the default. */
+    public String era(String era) {
+        if (!look() || era.equals("modern")) return initial;
+        if (options.contains(era)) return era;
+        if (era.equals("1.7") && options.contains("1.8")) return "1.8";
+        if (this == COOLDOWN_DIP) return "false";
+        return initial;
+    }
+
+    /** Every look by id. */
+    public static Map<String, String> looks() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Setting setting : values()) if (setting.look()) out.put(setting.id(), setting.value);
+        return out;
+    }
+
+    /** Sets every look given, the rest back to default; ids and values this version lacks are skipped. */
+    public static void apply(Map<String, String> looks) {
+        boolean any = false;
+        for (Setting setting : values()) {
+            if (!setting.look()) continue;
+            String value = looks.getOrDefault(setting.id(), setting.initial);
+            any |= setting.change(setting.accepts(value) ? value : setting.initial);
+        }
+        if (any) save(file());
+    }
+
+    /** A server's looks for this visit: the file keeps the player's own. */
+    public static synchronized void borrow(Map<String, String> looks) {
+        if (kept == null) {
+            Map<Setting, String> own = new EnumMap<>(Setting.class);
+            for (Setting setting : values()) own.put(setting, setting.value);
+            kept = own;
+        }
+        apply(looks);
+    }
+
+    public static boolean borrowed() { return kept != null; }
+
+    /** Back to the player's own looks. */
+    public static synchronized void giveBack() {
+        Map<Setting, String> own = kept;
+        if (own == null) return;
+        kept = null;
+        own.forEach((setting, value) -> setting.change(value));
+    }
+
+    /** Keeps the borrowed looks as the player's own. */
+    public static synchronized void keep() {
+        if (kept == null) return;
+        kept = null;
+        save(file());
     }
 
     private boolean accepts(String value) {
@@ -230,7 +296,8 @@ public enum Setting {
 
     static void save(Path file) {
         Properties all = new Properties();
-        for (Setting setting : values()) all.setProperty(setting.id(), setting.value);
+        Map<Setting, String> own = kept;
+        for (Setting setting : values()) all.setProperty(setting.id(), own != null && setting.look() ? own.get(setting) : setting.value);
         try (Writer out = Files.newBufferedWriter(file)) {
             all.store(out, null);
         } catch (IOException e) {

@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.check.ScreenChecks;
+import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -59,6 +60,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             explosionPush();
             fireCharge();
             indicator();
+            offer();
             rules(Rule.ids().toArray(String[]::new));
         }
         context.waitTicks(5);
@@ -176,6 +178,25 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         pick("legacy_sneak_height", "on", 0.0);
         pick("legacy_sneak_height", "ease", 0.0);
         equal("all off again", List.of(), Rule.active());
+    }
+
+    private void offer() {
+        context.runOnClient(client -> Setting.apply(Profiles.era("modern")));
+        world.getServer().runOnServer(server -> TestServer.profile(server, "Test Network", Map.of("fog", "1.7", "glint", "1.8")));
+        context.waitForScreen(io.github.term4.cuttlefish.screen.OfferScreen.class);
+        context.takeScreenshot("profile-offer");
+        context.runOnClient(client -> Profiles.lend("Test Network", Map.of("fog", "1.7", "glint", "1.8")));
+        equal("borrowed fog", "1.7", Setting.FOG.value());
+        equal("the lender", "Test Network", Profiles.lender());
+        context.setScreen(() -> new io.github.term4.cuttlefish.screen.ProfilesScreen(null));
+        context.waitForScreen(io.github.term4.cuttlefish.screen.ProfilesScreen.class);
+        context.takeScreenshot("profiles");
+        context.setScreen(() -> null);
+        context.runOnClient(client -> Setting.giveBack());
+        equal("given back", "modern", Setting.FOG.value());
+        context.runOnClient(client -> Setting.apply(Profiles.era("1.8")));
+        equal("pure 1.8 tooltips", "1.8", Setting.TOOLTIPS.value());
+        context.runOnClient(client -> Setting.apply(Profiles.era("modern")));
     }
 
     private void indicator() {

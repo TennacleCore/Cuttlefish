@@ -49,6 +49,7 @@ public final class SettingsScreen extends OptionsSubScreen {
         for (Setting.Group page : Setting.Group.values()) {
             if (page != Setting.Group.GENERAL) pages.add(page(Texts.group(page), () -> new SettingsScreen(this, page)));
         }
+        pages.add(page(Texts.text("profiles.open"), () -> new ProfilesScreen(this)));
         if (Minecraft.getInstance().level != null) pages.add(page(Texts.text("rules.open"), () -> new RulesScreen(this)));
         list.addSmall(pages);
     }

@@ -3,6 +3,7 @@ package io.github.term4.cuttlefish;
 import io.github.term4.cuttlefish.protocol.Ack;
 import io.github.term4.cuttlefish.protocol.ExplosionPush;
 import io.github.term4.cuttlefish.protocol.Hello;
+import io.github.term4.cuttlefish.protocol.ProfileOffer;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.Want;
 import io.github.term4.cuttlefish.rule.Rule;
@@ -27,7 +28,7 @@ class ProtocolTest {
     @Test
     void hello() {
         byte[] bytes = new Hello("0.1.0", List.of("sprint_off"), Map.of("animatium", "4.5"), true).encode();
-        assertArrayEquals(hex("05 302e312e30 01 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35 01"), bytes);
+        assertArrayEquals(hex("05 302e312e30 02 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35 01"), bytes);
     }
 
     @Test
@@ -92,5 +93,11 @@ class ProtocolTest {
         assertEquals(Set.of(Rule.SNEAK_EDGE), Rule.set(Map.of("sneak_edge", Map.of(), "pick_margin", Map.of())));
         assertEquals(1.0, Rule.SNEAK_EDGE.get("drop"));
         Rule.set(Map.of());
+    }
+
+    @Test
+    void profileOffer() {
+        ProfileOffer offer = ProfileOffer.decode(hex("04 6875627a 01 04 666f6773 03 312e38"));
+        assertEquals(new ProfileOffer("hubz", Map.of("fogs", "1.8")), offer);
     }
 }
