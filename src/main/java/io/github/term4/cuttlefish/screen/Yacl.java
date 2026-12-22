@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish.screen;
 
+import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
@@ -23,12 +24,14 @@ final class Yacl {
     private Yacl() {}
 
     static Screen screen(@Nullable Screen before) {
-        ConfigCategory.Builder settings = ConfigCategory.createBuilder().name(Texts.text("settings"));
-        for (Setting setting : Setting.values()) settings.option(option(setting));
         YetAnotherConfigLib.Builder config = YetAnotherConfigLib.createBuilder()
                 .title(Component.literal("Cuttlefish"))
-                .category(settings.build())
                 .save(() -> {});
+        for (Setting.Group group : Setting.Group.values()) {
+            ConfigCategory.Builder settings = ConfigCategory.createBuilder().name(Texts.group(group));
+            for (Setting setting : Setting.values()) if (setting.group() == group) settings.option(option(setting));
+            config.category(settings.build());
+        }
         if (Minecraft.getInstance().level != null) config.category(rules());
         return config.build().generateScreen(before);
     }
@@ -56,7 +59,13 @@ final class Yacl {
         ConfigCategory.Builder rules = ConfigCategory.createBuilder()
                 .name(Texts.text("rules.tab"))
                 .option(LabelOption.create(Texts.text(on.isEmpty() ? "rules.none" : Link.held() ? "rules.held" : "rules")));
-        for (String id : on) rules.option(LabelOption.create(Texts.text("rule." + id)));
+        for (String id : on) {
+            rules.option(ButtonOption.createBuilder()
+                    .name(Texts.text("rule." + id))
+                    .description(OptionDescription.of(Texts.text("rule." + id + ".hint")))
+                    .action((screen, button) -> {})
+                    .build());
+        }
         return rules.build();
     }
 }

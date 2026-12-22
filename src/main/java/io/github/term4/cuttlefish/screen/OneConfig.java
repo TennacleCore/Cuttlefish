@@ -9,6 +9,7 @@ import org.polyfrost.oneconfig.api.config.v1.TreeBuilders;
 
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Only loaded by OneConfig. Our own file stays the record; OneConfig shows and sets it. */
@@ -41,10 +42,11 @@ public final class OneConfig implements ConfigEntrypoint {
             for (Setting setting : Setting.values()) {
                 String title = Texts.english(setting.id());
                 String hint = Texts.english(setting.id() + ".hint");
+                String group = Texts.english("group." + setting.group().name().toLowerCase(Locale.ROOT));
                 Setting.Range range = setting.range();
                 if (range != null) {
                     Property<Float> number = TreeBuilders.slider(tree, setting.id(), title, (float) setting.number(),
-                            (float) range.min(), (float) range.max(), (float) range.step(), "", hint);
+                            (float) range.min(), (float) range.max(), (float) range.step(), "", hint, group, "");
                     number.addCallback(value -> {
                         setting.set(String.valueOf(value));
                         return false;
@@ -53,7 +55,7 @@ public final class OneConfig implements ConfigEntrypoint {
                     continue;
                 }
                 List<String> names = setting.options().stream().map(Texts::englishValue).toList();
-                Property<Integer> property = TreeBuilders.dropdown(tree, setting.id(), title, 0, names, Map.of(), hint);
+                Property<Integer> property = TreeBuilders.dropdown(tree, setting.id(), title, 0, names, Map.of(), hint, group, "");
                 property.addCallback(index -> {
                     setting.set(setting.options().get(index));
                     return false;

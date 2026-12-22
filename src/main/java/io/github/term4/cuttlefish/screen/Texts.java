@@ -22,6 +22,8 @@ public final class Texts {
 
     public static Component hint(Setting setting) { return text(setting.id() + ".hint"); }
 
+    public static Component group(Setting.Group group) { return text("group." + group.name().toLowerCase(java.util.Locale.ROOT)); }
+
     public static Component value(String value) {
         return switch (value) {
             case "true" -> CommonComponents.OPTION_ON;

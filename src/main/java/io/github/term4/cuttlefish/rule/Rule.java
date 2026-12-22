@@ -77,11 +77,11 @@ public enum Rule {
     LEGACY_SOUL_SAND,
     /** Any wall ends a sprint, water does not, and one lasts 30 seconds. */
     LEGACY_SPRINT,
-    /** Right clicks 1.8 had no use for: stripping, paths, mud, carving, emptying a pot, turning redstone. */
     /** Mines on while an item is in use, as 1.7 does. */
     MINING_ITEM_USE,
     /** No wait after a swing at nothing, as in 1.7. */
     MISS_PENALTY,
+    /** Right clicks 1.8 had no use for: stripping, paths, mud, carving, emptying a pot, turning redstone. */
     MODERN_USES_OFF,
     OFFHAND_OFF,
     PICK_MARGIN(Map.of("margin", 0.1)),

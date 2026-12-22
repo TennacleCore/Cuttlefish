@@ -163,6 +163,20 @@ public enum Setting {
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
+    /** Where the settings screens show it. */
+    public enum Group { GENERAL, CAMERA, HANDS, BODIES, WORLD, SCREENS }
+
+    public Group group() {
+        return switch (this) {
+            case SERVER_RULES, SMOOTH_PARTICLES -> Group.GENERAL;
+            case SNEAK_CAMERA, HURT_TILT, CAMERA, CROSSHAIR, MINIMAL_BOB -> Group.CAMERA;
+            case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
+            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS -> Group.BODIES;
+            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, DROPPED_ITEMS, CLOUDS, SKY -> Group.WORLD;
+            case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
+        };
+    }
+
     public List<String> options() { return options; }
 
     /** Null for a choice. */

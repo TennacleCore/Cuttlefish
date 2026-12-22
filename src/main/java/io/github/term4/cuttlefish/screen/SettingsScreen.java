@@ -1,13 +1,11 @@
 package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
-import io.github.term4.cuttlefish.link.Link;
-import io.github.term4.cuttlefish.rule.Rule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
@@ -15,16 +13,21 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
-/** The player's settings, then what the server has on. */
+/** The player's own settings, a page per group, and the server's rules behind a button. */
 public final class SettingsScreen extends OptionsSubScreen {
 
-    private final List<String> shown = Rule.active();
+    private final Setting.@Nullable Group group;
 
-    public SettingsScreen(@Nullable Screen before) {
-        super(before, Minecraft.getInstance().options, Component.literal("Cuttlefish"));
+    public SettingsScreen(@Nullable Screen before) { this(before, null); }
+
+    public SettingsScreen(@Nullable Screen before, Setting.@Nullable Group group) {
+        super(before, Minecraft.getInstance().options, group == null ? Component.literal("Cuttlefish") : Texts.group(group));
+        this.group = group;
     }
 
     public static void open(@Nullable Screen screen) {
@@ -37,17 +40,25 @@ public final class SettingsScreen extends OptionsSubScreen {
 
     @Override
     protected void addOptions() {
-        list.addSmall(Arrays.stream(Setting.values()).map(SettingsScreen::button).toList());
-        if (Minecraft.getInstance().level == null) return;
-        list.addHeader(text(shown.isEmpty() ? "rules.none" : Link.held() ? "rules.held" : "rules"));
-        list.addSmall(shown.stream().<AbstractWidget>map(id -> new StringWidget(150, 20, text("rule." + id), font)).toList());
+        if (group != null) {
+            list.addSmall(settings(group));
+            return;
+        }
+        list.addSmall(settings(Setting.Group.GENERAL));
+        List<AbstractWidget> pages = new ArrayList<>();
+        for (Setting.Group page : Setting.Group.values()) {
+            if (page != Setting.Group.GENERAL) pages.add(page(Texts.group(page), () -> new SettingsScreen(this, page)));
+        }
+        if (Minecraft.getInstance().level != null) pages.add(page(Texts.text("rules.open"), () -> new RulesScreen(this)));
+        list.addSmall(pages);
     }
 
-    @Override
-    public void tick() {
-        super.tick();
-        // laid out once: another list is another screen
-        if (!shown.equals(Rule.active())) open(new SettingsScreen(lastScreen));
+    private static List<AbstractWidget> settings(Setting.Group group) {
+        return Arrays.stream(Setting.values()).filter(setting -> setting.group() == group).map(SettingsScreen::button).toList();
+    }
+
+    private static AbstractWidget page(Component name, Supplier<Screen> screen) {
+        return Button.builder(name.copy().append("..."), button -> open(screen.get())).width(150).build();
     }
 
     private static AbstractWidget button(Setting setting) {
@@ -63,8 +74,6 @@ public final class SettingsScreen extends OptionsSubScreen {
                 .withTooltip(value -> Tooltip.create(hint))
                 .create(0, 0, 150, 20, Texts.name(setting), (button, value) -> setting.set(value));
     }
-
-    private static Component text(String key) { return Texts.text(key); }
 
     private static final class Slider extends AbstractSliderButton {
 

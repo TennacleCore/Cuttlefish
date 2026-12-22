@@ -3,6 +3,7 @@ package io.github.term4.cuttlefish.check;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.RulesEntry;
+import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -30,17 +31,29 @@ public final class ScreenChecks extends Checks {
         context.takeScreenshot("settings-yacl");
         context.setScreen(() -> new SettingsScreen(null));
         context.waitForScreen(SettingsScreen.class);
-        context.takeScreenshot("settings-none");
-        rules(Rule.ids().toArray(String[]::new));
-        equal("the screen follows the rules", true, context.computeOnClient(client -> screen(client) instanceof SettingsScreen));
-        context.takeScreenshot("settings-all");
-
-        long numbers = Stream.of(Setting.values()).filter(setting -> setting.range() != null).count();
-        equal("buttons", Setting.values().length - numbers, context.computeOnClient(client -> buttons(screen(client)).count()));
-        equal("sliders", numbers, context.computeOnClient(client -> sliders(screen(client)).count()));
-        cycle(2);
+        context.takeScreenshot("settings-main");
+        equal("general settings up front", count(Setting.Group.GENERAL), context.computeOnClient(client -> buttons(screen(client)).count()));
+        for (Setting.Group group : Setting.Group.values()) {
+            if (group == Setting.Group.GENERAL) continue;
+            context.setScreen(() -> new SettingsScreen(null, group));
+            context.waitForScreen(SettingsScreen.class);
+            context.takeScreenshot("settings-" + group.name().toLowerCase(java.util.Locale.ROOT));
+            equal(group + " page", count(group), context.computeOnClient(client -> buttons(screen(client)).count() + sliders(screen(client)).count()));
+        }
+        context.setScreen(() -> new SettingsScreen(null, Setting.Group.CAMERA));
+        context.waitForScreen(SettingsScreen.class);
+        cycle(0);
         equal("a click on the sneak camera", "modern", Setting.SNEAK_CAMERA.value());
         context.runOnClient(client -> Setting.SNEAK_CAMERA.set("server"));
+
+        context.setScreen(() -> new RulesScreen(null));
+        context.waitForScreen(RulesScreen.class);
+        context.takeScreenshot("rules-none");
+        rules(Rule.ids().toArray(String[]::new));
+        context.waitTicks(3);
+        equal("the rules page follows the rules", true, context.computeOnClient(client -> screen(client) instanceof RulesScreen));
+        atLeast("every rule listed", Rule.values().length, context.computeOnClient(client -> (int) labels(screen(client)).count()));
+        context.takeScreenshot("rules-all");
 
         context.setScreen(() -> null);
         context.runOnClient(client -> client.debugEntries.setStatus(entry(), DebugScreenEntryStatus.ALWAYS_ON));
@@ -54,6 +67,8 @@ public final class ScreenChecks extends Checks {
     //?} else {
     /*private static net.minecraft.resources.Identifier entry() { return RulesEntry.ID; }
     *///?}
+
+    private static long count(Setting.Group group) { return Stream.of(Setting.values()).filter(setting -> setting.group() == group).count(); }
 
     private void cycle(int button) {
         context.runOnClient(client -> {
@@ -73,6 +88,11 @@ public final class ScreenChecks extends Checks {
     private static Stream<AbstractSliderButton> sliders(GuiEventListener from) {
         if (from instanceof AbstractSliderButton slider) return Stream.of(slider);
         return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::sliders) : Stream.empty();
+    }
+
+    private static Stream<net.minecraft.client.gui.components.StringWidget> labels(GuiEventListener from) {
+        if (from instanceof net.minecraft.client.gui.components.StringWidget label) return Stream.of(label);
+        return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::labels) : Stream.empty();
     }
 
     private static Stream<CycleButton<?>> buttons(GuiEventListener from) {
