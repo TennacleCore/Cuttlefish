@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.gizmos.SimpleGizmoCollector;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.client.renderer.debug.EntityHitboxDebugRenderer;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.lang.reflect.Method;
@@ -14,8 +15,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.SpriteIconButton;
-import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -184,25 +183,25 @@ public final class ScreenLookChecks extends Checks {
         return all.getSubimage(all.getWidth() / 2 - 30, all.getHeight() / 2 - 30, 60, 60);
     }
 
-    private static boolean modIcon;
+    private static volatile int modIcon;
 
     private void menus() {
-        // a mod's icon beside Options, added the way OneConfig adds its own, and Mod Menu's full button
+        // OneConfig's button beside Options and Mod Menu's full button; then a server's custom options; then three of a client's own
         context.runOnClient(client -> {
             ScreenEvents.AFTER_INIT.register((c, screen, width, height) -> {
-                if (!modIcon || !(screen instanceof PauseScreen)) return;
-                SpriteIconButton icon = SpriteIconButton.builder(Component.literal("mod"), b -> { }, true)
-                        .sprite(Identifier.withDefaultNamespace("icon/language"), 16, 16).build();
-                Button mods = Button.builder(Component.translatable("modmenu.title").append(" (3)"), b -> { }).width(98).build();
+                if (modIcon == 0 || !(screen instanceof PauseScreen)) return;
+                List<AbstractWidget> added = modIcon == 1
+                        ? List.of(new OneConfigIcon(), Button.builder(Component.translatable("modmenu.title").append(" (3)"), b -> { }).width(98).build())
+                        : modIcon == 2 ? List.of(Button.builder(Component.literal("Tennacle Options"), b -> { }).width(98).build())
+                        : List.of(Button.builder(Component.literal("A"), b -> { }).build(), Button.builder(Component.literal("B"), b -> { }).build(),
+                                Button.builder(Component.literal("C"), b -> { }).build());
                 //? if >=26.1 {
-                Screens.getWidgets(screen).add(icon);
-                Screens.getWidgets(screen).add(mods);
+                Screens.getWidgets(screen).addAll(added);
                 //?} else {
-                /*Screens.getButtons(screen).add(icon);
-                Screens.getButtons(screen).add(mods);
+                /*Screens.getButtons(screen).addAll(added);
                 *///?}
             });
-            modIcon = true;
+            modIcon = 1;
             Setting.MENU_BUTTONS.set("1.8");
         });
         context.setScreen(() -> new PauseScreen(true));
@@ -219,8 +218,20 @@ public final class ScreenLookChecks extends Checks {
         equal("pause buttons", 7, pause[0]);
         equal("Mods in the empty row", pause[2] + 48, pause[3]);
         equal("Mods full width", 200, pause[4]);
-        modIcon = false;
         equal("back to game row", pause[2], pause[1]);
+        modIcon = 2;
+        context.setScreen(() -> new PauseScreen(true));
+        context.waitTicks(2);
+        shot("screen", "pause-1.8-custom-options");
+        equal("custom options in the empty row", (pause[2] + 48) + " 200", context.computeOnClient(client -> shown(ScreenChecks.screen(client)).stream()
+                .filter(b -> b.getMessage().getString().equals("Tennacle Options")).map(b -> b.getY() + " " + b.getWidth()).findFirst().orElse("none")));
+        modIcon = 3;
+        context.setScreen(() -> new PauseScreen(true));
+        context.waitTicks(2);
+        shot("screen", "pause-1.8-other-client");
+        equal("too many to place leaves the layout alone", true, context.computeOnClient(client ->
+                shown(ScreenChecks.screen(client)).stream().anyMatch(b -> b.getMessage().getContents() instanceof TranslatableContents t && MODERN_PAUSE.contains(t.getKey()))));
+        modIcon = 0;
 
         context.runOnClient(client -> Setting.PANORAMA.set("1.8"));
         context.setScreen(TitleScreen::new);
@@ -234,6 +245,12 @@ public final class ScreenLookChecks extends Checks {
         context.runOnClient(client -> Setting.MENU_BUTTONS.set("modern"));
         context.setScreen(() -> null);
         context.waitTicks(2);
+    }
+
+    private static final java.util.Set<String> MODERN_PAUSE = java.util.Set.of("menu.sendFeedback", "menu.reportBugs", "menu.feedback", "menu.playerReporting");
+
+    private static final class OneConfigIcon extends Button.Plain {
+        OneConfigIcon() { super(0, 0, 20, 20, Component.literal("oc"), b -> { }, DEFAULT_NARRATION); }
     }
 
     private static java.util.List<AbstractWidget> shown(Screen screen) {

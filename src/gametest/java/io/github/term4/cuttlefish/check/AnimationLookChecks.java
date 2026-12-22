@@ -1,5 +1,7 @@
 package io.github.term4.cuttlefish.check;
 
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import org.joml.Vector3f;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -33,6 +35,7 @@ public final class AnimationLookChecks extends Checks {
         dying();
         cape();
         ownSneak();
+        blockingArm();
         server("clear @a");
         server("kill @e[type=zombie]");
         server("gamemode creative @a");
@@ -87,6 +90,30 @@ public final class AnimationLookChecks extends Checks {
             state.id = own ? client.player.getId() : client.player.getId() + 1000;
             AvatarRenderer renderer = (AvatarRenderer) client.getEntityRenderDispatcher().getRenderer(client.player);
             return renderer.getRenderOffset(state).y;
+        });
+    }
+
+    // 1.8 ModelBiped: x halved minus 0.94, y -30 degrees, whatever the head does
+    private void blockingArm() {
+        atLeast("modern blocking arm follows the head", 1, Math.round(Math.abs(blockingArm(40, 20)[0] - blockingArm(-40, -20)[0]) * 100));
+        context.runOnClient(client -> Setting.HELD_ITEM.set("1.8"));
+        for (int[] look : new int[][] {{40, 20}, {-40, -20}, {0, 0}}) {
+            float[] arm = blockingArm(look[0], look[1]);
+            near("1.8 blocking arm x, head " + look[0], -0.9424779F, arm[0]);
+            near("1.8 blocking arm y, head " + look[1], -0.5235988F, arm[1]);
+        }
+        context.runOnClient(client -> Setting.HELD_ITEM.set("modern"));
+    }
+
+    private float[] blockingArm(float pitch, float yaw) {
+        return context.computeOnClient(client -> {
+            PlayerModel model = new PlayerModel(client.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
+            AvatarRenderState state = new AvatarRenderState();
+            state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
+            state.xRot = pitch;
+            state.yRot = yaw;
+            model.setupAnim(state);
+            return new float[] {model.rightArm.xRot, model.rightArm.yRot};
         });
     }
 
