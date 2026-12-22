@@ -29,7 +29,9 @@ abstract class CapeMixin extends HumanoidModel<AvatarRenderState> {
         float lean = 6 + state.capeLean / 2 + state.capeFlap + (state.isCrouching ? 25 : 0);
         Quaternionf old = new Quaternionf().rotationX(lean * deg).rotateZ(state.capeLean2 / 2 * deg).rotateY((180 - state.capeLean2 / 2) * deg);
         Quaternionf unbody = new Quaternionf().rotationZYX(body.zRot, body.yRot, body.xRot).conjugate();
-        Vector3f pivot = unbody.transform(new Vector3f(-body.x, -body.y, 2 - body.z));
+        // 1.8 sneaking: the cape's own point drops 2 after the tilt; the model's 3.2 drop skips the cape layer
+        Vector3f hang = old.transform(new Vector3f(0, state.isCrouching ? 2 : 0, 0));
+        Vector3f pivot = unbody.transform(new Vector3f(hang.x - body.x, hang.y - body.y, hang.z + 2 - body.z));
         Vector3f angles = unbody.mul(old).getEulerAnglesZYX(new Vector3f());
         cape.x = pivot.x;
         cape.y = pivot.y;

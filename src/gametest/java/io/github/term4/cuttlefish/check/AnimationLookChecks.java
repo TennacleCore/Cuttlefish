@@ -1,5 +1,10 @@
 package io.github.term4.cuttlefish.check;
 
+import org.joml.Vector3f;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.model.player.PlayerCapeModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.look.ArmAngle;
 import net.minecraft.client.CameraType;
@@ -25,9 +30,41 @@ public final class AnimationLookChecks extends Checks {
         bowArm();
         armAngle();
         dying();
+        cape();
         server("clear @a");
         server("kill @e[type=zombie]");
         server("gamemode creative @a");
+    }
+
+    // 1.8 LayerCape: 2 pixels behind the model, tilted 6 (+25 sneaking), dropped 2 along the tilt when sneaking
+    private void cape() {
+        context.runOnClient(client -> Setting.CAPE.set("1.8"));
+        capeAt("1.8 standing", false, 6, 0, 0, 2);
+        double tilt = Math.toRadians(31);
+        capeAt("1.8 sneaking", true, 31, 0, 2 * Math.cos(tilt), 2 + 2 * Math.sin(tilt));
+        context.runOnClient(client -> Setting.CAPE.set("modern"));
+    }
+
+    private void capeAt(String what, boolean crouching, double degrees, double x, double y, double z) {
+        float[] got = context.computeOnClient(client -> {
+            PlayerCapeModel model = new PlayerCapeModel(client.getEntityModels().bakeLayer(ModelLayers.PLAYER_CAPE));
+            AvatarRenderState state = new AvatarRenderState();
+            state.isCrouching = crouching;
+            model.setupAnim(state);
+            PoseStack pose = new PoseStack();
+            ModelPart body = model.root().getChild("body");
+            body.translateAndRotate(pose);
+            body.getChild("cape").translateAndRotate(pose);
+            Vector3f top = pose.last().pose().transformPosition(new Vector3f()).mul(16);
+            Vector3f down = pose.last().pose().transformDirection(new Vector3f(0, 1, 0));
+            return new float[] {top.x, top.y, top.z, down.y, down.z};
+        });
+        double tilt = Math.toRadians(degrees);
+        near(what + " top x", x, got[0]);
+        near(what + " top y", y, got[1]);
+        near(what + " top z", z, got[2]);
+        near(what + " hangs down", Math.cos(tilt), got[3]);
+        near(what + " hangs back", Math.sin(tilt), got[4]);
     }
 
     private void home() {
