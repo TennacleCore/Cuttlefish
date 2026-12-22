@@ -1,5 +1,7 @@
 package io.github.term4.cuttlefish.rule;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -120,6 +122,13 @@ public enum Rule {
     public double get(String key) { return values.get(key); }
 
     public Map<String, Double> defaults() { return defaults; }
+
+    public Map<String, Double> numbers() { return values; }
+
+    public static @Nullable Rule byId(String id) {
+        for (Rule rule : values()) if (rule.id.equals(id)) return rule;
+        return null;
+    }
 
     public static List<String> ids() { return Arrays.stream(values()).map(Rule::id).toList(); }
 

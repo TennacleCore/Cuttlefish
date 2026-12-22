@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,7 @@ public final class TestServer {
     public static volatile int ackSeq;
     static volatile List<String> acked = List.of();
     static volatile boolean refused;
+    static volatile Map<String, Map<String, Double>> running = Map.of();
     private static int seq;
 
     private TestServer() {}
@@ -43,6 +45,15 @@ public final class TestServer {
             int answered = in.varInt();
             acked = strings(in);
             refused = in.bool();
+            Map<String, Map<String, Double>> numbers = new HashMap<>();
+            if (in.more()) {
+                for (int n = in.count(); n > 0; n--) {
+                    Map<String, Double> values = new HashMap<>();
+                    numbers.put(in.string(), values);
+                    for (int k = in.count(); k > 0; k--) values.put(in.string(), in.float64());
+                }
+            }
+            running = numbers;
             ackSeq = answered;
         });
     }
@@ -56,6 +67,24 @@ public final class TestServer {
             values.forEach((key, value) -> out.string(key).float64(value));
         });
         send(server, WANT, out.varInt(0).bytes());
+        return seq;
+    }
+
+    static int want(MinecraftServer server, Map<String, Map<String, Double>> rules, Map<String, Map<String, List<Double>>> choices) {
+        Wire.Writer out = new Wire.Writer().varInt(++seq).varInt(rules.size());
+        rules.forEach((id, values) -> {
+            out.string(id).varInt(values.size());
+            values.forEach((key, value) -> out.string(key).float64(value));
+        });
+        out.varInt(0).varInt(choices.size());
+        choices.forEach((id, keys) -> {
+            out.string(id).varInt(keys.size());
+            keys.forEach((key, values) -> {
+                out.string(key).varInt(values.size());
+                values.forEach(out::float64);
+            });
+        });
+        send(server, WANT, out.bytes());
         return seq;
     }
 

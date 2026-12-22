@@ -3,6 +3,8 @@ package io.github.term4.cuttlefish.link;
 import com.mojang.authlib.GameProfile;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
+import io.github.term4.cuttlefish.check.ScreenChecks;
+import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -45,6 +47,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             connects();
             refuses();
             sneakHeight();
+            picks();
             sprint();
             aim();
             attackOrder();
@@ -150,6 +153,44 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             client.level.removeBlock(floor.above(), false);
             return fire;
         });
+    }
+
+    private void picks() {
+        Map<String, Map<String, Double>> rules = Map.of("legacy_sneak_height", Map.of(), "sprint_off", Map.of());
+        offer(rules, Map.of("legacy_sneak_height", Map.of("ease", List.of(0.0, 0.4)), "sprint_off", Map.of("on", List.of(1.0, 0.0))));
+        pick("legacy_sneak_height", "ease", 0.4);
+        pick("sprint_off", "on", 0.0);
+        near("picked 1.7", 0.4, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
+        equal("picked off", List.of("legacy_sneak_height"), Rule.active());
+        equal("the server is told", List.of("legacy_sneak_height"), TestServer.acked);
+        equal("with the pick", 0.4, TestServer.running.get("legacy_sneak_height").get("ease"));
+
+        context.setScreen(() -> new RulesScreen(null));
+        context.waitForScreen(RulesScreen.class);
+        context.waitTicks(2);
+        equal("a button per pick", 2L, context.computeOnClient(client -> ScreenChecks.buttons(ScreenChecks.screen(client)).count()));
+        context.takeScreenshot("rules-picks");
+        context.setScreen(() -> null);
+
+        offer(rules, Map.of("legacy_sneak_height", Map.of("ease", List.of(0.0))));
+        near("no longer offered", 0.0, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
+        equal("not offered off", List.of("legacy_sneak_height", "sprint_off"), Rule.active());
+        offer(rules, Map.of("legacy_sneak_height", Map.of("ease", List.of(0.0, 0.4))));
+        near("kept for this server", 0.4, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
+        pick("legacy_sneak_height", "ease", 0.0);
+        pick("sprint_off", "on", 1.0);
+        rules();
+    }
+
+    private void offer(Map<String, Map<String, Double>> rules, Map<String, Map<String, List<Double>>> choices) {
+        int seq = world.getServer().computeOnServer(server -> TestServer.want(server, rules, choices));
+        context.waitFor(client -> TestServer.ackSeq == seq, 100);
+        context.waitTicks(2);
+    }
+
+    private void pick(String rule, String key, double value) {
+        context.runOnClient(client -> Link.pick(rule, key, value));
+        context.waitTicks(5);
     }
 
     private void sprint() {

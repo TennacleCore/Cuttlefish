@@ -41,7 +41,15 @@ class ProtocolTest {
 
     @Test
     void ack() {
-        assertArrayEquals(hex("ac02 01 0a 737072696e745f6f6666 00"), new Ack(300, List.of("sprint_off"), false).encode());
+        assertArrayEquals(hex("ac02 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666 01 01 61 3ff0000000000000"),
+                new Ack(300, List.of("sprint_off"), false, Map.of("sprint_off", Map.of("a", 1.0))).encode());
+    }
+
+    @Test
+    void choices() {
+        Want want = Want.decode(hex("01 01 0a 737072696e745f6f6666 00 00 01 0a 737072696e745f6f6666 01 04 65617365 02 0000000000000000 3fd999999999999a"));
+        assertEquals(Map.of("sprint_off", Map.of("ease", List.of(0.0, 0.4))), want.choices());
+        assertEquals(Map.of(), Want.decode(hex("01 00 00")).choices(), "a server from before");
     }
 
     @Test

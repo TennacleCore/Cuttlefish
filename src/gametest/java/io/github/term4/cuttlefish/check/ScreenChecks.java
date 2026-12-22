@@ -77,7 +77,7 @@ public final class ScreenChecks extends Checks {
         });
     }
 
-    private static Screen screen(Minecraft client) {
+    public static Screen screen(Minecraft client) {
         //? if >=26.1 {
         return client.gui.screen();
         //?} else {
@@ -95,7 +95,7 @@ public final class ScreenChecks extends Checks {
         return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::labels) : Stream.empty();
     }
 
-    private static Stream<CycleButton<?>> buttons(GuiEventListener from) {
+    public static Stream<CycleButton<?>> buttons(GuiEventListener from) {
         if (from instanceof CycleButton<?> button) return Stream.of(button);
         return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::buttons) : Stream.empty();
     }

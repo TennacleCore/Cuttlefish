@@ -1,16 +1,21 @@
 package io.github.term4.cuttlefish.protocol;
 
 import java.util.Collection;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * The whole set the server wants on, each with its numbers: whatever it leaves out goes off or back to 1.8's.
- * {@code required}: the ones a player may not turn off while they are on.
+ * {@code required}: the ones a player may not turn off while they are on. {@code choices}: per rule, the values of a key
+ * the player picks among, the first the default; key {@code on} is the rule itself, 1 on and 0 off.
  */
-public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> required) {
+public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> required, Map<String, Map<String, List<Double>>> choices) {
+
+    public Want(int seq, Map<String, Map<String, Double>> rules, Set<String> required) { this(seq, rules, required, Map.of()); }
 
     public static final String CHANNEL = "want";
 
@@ -25,7 +30,20 @@ public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> 
         }
         Set<String> required = new HashSet<>();
         if (in.more()) for (int n = in.count(); n > 0; n--) required.add(in.string());
-        return new Want(seq, rules, required);
+        Map<String, Map<String, List<Double>>> choices = new LinkedHashMap<>();
+        if (in.more()) {
+            for (int n = in.count(); n > 0; n--) {
+                Map<String, List<Double>> keys = new LinkedHashMap<>();
+                choices.put(in.string(), keys);
+                for (int k = in.count(); k > 0; k--) {
+                    String key = in.string();
+                    List<Double> values = new ArrayList<>();
+                    for (int v = in.count(); v > 0; v--) values.add(in.float64());
+                    if (!values.isEmpty()) keys.put(key, values);
+                }
+            }
+        }
+        return new Want(seq, rules, required, choices);
     }
 
     /** What a player who refuses is left with. It never turns a rule on, it only keeps a required one until the server drops it. */

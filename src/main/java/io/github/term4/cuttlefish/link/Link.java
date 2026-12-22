@@ -7,6 +7,7 @@ import io.github.term4.cuttlefish.protocol.ExplosionPush;
 import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.Want;
+import io.github.term4.cuttlefish.rule.Picks;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
@@ -27,6 +29,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents
 /*import net.fabricmc.fabric.api.client.networking.v1.C2SPlayChannelEvents;
 *///?}
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -103,8 +106,44 @@ public final class Link {
     }
 
     private static void obey(Want want) {
-        apply(refuses() ? want.refused(Rule.active()) : want.rules());
-        if (ClientPlayNetworking.canSend(ACK)) send(ACK, new Ack(want.seq(), Rule.active(), refuses()).encode());
+        apply(Picks.apply(server(), refuses() ? want.refused(Rule.active()) : want.rules(), want.choices(), want.required()));
+        if (!ClientPlayNetworking.canSend(ACK)) return;
+        Map<String, Map<String, Double>> running = new TreeMap<>();
+        for (Rule rule : Rule.values()) if (rule.on()) running.put(rule.id(), rule.numbers());
+        send(ACK, new Ack(want.seq(), Rule.active(), refuses(), running).encode());
+    }
+
+    // one name for a whole proxy network
+    private static String server() {
+        ServerData data = Minecraft.getInstance().getCurrentServer();
+        return data == null ? "local" : data.ip;
+    }
+
+    /** What the server lets the player pick, per rule and key; none while they refuse. */
+    public static Map<String, Map<String, List<Double>>> choices() {
+        Want want = last;
+        if (want == null || refuses()) return Map.of();
+        Map<String, Map<String, List<Double>>> out = new TreeMap<>(want.choices());
+        out.keySet().retainAll(want.rules().keySet());
+        return out;
+    }
+
+    /** The rules page's list: what is on, and what the player picked off. */
+    public static List<String> listed() {
+        Map<String, Map<String, List<Double>>> choices = choices();
+        List<String> out = new ArrayList<>();
+        for (Rule rule : Rule.values()) if (rule.on() || choices.containsKey(rule.id())) out.add(rule.id());
+        return out;
+    }
+
+    public static double picked(String rule, String key) {
+        return Picks.resolve(server(), rule, key, choices().getOrDefault(rule, Map.of()).getOrDefault(key, List.of(0.0)));
+    }
+
+    /** Takes effect at once and tells the server. */
+    public static void pick(String rule, String key, double value) {
+        Picks.set(server(), rule, key, value);
+        if (last != null) obey(last);
     }
 
     private static boolean refuses() { return !Setting.SERVER_RULES.on(); }

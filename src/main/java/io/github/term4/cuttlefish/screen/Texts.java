@@ -33,7 +33,9 @@ public final class Texts {
         };
     }
 
-    public static Component text(String key) { return Component.translatable(Cuttlefish.ID + "." + key); }
+    public static Component text(String key) { return Component.translatable(key(key)); }
+
+    public static String key(String key) { return Cuttlefish.ID + "." + key; }
 
     /** For OneConfig, which wants strings before the game's languages load. */
     public static synchronized String english(String key) {

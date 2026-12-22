@@ -1,14 +1,21 @@
 package io.github.term4.cuttlefish.protocol;
 
 import java.util.List;
+import java.util.Map;
 
-public record Ack(int seq, List<String> applied, boolean refuses) {
+/** {@code running}: per applied rule the numbers it runs with, the player's picks included. */
+public record Ack(int seq, List<String> applied, boolean refuses, Map<String, Map<String, Double>> running) {
 
     public static final String CHANNEL = "ack";
 
     public byte[] encode() {
         Wire.Writer out = new Wire.Writer().varInt(seq).varInt(applied.size());
         applied.forEach(out::string);
-        return out.bool(refuses).bytes();
+        out.bool(refuses).varInt(running.size());
+        running.forEach((id, values) -> {
+            out.string(id).varInt(values.size());
+            values.forEach((key, value) -> out.string(key).float64(value));
+        });
+        return out.bytes();
     }
 }
