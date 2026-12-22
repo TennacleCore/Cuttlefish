@@ -32,6 +32,7 @@ public final class ViewLookChecks extends Checks {
         thirdPerson();
         crosshair();
         nameTags();
+        blocking();
         server("fill -8 100 -8 8 104 8 air");
         toasts();
         chat();
@@ -234,6 +235,31 @@ public final class ViewLookChecks extends Checks {
         context.waitTicks(1);
         atLeast("1.8 crosshair in third person", 10, changed(legacy, shot("view", "crosshair-third-modern")));
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    // the body facing the camera, sword raised, for each held item look
+    private void blocking() {
+        server("item replace entity @a hotbar.0 with diamond_sword[blocks_attacks={}]");
+        server("tp @a 0.5 100 0.5 0 0");
+        context.runOnClient(client -> {
+            client.player.getInventory().setSelectedSlot(0);
+            client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
+        context.getInput().holdKey(o -> o.keyUse);
+        context.waitTicks(5);
+        equal("blocking", true, context.computeOnClient(client -> client.player.isBlocking()));
+        BufferedImage modern = shot("view", "blocking-modern");
+        for (String look : new String[] {"1.8", "1.7"}) {
+            context.runOnClient(client -> Setting.HELD_ITEM.set(look));
+            context.waitTicks(2);
+            atLeast(look + " blocking sword", 50, changed(modern, shot("view", "blocking-" + look)));
+        }
+        context.getInput().releaseKey(o -> o.keyUse);
+        context.runOnClient(client -> {
+            Setting.HELD_ITEM.set("modern");
+            client.options.setCameraType(CameraType.FIRST_PERSON);
+        });
+        server("clear @a");
     }
 
     private void nameTags() {

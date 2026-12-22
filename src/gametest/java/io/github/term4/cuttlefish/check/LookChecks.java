@@ -19,12 +19,24 @@ import java.util.stream.Stream;
 /** What only the player sees, by the player's own settings. */
 public final class LookChecks extends Checks {
 
+    private static com.mojang.brigadier.CommandDispatcher<?> dispatcher() {
+        //? if >=26.1 {
+        return net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher();
+        //?} else {
+        /*return net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.getActiveDispatcher();
+        *///?}
+    }
+
     @Override
     protected void run() {
         equal("smooth_particles at first", true, Setting.SMOOTH_PARTICLES.on());
         // 16 pictures in 6 to 9 ticks
         equal("smooth_particles within a tick", true, pictures().distinct().count() > 1);
-        context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish smooth_particles false"));
+        for (String name : new String[] {"cuttlefish", "cf"}) {
+            equal("/" + name + " offers", "[profiles, set, settings]", context.computeOnClient(client ->
+                    new java.util.TreeSet<>(dispatcher().getRoot().getChild(name).getChildren().stream().map(c -> c.getName()).toList()).toString()));
+        }
+        context.runOnClient(client -> client.player.connection.sendCommand("cf set smooth_particles false"));
         context.waitTicks(2);
         equal("smooth_particles off by command", false, Setting.SMOOTH_PARTICLES.on());
         List<TextureAtlasSprite> ticked = pictures().toList();

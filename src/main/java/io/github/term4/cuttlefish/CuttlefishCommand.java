@@ -19,48 +19,55 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
 
 import java.util.List;
 
-/** {@code /cuttlefish}: what this server has on. {@code /cuttlefish settings}: the screen. {@code /cuttlefish <setting> [value]}: one of the player's own. */
+/** {@code /cuttlefish} or {@code /cf}: what this server has on; {@code settings}, {@code profiles}: the screens; {@code set <setting> [value]}: one of the player's own. */
 final class CuttlefishCommand {
 
     private CuttlefishCommand() {}
 
     static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registries) -> {
-            LiteralArgumentBuilder<FabricClientCommandSource> root = literal(Cuttlefish.ID).executes(context -> {
-                List<String> on = Rule.active();
-                context.getSource().sendFeedback(Component.literal(on.isEmpty()
-                        ? "Cuttlefish " + Cuttlefish.version() + ": this server has nothing on"
-                        : "Cuttlefish " + Cuttlefish.version() + ": " + String.join(", ", on)));
-                return on.size();
-            });
-            // the chat closes after the command
-            root.then(literal("settings").executes(context -> {
-                context.getSource().getClient().schedule(() -> SettingsScreen.open(Screens.settings(null)));
-                return 1;
-            }));
-            root.then(literal("profiles").executes(context -> {
-                context.getSource().getClient().schedule(() -> SettingsScreen.open(new ProfilesScreen(null)));
-                return 1;
-            }));
-            for (Setting setting : Setting.values()) {
-                LiteralArgumentBuilder<FabricClientCommandSource> own = literal(setting.id()).executes(context -> tell(context.getSource(), setting));
-                Setting.Range range = setting.range();
-                if (range != null) {
-                    own.then(argument("value", DoubleArgumentType.doubleArg(range.min(), range.max())).executes(context -> {
-                        setting.set(String.valueOf(DoubleArgumentType.getDouble(context, "value")));
-                        return tell(context.getSource(), setting);
-                    }));
-                }
-                for (String option : setting.options()) {
-                    own.then(literal(option).executes(context -> {
-                        setting.set(option);
-                        return tell(context.getSource(), setting);
-                    }));
-                }
-                root.then(own);
-            }
-            dispatcher.register(root);
+            dispatcher.register(tree(Cuttlefish.ID));
+            dispatcher.register(tree("cf"));
         });
+    }
+
+    // a redirect alias can't run bare in Brigadier, so the alias is a second tree
+    private static LiteralArgumentBuilder<FabricClientCommandSource> tree(String name) {
+        LiteralArgumentBuilder<FabricClientCommandSource> root = literal(name).executes(context -> {
+            List<String> on = Rule.active();
+            context.getSource().sendFeedback(Component.literal(on.isEmpty()
+                    ? "Cuttlefish " + Cuttlefish.version() + ": this server has nothing on"
+                    : "Cuttlefish " + Cuttlefish.version() + ": " + String.join(", ", on)));
+            return on.size();
+        });
+        // the chat closes after the command
+        root.then(literal("settings").executes(context -> {
+            context.getSource().getClient().schedule(() -> SettingsScreen.open(Screens.settings(null)));
+            return 1;
+        }));
+        root.then(literal("profiles").executes(context -> {
+            context.getSource().getClient().schedule(() -> SettingsScreen.open(new ProfilesScreen(null)));
+            return 1;
+        }));
+        LiteralArgumentBuilder<FabricClientCommandSource> set = literal("set");
+        for (Setting setting : Setting.values()) {
+            LiteralArgumentBuilder<FabricClientCommandSource> own = literal(setting.id()).executes(context -> tell(context.getSource(), setting));
+            Setting.Range range = setting.range();
+            if (range != null) {
+                own.then(argument("value", DoubleArgumentType.doubleArg(range.min(), range.max())).executes(context -> {
+                    setting.set(String.valueOf(DoubleArgumentType.getDouble(context, "value")));
+                    return tell(context.getSource(), setting);
+                }));
+            }
+            for (String option : setting.options()) {
+                own.then(literal(option).executes(context -> {
+                    setting.set(option);
+                    return tell(context.getSource(), setting);
+                }));
+            }
+            set.then(own);
+        }
+        return root.then(set);
     }
 
     private static int tell(FabricClientCommandSource source, Setting setting) {
