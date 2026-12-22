@@ -58,6 +58,8 @@
     "look.ToastMixin",
     "look.DigHitMixin",
     "look.DebugGizmoMixin",
+    "look.TexelsMixin",
+    "look.RgssMixin",
     "look.ButtonTextMixin",
     "look.DebugLookMixin",
     "look.ListCenterMixin",

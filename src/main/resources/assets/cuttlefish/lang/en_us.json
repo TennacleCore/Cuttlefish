@@ -45,6 +45,8 @@
   "cuttlefish.cracks.hint": "1.7 and 1.8 show the first crack a tenth of the way into mining a block. Modern shows it the moment you start.",
   "cuttlefish.fast_grass": "Fast grass",
   "cuttlefish.fast_grass.hint": "Grass block sides without the biome color, as 1.7 drew them on fast graphics.",
+  "cuttlefish.block_textures": "Block textures",
+  "cuttlefish.block_textures.hint": "Modern softens the edge of every block pixel, so the world looks smoother when you turn fast. 1.8 draws them hard, with no RGSS or anisotropic filtering, so they step one screen pixel at a time.",
   "cuttlefish.rarity": "Item name colors",
   "cuttlefish.rarity.hint": "1.7 and 1.8 color only golden apples, music discs, enchanted books and enchanted items, and leave the name over your hotbar white.",
   "cuttlefish.durability": "Durability bar",

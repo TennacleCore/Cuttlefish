@@ -24,6 +24,7 @@ public final class WorldLookChecks extends Checks {
         flames();
         rotations();
         grass();
+        texels();
         server("fill -8 99 -8 8 99 8 stone");
         server("fill -8 100 -8 8 104 8 air");
         server("gamemode creative @a");
@@ -112,6 +113,29 @@ public final class WorldLookChecks extends Checks {
         context.runOnClient(client -> Setting.FAST_GRASS.set("false"));
         server("fill -1 100 2 1 101 2 air");
         context.waitTicks(30);
+    }
+
+    // a soft edge is a blend: more colors than the texture has
+    private void texels() {
+        server("fill -3 100 3 3 104 3 cobblestone");
+        server("tp @a 0.5 100 1.5 23 -17");
+        context.waitTicks(30);
+        int soft = colors(shot("texels-modern"));
+        context.runOnClient(client -> Setting.BLOCK_TEXTURES.set("1.8"));
+        context.waitTicks(3);
+        int hard = colors(shot("texels-1.8"));
+        context.runOnClient(client -> Setting.BLOCK_TEXTURES.set("modern"));
+        atMost("1.8 block pixels unblended", soft * 2 / 3, hard);
+        server("fill -3 100 3 3 104 3 air");
+        server("tp @a 0.5 100 0.5 0 45");
+        context.waitTicks(10);
+    }
+
+    private static int colors(BufferedImage all) {
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        int w = all.getWidth(), h = all.getHeight();
+        for (int y = h / 4; y < h * 3 / 4; y++) for (int x = w / 4; x < w * 3 / 4; x++) seen.add(all.getRGB(x, y));
+        return seen.size();
     }
 
     // a whole-world rebuild takes seconds under load

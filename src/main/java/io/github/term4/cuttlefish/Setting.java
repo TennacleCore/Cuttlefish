@@ -73,6 +73,8 @@ public enum Setting {
     /** 1.7 matches 1.8 here. */
     FLAMES("modern", "1.8"),
     FAST_GRASS("false", "true"),
+    /** Modern blends each block pixel's edge, so it glides as the view turns. 1.7 matches 1.8 here. */
+    BLOCK_TEXTURES("modern", "1.8"),
     /** Item name colors. 1.7 matches 1.8 here. */
     RARITY("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
@@ -176,7 +178,7 @@ public enum Setting {
             case SNEAK_CAMERA, HURT_TILT, CAMERA, CROSSHAIR, MINIMAL_BOB -> Group.CAMERA;
             case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
             case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS -> Group.BODIES;
-            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, DROPPED_ITEMS, CLOUDS, SKY -> Group.WORLD;
+            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, CLOUDS, SKY -> Group.WORLD;
             case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
         };
     }
