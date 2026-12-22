@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish.check;
 
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import org.joml.Vector3f;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.model.player.PlayerCapeModel;
@@ -31,6 +32,7 @@ public final class AnimationLookChecks extends Checks {
         armAngle();
         dying();
         cape();
+        ownSneak();
         server("clear @a");
         server("kill @e[type=zombie]");
         server("gamemode creative @a");
@@ -65,6 +67,27 @@ public final class AnimationLookChecks extends Checks {
         near(what + " top z", z, got[2]);
         near(what + " hangs down", Math.cos(tilt), got[3]);
         near(what + " hangs back", Math.sin(tilt), got[4]);
+    }
+
+    private void ownSneak() {
+        near("modern own sneak", -0.125, ownSneakOffset(true));
+        near("modern other's sneak", -0.125, ownSneakOffset(false));
+        context.runOnClient(client -> Setting.OWN_SNEAK.set("1.8"));
+        near("1.8 own sneak", 0, ownSneakOffset(true));
+        near("1.8 other's sneak", -0.125, ownSneakOffset(false));
+        context.runOnClient(client -> Setting.OWN_SNEAK.set("modern"));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private double ownSneakOffset(boolean own) {
+        return context.computeOnClient(client -> {
+            AvatarRenderState state = new AvatarRenderState();
+            state.isCrouching = true;
+            state.scale = 1;
+            state.id = own ? client.player.getId() : client.player.getId() + 1000;
+            AvatarRenderer renderer = (AvatarRenderer) client.getEntityRenderDispatcher().getRenderer(client.player);
+            return renderer.getRenderOffset(state).y;
+        });
     }
 
     private void home() {

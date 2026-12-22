@@ -46,6 +46,8 @@ public enum Setting {
     BODY_TURN("modern", "1.8"),
     /** 1.7 doesn't lower a sneaking body's top half. */
     SNEAK_POSE("modern", "1.7"),
+    /** Modern lowers every sneaking body 2 pixels; 1.7 and 1.8 lowered everyone's but the player's own. */
+    OWN_SNEAK("modern", "1.8"),
     /** 1.7 flashes the hearts while the player can't be hurt again. */
     HEARTS("modern", "1.7"),
     /** Where held items sit, in first and third person. */
@@ -187,7 +189,7 @@ public enum Setting {
             case SERVER_RULES -> Group.MECHANICS;
             case SNEAK_CAMERA, HURT_TILT, CAMERA, CROSSHAIR, MINIMAL_BOB -> Group.CAMERA;
             case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
-            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS, ALWAYS_SHARP -> Group.BODIES;
+            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, OWN_SNEAK, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS, ALWAYS_SHARP -> Group.BODIES;
             case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, CLOUDS, SKY, SMOOTH_PARTICLES -> Group.WORLD;
             case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, HITBOXES, PANORAMA, MENU_BUTTONS, ESCAPE, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
         };

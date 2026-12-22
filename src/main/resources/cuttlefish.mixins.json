@@ -125,6 +125,7 @@
     "look.SkyMixin",
     "look.SkyPassMixin",
     "look.SneakPoseMixin",
+    "look.OwnSneakMixin",
     "look.SpareTimeAccessor",
     "look.TintMixin",
     "look.UseLookMixin",

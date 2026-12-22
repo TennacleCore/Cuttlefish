@@ -17,6 +17,8 @@
   "cuttlefish.body_turn.hint": "1.8 turns a player's body away from where they walk, so walking backward twists it.",
   "cuttlefish.sneak_pose": "Sneaking Players",
   "cuttlefish.sneak_pose.hint": "How other players look when they sneak. 1.7 leans them forward without lowering them.",
+  "cuttlefish.own_sneak": "Your Own Sneaking Height",
+  "cuttlefish.own_sneak.hint": "Modern draws you 2 pixels lower when you sneak, as it does everyone. 1.7 and 1.8 lowered only other players, so in third person you sat higher.",
   "cuttlefish.hearts": "Heart Flashing",
   "cuttlefish.hearts.hint": "1.7 flashes your hearts while you can't be hurt again, after a hit only.",
   "cuttlefish.held_item": "Held Items",
