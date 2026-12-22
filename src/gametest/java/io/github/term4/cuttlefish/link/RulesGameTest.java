@@ -6,6 +6,7 @@ import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.check.ScreenChecks;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.screen.RulesScreen;
+import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -170,7 +171,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new RulesScreen(null));
         context.waitForScreen(RulesScreen.class);
         context.waitTicks(2);
-        equal("a button per rule and the ease", (long) Rule.values().length + 1,
+        equal("a button per rule but hud_bars_off, on the HUD page", (long) Rule.values().length - 1,
                 context.computeOnClient(client -> ScreenChecks.buttons(ScreenChecks.screen(client)).count()));
         context.takeScreenshot("rules-singleplayer");
         context.setScreen(() -> null);
@@ -228,8 +229,18 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new RulesScreen(null));
         context.waitForScreen(RulesScreen.class);
         context.waitTicks(2);
-        equal("a button per pick", 2L, context.computeOnClient(client -> ScreenChecks.buttons(ScreenChecks.screen(client)).count()));
+        equal("a button per pick but the ease, on the Camera page", 1L, context.computeOnClient(client -> ScreenChecks.buttons(ScreenChecks.screen(client)).count()));
         context.takeScreenshot("rules-picks");
+        context.setScreen(() -> new SettingsScreen(null, Setting.Group.CAMERA));
+        context.waitForScreen(SettingsScreen.class);
+        context.waitTicks(2);
+        ScreenChecks.scrollDown(context);
+        context.takeScreenshot("customize-camera-picks");
+        // the sneak camera row above has a 1.8 too
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8"), "the offered 1.8 eye drop", true);
+        near("picked on the Camera page", 0.0, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.7"), "the offered 1.7 eye drop", true);
+        near("picked back", 0.4, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
         context.setScreen(() -> null);
 
         offer(rules, Map.of("legacy_sneak_height", Map.of("ease", List.of(0.0))));

@@ -2,6 +2,9 @@ package io.github.term4.cuttlefish;
 
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -76,6 +79,13 @@ class SettingTest {
         Setting.load(Files.writeString(dir.resolve("old"), "base=era\\:1.8\nfog=modern\n"));
         assertEquals("1.8", Setting.CRIT_PARTICLES.value());
         assertEquals("modern", Setting.FOG.value(), "what the file says stands");
+    }
+
+    @Test
+    void oneGroupEach() {
+        List<Setting> grouped = Stream.of(Setting.Group.values()).flatMap(group -> group.settings().stream()).toList();
+        assertEquals(Setting.values().length, grouped.size());
+        assertEquals(Set.of(Setting.values()), Set.copyOf(grouped));
     }
 
     @Test

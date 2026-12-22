@@ -1,35 +1,63 @@
 package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
+import io.github.term4.cuttlefish.rule.Picks;
+import io.github.term4.cuttlefish.rule.Rule;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+//? if >=26.1 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.Map;
 
-/** The player's own settings, a page per group, and the server's rules behind a button. */
-public final class SettingsScreen extends OptionsSubScreen {
+/** Customize: a rail of categories, and a row per setting with what it does and a reset to the base profile. */
+public final class SettingsScreen extends Screen {
 
-    private final Setting.@Nullable Group group;
+    private static final int RAIL = 96, GAP = 6, ROW = 28, RESET = 20, WHITE = 0xFFFFFFFF, CHANGED = 0xFFFFD34D, NOTE = 0xFF9A9A9A;
 
-    public SettingsScreen(@Nullable Screen before) { this(before, null); }
+    // kept while the game runs, so reopening lands where the player was
+    private static Setting.Group last = Setting.Group.HANDS;
+    private static boolean advanced;
 
-    public SettingsScreen(@Nullable Screen before, Setting.@Nullable Group group) {
-        super(before, Minecraft.getInstance().options, group == null ? Component.literal("Cuttlefish") : Texts.group(group));
-        this.group = group;
+    private final @Nullable Screen before;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 33);
+    /** Null lists every changed look. */
+    private Setting.@Nullable Group page;
+    private final Map<Setting.Group, Button> rail = new EnumMap<>(Setting.Group.class);
+    private Button changed, more, revert, profiles;
+    private Rows rows;
+    private int changes = -1;
+    private List<String> listed = List.of();
+    private Map<String, Map<String, List<Double>>> choices = Map.of();
+
+    public SettingsScreen(@Nullable Screen before) { this(before, last); }
+
+    public SettingsScreen(@Nullable Screen before, Setting.@Nullable Group page) {
+        super(Component.literal("Cuttlefish"));
+        this.before = before;
+        this.page = page;
     }
 
     public static void open(@Nullable Screen screen) {
@@ -40,63 +68,404 @@ public final class SettingsScreen extends OptionsSubScreen {
         *///?}
     }
 
-    @Override
-    protected void addOptions() {
-        if (group != null) {
-            list.addSmall(settings(group));
-            return;
-        }
-        list.addHeader(Texts.text("visuals"));
-        List<AbstractWidget> visuals = new ArrayList<>();
-        AbstractWidget profiles = page(Component.translatable(Texts.key("profiles.current"), current()), () -> new ProfilesScreen(this));
-        profiles.setTooltip(Tooltip.create(Texts.text("profiles.open.hint")));
-        visuals.add(profiles);
-        for (Setting.Group page : Setting.Group.values()) {
-            if (page != Setting.Group.MECHANICS) visuals.add(page(Texts.group(page), () -> new SettingsScreen(this, page)));
-        }
-        list.addSmall(visuals);
-        list.addHeader(Texts.text("mechanics"));
-        List<AbstractWidget> mechanics = new ArrayList<>(settings(Setting.Group.MECHANICS));
-        AbstractWidget rules = page(Texts.text("rules.open"), () -> new RulesScreen(this));
-        rules.active = Minecraft.getInstance().level != null;
-        rules.setTooltip(Tooltip.create(Texts.text(rules.active ? "rules.open.hint" : "rules.open.offline")));
-        mechanics.add(rules);
-        list.addSmall(mechanics);
+    /** The page shown, null for the changed looks. */
+    public Setting.@Nullable Group page() { return page; }
+
+    /** The settings the list shows, in order. */
+    public List<Setting> listed() {
+        return rows.children().stream().filter(SettingRow.class::isInstance).map(row -> ((SettingRow) row).setting).toList();
     }
 
-    private static Component current() {
-        Base base = Profiles.base();
-        Component name = base.kind() == Base.Kind.ERA ? Texts.text("profiles.era." + base.name()) : Component.literal(base.name());
+    @Override
+    protected void init() {
+        layout.addTitleHeader(title, font);
+        rows = addRenderableWidget(new Rows());
+        for (Setting.Group group : Setting.Group.values())
+            rail.put(group, addRenderableWidget(Button.builder(Texts.group(group), b -> show(group)).size(RAIL, 16).build()));
+        changed = addRenderableWidget(Button.builder(Component.empty(), b -> show(null)).size(RAIL, 16).build());
+        more = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            advanced = !advanced;
+            fill();
+        }).size(RAIL, 16).tooltip(Tooltip.create(Texts.text("customize.advanced.hint"))).build());
+
+        LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(4));
+        profiles = footer.addChild(Button.builder(Component.empty(), b -> open(new ProfilesScreen(this))).width(150)
+                .tooltip(Tooltip.create(Texts.text("profiles.open.hint"))).build());
+        revert = footer.addChild(Button.builder(Texts.text("customize.revert"), b -> Profiles.revert()).width(74)
+                .tooltip(Tooltip.create(Texts.text("customize.revert.hint"))).build());
+        footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(74).build());
+        layout.visitWidgets(this::addRenderableWidget);
+        repositionElements();
+        fill();
+    }
+
+    @Override
+    protected void repositionElements() {
+        layout.arrangeElements();
+        int top = layout.getHeaderHeight(), y = top;
+        for (Button button : rail.values()) {
+            button.setPosition(GAP, y);
+            y += 18;
+        }
+        changed.setPosition(GAP, y);
+        more.setPosition(GAP, y + 18);
+        if (rows != null) rows.updateSizeAndPosition(width - RAIL - 2 * GAP, layout.getContentHeight(), RAIL + 2 * GAP, top);
+    }
+
+    // rows read their state as they draw; only the counts, and the changed list's rows, need redoing
+    @Override
+    public void tick() {
+        if (!listed.equals(Link.listed()) || !choices.equals(Link.choices())) {
+            fill();
+            return;
+        }
+        int now = Profiles.changes();
+        if (now == changes) return;
+        changes = now;
+        labels();
+        if (page == null) fill();
+    }
+
+    @Override
+    public void onClose() { open(before); }
+
+    private void show(Setting.@Nullable Group group) {
+        page = group;
+        if (group != null) last = group;
+        fill();
+        rows.setScrollAmount(0);
+    }
+
+    private void fill() {
+        listed = Link.listed();
+        choices = Link.choices();
+        labels();
+        double scroll = rows.scrollAmount();
+        rows.fill();
+        rows.setScrollAmount(scroll);
+    }
+
+    private void labels() {
+        changes = Profiles.changes();
+        rail.forEach((group, button) -> button.active = group != page);
+        changed.active = page != null;
+        changed.setMessage(Component.translatable(Texts.key("customize.changed"), changes));
+        more.setMessage(CommonComponents.optionNameValue(Texts.text("customize.advanced"), advanced ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
+        profiles.setMessage(Component.translatable(Texts.key("profiles.current"), current()).append("..."));
+        revert.active = changes > 0;
+    }
+
+    static Component current() {
+        Component name = baseName();
         int changes = Profiles.changes();
         return changes == 0 ? name : Component.translatable(Texts.key("profiles.changed"), name, changes);
     }
 
-    private static List<AbstractWidget> settings(Setting.Group group) {
-        return Arrays.stream(Setting.values()).filter(setting -> setting.group() == group).map(SettingsScreen::button).toList();
+    private static Component baseName() {
+        Base base = Profiles.base();
+        return base.kind() == Base.Kind.ERA ? Texts.text("profiles.era." + base.name()) : Component.literal(base.name());
     }
 
-    private static AbstractWidget page(Component name, Supplier<Screen> screen) {
-        return Button.builder(name.copy().append("..."), button -> open(screen.get())).width(150).build();
-    }
+    private final class Rows extends ContainerObjectSelectionList<Row> {
 
-    private static AbstractWidget button(Setting setting) {
-        Component hint = Texts.hint(setting);
-        Setting.Range range = setting.range();
-        if (range != null) {
-            Slider slider = new Slider(setting, range);
-            slider.setTooltip(Tooltip.create(hint));
-            return slider;
+        Rows() { super(Minecraft.getInstance(), SettingsScreen.this.width, layout.getContentHeight(), layout.getHeaderHeight(), ROW); }
+
+        void fill() {
+            clearEntries();
+            if (page == null) {
+                addEntry(new Heading(Texts.text("customize.changed.title"), null));
+                int listed = 0;
+                for (Setting.Group group : Setting.Group.values())
+                    for (Setting setting : group.settings()) {
+                        if (!Profiles.modified(setting)) continue;
+                        addEntry(new SettingRow(setting));
+                        listed++;
+                    }
+                if (listed == 0) addEntry(new Note(Component.translatable(Texts.key("customize.changed.none"), baseName())));
+                return;
+            }
+            addEntry(new Heading(Texts.group(page), page));
+            for (Setting setting : page.settings())
+                if (!setting.advanced() || advanced || Profiles.modified(setting)) addEntry(new SettingRow(setting));
+            boolean heading = false;
+            for (Rule rule : Rule.values()) {
+                if (!listed.contains(rule.id())) continue;
+                for (String key : rule.keysOn(page)) {
+                    if (!heading) addEntry(new Note(Texts.text(Link.local() ? "rules.local" : "customize.server")));
+                    heading = true;
+                    addEntry(new ServerRow(rule, key));
+                }
+            }
+            if (page == Setting.Group.MECHANICS) addEntry(new RulesRow());
         }
-        return CycleButton.<String>builder(Texts::value, setting.value())
-                .withValues(setting.options())
-                .withTooltip(value -> Tooltip.create(hint))
-                .create(0, 0, 150, 20, Texts.name(setting), (button, value) -> setting.set(value));
+
+        @Override
+        public int getRowWidth() { return getWidth() - 14; }
+
+        @Override
+        protected int scrollBarX() { return getRight() - 6; }
+    }
+
+    private abstract static class Row extends ContainerObjectSelectionList.Entry<Row> {
+
+        abstract List<AbstractWidget> widgets();
+
+        abstract void draw(Paint paint, boolean hovered);
+
+        @Override
+        public List<? extends GuiEventListener> children() { return widgets(); }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() { return widgets(); }
+
+        //? if >=26.4 {
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) { draw(new Paint(graphics, graphics.mouseX(), graphics.mouseY(), 0), hovered); }
+        //?} else if >=26.1 {
+        /*@Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float delta) { draw(new Paint(graphics, mouseX, mouseY, delta), hovered); }
+        *///?} else {
+        /*@Override
+        public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float delta) { draw(new Paint(graphics, mouseX, mouseY, delta), hovered); }
+        *///?}
+    }
+
+    /** A category's name, and a reset of all of it. */
+    private final class Heading extends Row {
+
+        private final Component name;
+        private final Setting.@Nullable Group group;
+        private final Button reset;
+
+        Heading(Component name, Setting.@Nullable Group group) {
+            this.name = name.copy().withStyle(ChatFormatting.BOLD);
+            this.group = group;
+            reset = Button.builder(Texts.text(group == null ? "customize.revert" : "customize.reset_group"), b -> {
+                if (group == null) Profiles.revert();
+                else Profiles.reset(group);
+            }).size(100, 20).build();
+            shown(reset, group != Setting.Group.MECHANICS);
+        }
+
+        @Override
+        List<AbstractWidget> widgets() { return List.of(reset); }
+
+        @Override
+        void draw(Paint paint, boolean hovered) {
+            reset.active = group == null ? changes > 0 : group.settings().stream().anyMatch(Profiles::modified);
+            paint.text(font, name, getContentX() + 2, getContentY() + 7, WHITE);
+            reset.setPosition(getContentRight() - reset.getWidth(), getContentY());
+            paint.widget(reset);
+        }
+    }
+
+    /** A line of text with nothing to press. */
+    private final class Note extends Row {
+
+        private final Component text;
+
+        Note(Component text) { this.text = text; }
+
+        @Override
+        List<AbstractWidget> widgets() { return List.of(); }
+
+        @Override
+        void draw(Paint paint, boolean hovered) { paint.text(font, text, getContentX() + 2, getContentY() + 7, NOTE); }
+    }
+
+    /** What the server turned on, a page away. */
+    private final class RulesRow extends Row {
+
+        private final Button open;
+
+        RulesRow() {
+            open = Button.builder(Texts.text("rules.open").copy().append("..."), b -> SettingsScreen.open(new RulesScreen(SettingsScreen.this))).size(150, 20).build();
+            open.active = Minecraft.getInstance().level != null;
+            open.setTooltip(Tooltip.create(Texts.text(open.active ? "rules.open.hint" : "rules.open.offline")));
+        }
+
+        @Override
+        List<AbstractWidget> widgets() { return List.of(open); }
+
+        @Override
+        void draw(Paint paint, boolean hovered) {
+            open.setPosition(getContentRight() - RESET - 4 - open.getWidth(), getContentY());
+            paint.widget(open);
+        }
+    }
+
+    private final class SettingRow extends Row {
+
+        private final Setting setting;
+        private final List<String> options;
+        private final List<AbstractWidget> control = new ArrayList<>();
+        private final List<AbstractWidget> widgets = new ArrayList<>();
+        private final Button reset;
+        private String resetTo = "";
+
+        SettingRow(Setting setting) {
+            this.setting = setting;
+            Tooltip hint = Tooltip.create(Texts.hint(setting));
+            Setting.Range range = setting.range();
+            options = range != null ? List.of() : order(setting);
+            if (range != null) {
+                Slider slider = new Slider(setting, range);
+                slider.setTooltip(hint);
+                control.add(slider);
+            }
+            for (String option : options)
+                control.add(Button.builder(segmentName(setting, option), b -> setting.set(option)).size(20, 20).tooltip(hint).build());
+            reset = Button.builder(Component.literal("\u21BA"), b -> Profiles.reset(setting)).size(RESET, 20).build();
+            widgets.addAll(control);
+            widgets.add(reset);
+        }
+
+        @Override
+        List<AbstractWidget> widgets() { return widgets; }
+
+        @Override
+        void draw(Paint paint, boolean hovered) {
+            boolean modified = Profiles.modified(setting);
+            int y = getContentY(), right = getContentRight();
+            int controlX = controlX(this);
+            if (options.isEmpty()) {
+                AbstractWidget only = control.getFirst();
+                only.setPosition(controlX, y + 1);
+                only.setWidth(right - RESET - 4 - controlX);
+            } else segments(control, controlX, y + 1, right - RESET - 4 - controlX);
+            label(paint, hovered, this, Texts.name(setting), Texts.hint(setting), modified, setting.parent() != null ? 10 : 0, controlX);
+            if (control.getFirst() instanceof Slider slider) slider.follow();
+            for (AbstractWidget widget : control) paint.widget(widget);
+            int index = options.indexOf(setting.value());
+            if (index >= 0) {
+                AbstractWidget on = control.get(index);
+                paint.outline(on.getX(), on.getY(), on.getWidth(), on.getHeight(), WHITE);
+            }
+            shown(reset, modified);
+            if (modified) {
+                String base = Profiles.baseValue(setting);
+                if (!base.equals(resetTo)) {
+                    resetTo = base;
+                    reset.setTooltip(Tooltip.create(Component.translatable(Texts.key("customize.reset.hint"), Texts.value(base), baseName())));
+                }
+                reset.setPosition(right - RESET, y + 1);
+                paint.widget(reset);
+            }
+        }
+    }
+
+    /** A rule's key the server sets: live where it offers a pick, grayed where it holds it. */
+    private final class ServerRow extends Row {
+
+        private final Rule rule;
+        private final String key, text;
+        private final @Nullable List<Double> offered;
+        private final List<AbstractWidget> control = new ArrayList<>();
+
+        ServerRow(Rule rule, String key) {
+            this.rule = rule;
+            this.key = key;
+            this.text = key.equals(Picks.ON) ? "rule." + rule.id() : "rule." + rule.id() + "." + key;
+            this.offered = choices.getOrDefault(rule.id(), Map.of()).get(key);
+            Tooltip hint = Tooltip.create(Texts.text(text + ".hint"));
+            if (offered != null) {
+                for (double value : offered)
+                    control.add(Button.builder(RulesScreen.label(rule.id(), key, value), b -> Link.pick(rule.id(), key, value)).size(20, 20).tooltip(hint).build());
+            } else {
+                Button held = Button.builder(Component.empty(), b -> {}).size(20, 20).tooltip(Tooltip.create(Texts.text("customize.server.hint"))).build();
+                held.active = false;
+                control.add(held);
+            }
+        }
+
+        @Override
+        List<AbstractWidget> widgets() { return control; }
+
+        @Override
+        void draw(Paint paint, boolean hovered) {
+            int controlX = controlX(this), y = getContentY();
+            if (offered == null) control.getFirst().setMessage(key.equals(Picks.ON)
+                    ? rule.on() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF
+                    : RulesScreen.label(rule.id(), key, rule.get(key)));
+            segments(control, controlX, y + 1, getContentRight() - RESET - 4 - controlX);
+            label(paint, hovered, this, Texts.text(text), Texts.text(text + ".hint"), false, 0, controlX);
+            for (AbstractWidget widget : control) paint.widget(widget);
+            if (offered != null) {
+                int index = offered.indexOf(Link.picked(rule.id(), key));
+                if (index >= 0) {
+                    AbstractWidget on = control.get(index);
+                    paint.outline(on.getX(), on.getY(), on.getWidth(), on.getHeight(), WHITE);
+                }
+            }
+        }
+    }
+
+    private static int controlX(Row row) {
+        return row.getContentRight() - RESET - 4 - Math.clamp(row.getContentWidth() - 150, 100, 160);
+    }
+
+    /** A row's name, and the first line of what it does under it, in full on hover. */
+    private void label(Paint paint, boolean hovered, Row row, Component name, Component hint, boolean modified, int indent, int controlX) {
+        int x = row.getContentX(), y = row.getContentY();
+        int textX = x + 8 + indent, textWidth = controlX - 6 - textX;
+        if (modified) paint.fill(x + 1 + indent, y + 5, x + 5 + indent, y + 9, CHANGED);
+        paint.text(font, Component.literal(fit(name.getString(), textWidth)), textX, y + 3, WHITE);
+        String full = hint.getString(), line = fit(full, textWidth);
+        paint.text(font, Component.literal(line), textX, y + 14, NOTE);
+        boolean overText = paint.mouseX >= textX && paint.mouseX < controlX && paint.mouseY >= y && paint.mouseY < y + 24;
+        if (hovered && overText && !line.equals(full)) paint.tooltip(font, font.split(hint, 220));
+    }
+
+    /** Side by side, each as wide as its words want. */
+    private void segments(List<AbstractWidget> control, int x, int y, int width) {
+        int total = 0;
+        for (AbstractWidget segment : control) total += font.width(segment.getMessage()) + 8;
+        int at = x, left = width;
+        for (int i = 0; i < control.size(); i++) {
+            AbstractWidget segment = control.get(i);
+            int w = i == control.size() - 1 ? left : Math.round((float) (font.width(segment.getMessage()) + 8) * width / total);
+            segment.setPosition(at, y);
+            segment.setWidth(w);
+            at += w;
+            left -= w;
+        }
+    }
+
+    /** Off before on; else the setting's own order, the default first. */
+    static List<String> order(Setting setting) {
+        List<String> options = setting.options();
+        if (options.size() == 2 && options.contains("true") && options.contains("false")) return List.of("false", "true");
+        return options;
+    }
+
+    /** "1.8 & 1.7" where 1.7 looked as 1.8 did, "Modern & 1.8" where 1.8 looked as modern does. */
+    static Component segmentName(Setting setting, String option) {
+        Component name = Texts.value(option);
+        if (setting.options().contains("true") || !setting.look()) return name;
+        if (option.equals("1.8") && !setting.options().contains("1.7") && setting.era("1.7").equals("1.8")) return Component.literal("1.8 & 1.7");
+        if (option.equals("modern") && !setting.options().contains("1.8") && setting.era("1.8").equals("modern"))
+            return name.copy().append(" & 1.8");
+        return name;
+    }
+
+    private static void shown(AbstractWidget widget, boolean shown) {
+        //? if >=26.4 {
+        widget.setVisible(shown);
+        //?} else {
+        /*widget.visible = shown;
+        *///?}
+    }
+
+    private String fit(String text, int width) {
+        if (font.width(text) <= width) return text;
+        return font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))).stripTrailing() + "...";
     }
 
     private static final class Slider extends AbstractSliderButton {
 
         private final Setting setting;
         private final Setting.Range range;
+        private String shown = "";
 
         Slider(Setting setting, Setting.Range range) {
             super(0, 0, 150, 20, Component.empty(), (setting.number() - range.min()) / (range.max() - range.min()));
@@ -105,10 +474,23 @@ public final class SettingsScreen extends OptionsSubScreen {
             updateMessage();
         }
 
-        @Override
-        protected void updateMessage() { setMessage(CommonComponents.optionNameValue(Texts.name(setting), Component.literal(setting.value()))); }
+        /** Catches up with a reset or a profile. */
+        void follow() {
+            if (shown.equals(setting.value())) return;
+            value = (setting.number() - range.min()) / (range.max() - range.min());
+            updateMessage();
+        }
 
         @Override
-        protected void applyValue() { setting.set(String.valueOf(range.min() + value * (range.max() - range.min()))); }
+        protected void updateMessage() {
+            shown = setting.value();
+            setMessage(Component.literal(shown));
+        }
+
+        @Override
+        protected void applyValue() {
+            setting.set(String.valueOf(range.min() + value * (range.max() - range.min())));
+            shown = setting.value();
+        }
     }
 }

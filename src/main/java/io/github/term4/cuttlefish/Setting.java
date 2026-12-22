@@ -194,20 +194,46 @@ public enum Setting {
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
-    /** Where the settings screens show it. */
-    /** MECHANICS holds the switches about the server, which aren't looks. */
-    public enum Group { CAMERA, HANDS, BODIES, WORLD, SCREENS, MECHANICS }
+    /** The screen's category, in its rail's order. MECHANICS holds the switches about the server, which aren't looks. */
+    public enum Group {
+        HANDS(HELD_ITEM, ITEM_DIP, COOLDOWN_DIP, USE_SWING, DIG_USE, ARM_ANGLE, HAND_BOB, GLINT, ROD_LINE, THIN_ROD_LINE, CAST_ROD,
+                HIDE_ROD_BOBBER, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z),
+        CAMERA(SNEAK_CAMERA, HURT_TILT, Setting.CAMERA, CROSSHAIR, MINIMAL_BOB),
+        PLAYERS(HEAD_TURN, BODY_TURN, SNEAK_POSE, OWN_SNEAK, HURT_TINT, BOW_ARM, DEATH_LIMBS, DEATH_TOPPLE, CRIT_PARTICLES, CAPE,
+                NAME_TAGS, HITBOXES, ALWAYS_SHARP),
+        WORLD(FOG, WATER, SKY, CLOUDS, LIGHTMAP, SHADING, BLOCK_TEXTURES, OUTLINE, CRACKS, FLAMES, DROPPED_ITEMS, IMPACT_PARTICLES,
+                ROTATIONS, FAST_GRASS, SMOOTH_PARTICLES),
+        HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, TEXT, DEBUG_SCREEN),
+        MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, TOASTS, WIDGETS),
+        MECHANICS(SERVER_RULES, SERVER_LOOKS);
 
-    public Group group() {
+        private static final Map<Setting, Group> OF = new EnumMap<>(Setting.class);
+
+        static {
+            for (Group group : values()) for (Setting setting : group.settings) OF.put(setting, group);
+        }
+
+        private final List<Setting> settings;
+
+        Group(Setting... settings) { this.settings = List.of(settings); }
+
+        public List<Setting> settings() { return settings; }
+
+        public String id() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    public Group group() { return Group.OF.get(this); }
+
+    /** Shown with the screen's Advanced switch on, or once changed. */
+    public boolean advanced() {
         return switch (this) {
-            case SERVER_RULES, SERVER_LOOKS -> Group.MECHANICS;
-            case SNEAK_CAMERA, HURT_TILT, CAMERA, CROSSHAIR, MINIMAL_BOB -> Group.CAMERA;
-            case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, HIDE_ROD_BOBBER, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
-            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, OWN_SNEAK, DEATH_LIMBS, DEATH_TOPPLE, CRIT_PARTICLES, BOW_ARM, CAPE, NAME_TAGS, ALWAYS_SHARP -> Group.BODIES;
-            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, IMPACT_PARTICLES, CLOUDS, SKY, SMOOTH_PARTICLES -> Group.WORLD;
-            case HEARTS, ATTACK_INDICATOR, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, HITBOXES, PANORAMA, MENU_BUTTONS, ESCAPE, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
+            case SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z, MINIMAL_BOB, ALWAYS_SHARP, FAST_GRASS, SMOOTH_PARTICLES -> true;
+            default -> false;
         };
     }
+
+    /** The setting this one refines, drawn above it. */
+    public @Nullable Setting parent() { return this == THIN_ROD_LINE ? ROD_LINE : null; }
 
     public List<String> options() { return options; }
 

@@ -33,12 +33,7 @@ dependencies {
         modImplementation(fabricApi.module(module, sc.properties["deps.fabric_api"]))
 
     modCompileOnly("com.terraformersmc:modmenu:${sc.properties["deps.mod_menu"]}") { isTransitive = false }
-    modCompileOnly("dev.isxander:yet-another-config-lib:${sc.properties["deps.yacl"]}") { isTransitive = false }
-    // the client tests open its screen; players have all of Fabric API
-    modLocalRuntime("dev.isxander:yet-another-config-lib:${sc.properties["deps.yacl"]}") {
-        exclude(group = "net.fabricmc")
-        exclude(group = "net.fabricmc.fabric-api")
-    }
+    // players have all of Fabric API
     modLocalRuntime("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
     for (module in listOf("config", "config-impl"))
         compileOnly("org.polyfrost.oneconfig:$module:${sc.properties["deps.oneconfig"]}") { isTransitive = false }

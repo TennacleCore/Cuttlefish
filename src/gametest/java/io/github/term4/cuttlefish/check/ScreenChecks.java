@@ -6,7 +6,8 @@ import io.github.term4.cuttlefish.screen.RulesEntry;
 import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractScrollArea;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
@@ -18,6 +19,12 @@ import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.resources.ResourceKey;
 //?}
 
+import com.mojang.blaze3d.platform.InputConstants;
+
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
+import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /** The player's side: the settings screen and the F3 entry. */
@@ -27,24 +34,29 @@ public final class ScreenChecks extends Checks {
     protected void run() {
         context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish settings"));
         context.waitTicks(5);
-        equal("the command opens YACL's screen", "YACLScreen", context.computeOnClient(client -> screen(client).getClass().getSimpleName()));
-        context.takeScreenshot("settings-yacl");
-        context.setScreen(() -> new SettingsScreen(null));
-        context.waitForScreen(SettingsScreen.class);
-        context.takeScreenshot("settings-main");
-        equal("mechanics switch up front", count(Setting.Group.MECHANICS), context.computeOnClient(client -> buttons(screen(client)).count()));
+        equal("the command opens Customize", true, context.computeOnClient(client -> screen(client) instanceof SettingsScreen));
         for (Setting.Group group : Setting.Group.values()) {
-            if (group == Setting.Group.MECHANICS) continue;
-            context.setScreen(() -> new SettingsScreen(null, group));
-            context.waitForScreen(SettingsScreen.class);
-            context.takeScreenshot("settings-" + group.name().toLowerCase(java.util.Locale.ROOT));
-            equal(group + " page", count(group), context.computeOnClient(client -> buttons(screen(client)).count() + sliders(screen(client)).count()));
+            page(group);
+            context.takeScreenshot("customize-" + group.id());
+            equal(group + " page", plain(group), context.computeOnClient(client -> ((SettingsScreen) screen(client)).listed()));
         }
-        context.setScreen(() -> new SettingsScreen(null, Setting.Group.CAMERA));
-        context.waitForScreen(SettingsScreen.class);
-        cycle(0);
-        equal("a click on the sneak camera", "modern", Setting.SNEAK_CAMERA.value());
-        context.runOnClient(client -> Setting.SNEAK_CAMERA.set("server"));
+
+        page(Setting.Group.HANDS);
+        click(b -> b.getMessage().getString().startsWith("Advanced"), "the Advanced switch");
+        equal("Advanced shows the fine tuning", Setting.Group.HANDS.settings(), context.computeOnClient(client -> ((SettingsScreen) screen(client)).listed()));
+        context.takeScreenshot("customize-advanced");
+        click(b -> b.getMessage().getString().startsWith("Advanced"), "the Advanced switch");
+
+        page(Setting.Group.CAMERA);
+        String was = Setting.SNEAK_CAMERA.value();
+        click(b -> b.getMessage().getString().equals("Modern"), "the sneak camera's Modern");
+        equal("a click on a segment", "modern", Setting.SNEAK_CAMERA.value());
+        click(b -> b.getMessage().getString().startsWith("Changed (1)"), "the Changed page");
+        equal("the changed page", List.of(Setting.SNEAK_CAMERA), context.computeOnClient(client -> ((SettingsScreen) screen(client)).listed()));
+        context.takeScreenshot("customize-changed");
+        click(b -> b.getMessage().getString().equals("\u21BA"), "the reset arrow");
+        equal("the reset arrow", was, Setting.SNEAK_CAMERA.value());
+        equal("the changed page empties", List.of(), context.computeOnClient(client -> ((SettingsScreen) screen(client)).listed()));
 
         context.setScreen(() -> new RulesScreen(null));
         context.waitForScreen(RulesScreen.class);
@@ -52,7 +64,8 @@ public final class ScreenChecks extends Checks {
         rules(Rule.ids().toArray(String[]::new));
         context.waitTicks(3);
         equal("the rules page follows the rules", true, context.computeOnClient(client -> screen(client) instanceof RulesScreen));
-        atLeast("every rule listed, grayed out", Rule.values().length, context.computeOnClient(client -> (int) locked(screen(client)).count()));
+        int paged = (int) Stream.of(Rule.values()).filter(rule -> rule.page(io.github.term4.cuttlefish.rule.Picks.ON) != null).count();
+        atLeast("every rule but those on a Customize page, grayed out", Rule.values().length - paged, context.computeOnClient(client -> (int) locked(screen(client)).count()));
         context.takeScreenshot("rules-all");
 
         context.setScreen(() -> null);
@@ -68,13 +81,52 @@ public final class ScreenChecks extends Checks {
     /*private static net.minecraft.resources.Identifier entry() { return RulesEntry.ID; }
     *///?}
 
-    private static long count(Setting.Group group) { return Stream.of(Setting.values()).filter(setting -> setting.group() == group).count(); }
+    private void page(Setting.Group group) {
+        context.setScreen(() -> new SettingsScreen(null, group));
+        context.waitForScreen(SettingsScreen.class);
+        context.waitTicks(2);
+    }
 
-    private void cycle(int button) {
-        context.runOnClient(client -> {
-            CycleButton<?> clicked = buttons(screen(client)).skip(button).findFirst().orElseThrow();
-            clicked.mouseScrolled(0, 0, 0, -1);
+    private static List<Setting> plain(Setting.Group group) { return group.settings().stream().filter(setting -> !setting.advanced()).toList(); }
+
+    private void click(Predicate<Button> which, String what) { click(context, which, what); }
+
+    /** A real click, at the button's middle, on a button drawn this frame. */
+    public static void click(ClientGameTestContext context, Predicate<Button> which, String what) { click(context, which, what, false); }
+
+    /** {@code last}: the lowest match on the page, where an earlier row shows the same words. */
+    public static void click(ClientGameTestContext context, Predicate<Button> which, String what, boolean last) {
+        double[] at = context.computeOnClient(client -> {
+            List<Button> found = widgets(screen(client)).filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(b -> visible(b) && b.active && which.test(b)).toList();
+            if (found.isEmpty()) throw new AssertionError("no " + what);
+            Button button = last ? found.getLast() : found.getFirst();
+            double scale = (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth();
+            return new double[] {(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
         });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+    }
+
+    /** Every list on the screen to its end; a row only takes its place once drawn. */
+    public static void scrollDown(ClientGameTestContext context) {
+        context.runOnClient(client -> widgets(screen(client)).filter(AbstractScrollArea.class::isInstance).map(AbstractScrollArea.class::cast)
+                .forEach(area -> area.setScrollAmount(area.maxScrollAmount())));
+        context.waitTicks(2);
+    }
+
+    private static boolean visible(Button button) {
+        //? if >=26.4 {
+        return button.isVisible();
+        //?} else {
+        /*return button.visible;
+        *///?}
+    }
+
+    private static Stream<GuiEventListener> widgets(GuiEventListener from) {
+        Stream<GuiEventListener> self = Stream.of(from);
+        return from instanceof ContainerEventHandler box ? Stream.concat(self, box.children().stream().flatMap(ScreenChecks::widgets)) : self;
     }
 
     public static Screen screen(Minecraft client) {
@@ -83,11 +135,6 @@ public final class ScreenChecks extends Checks {
         //?} else {
         /*return client.screen;
         *///?}
-    }
-
-    private static Stream<AbstractSliderButton> sliders(GuiEventListener from) {
-        if (from instanceof AbstractSliderButton slider) return Stream.of(slider);
-        return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::sliders) : Stream.empty();
     }
 
     private static Stream<net.minecraft.client.gui.components.Button> locked(GuiEventListener from) {

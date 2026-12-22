@@ -131,6 +131,21 @@ public enum Rule {
     public boolean shown() { return on || look != null && !look.value().equals(look.initial()); }
 
     /** Changes only what the player sees, so {@link Setting#SERVER_LOOKS} decides it; the rest change how the game plays. */
+    /** The Customize page that shows {@code key}, still the server's to set; null leaves it on the rules page. */
+    public Setting.@Nullable Group page(String key) {
+        if (this == LEGACY_SNEAK_HEIGHT && key.equals("ease")) return Setting.Group.CAMERA;
+        if (this == HUD_BARS_OFF && key.equals(Picks.ON)) return Setting.Group.HUD;
+        return null;
+    }
+
+    /** Its keys that {@code page} shows. */
+    public List<String> keysOn(Setting.Group page) {
+        List<String> keys = new java.util.ArrayList<>();
+        if (page(Picks.ON) == page) keys.add(Picks.ON);
+        for (String key : defaults.keySet()) if (page(key) == page) keys.add(key);
+        return keys;
+    }
+
     public boolean visual() {
         return switch (this) {
             case ATTACK_INDICATOR_OFF, HUD_BARS_OFF, HIDE_ROD_BOBBER, IMPACT_PARTICLES, LEGACY_CRITS -> true;

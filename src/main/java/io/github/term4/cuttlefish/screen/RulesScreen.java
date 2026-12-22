@@ -38,8 +38,11 @@ public final class RulesScreen extends OptionsSubScreen {
         for (String id : shown) {
             Map<String, List<Double>> keys = choices.get(id);
             Rule rule = Rule.byId(id);
-            if (keys == null) (rule != null && rule.visual() ? visuals : mechanics).add(locked(id));
-            else keys.forEach((key, offered) -> picks.add(pick(id, key, offered)));
+            if (keys == null) {
+                if (rule == null || rule.page(Picks.ON) == null) (rule != null && rule.visual() ? visuals : mechanics).add(locked(id));
+            } else keys.forEach((key, offered) -> {
+                if (rule == null || rule.page(key) == null) picks.add(pick(id, key, offered));
+            });
         }
         if (!picks.isEmpty()) {
             list.addHeader(Texts.text(Link.local() ? "rules.local" : "rules.picks"));
@@ -73,7 +76,7 @@ public final class RulesScreen extends OptionsSubScreen {
                 .create(0, 0, 150, 20, name, (button, value) -> Link.pick(id, key, value));
     }
 
-    private static Component label(String id, String key, double value) {
+    static Component label(String id, String key, double value) {
         if (key.equals(Picks.ON)) return value == 0 ? CommonComponents.OPTION_OFF : CommonComponents.OPTION_ON;
         String number = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
         return Component.translatableWithFallback(Texts.key("rule." + id + "." + key + "." + number), number);
