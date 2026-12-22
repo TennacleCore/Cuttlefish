@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents
 *///?}
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -73,6 +74,7 @@ public final class Link {
         ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> {
             clear();
             hello();
+            if (local()) apply(own());
         });
         // not queued: the client drops its queue when it leaves
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
@@ -113,6 +115,26 @@ public final class Link {
         send(ACK, new Ack(want.seq(), Rule.active(), refuses(), running).encode());
     }
 
+    /** Singleplayer with no server of ours speaking: every rule is the player's. */
+    public static boolean local() { return last == null && Minecraft.getInstance().hasSingleplayerServer(); }
+
+    private static Map<String, Map<String, List<Double>>> ownChoices() {
+        Map<String, Map<String, List<Double>>> choices = new LinkedHashMap<>();
+        for (Rule rule : Rule.values()) {
+            Map<String, List<Double>> keys = new LinkedHashMap<>();
+            keys.put(Picks.ON, List.of(0.0, 1.0));
+            if (rule == Rule.LEGACY_SNEAK_HEIGHT) keys.put("ease", List.of(0.0, 0.4));
+            choices.put(rule.id(), keys);
+        }
+        return choices;
+    }
+
+    private static Map<String, Map<String, Double>> own() {
+        Map<String, Map<String, Double>> all = new LinkedHashMap<>();
+        for (Rule rule : Rule.values()) all.put(rule.id(), Map.of());
+        return Picks.apply(server(), all, ownChoices(), Set.of());
+    }
+
     // one name for a whole proxy network
     private static String server() {
         ServerData data = Minecraft.getInstance().getCurrentServer();
@@ -121,6 +143,7 @@ public final class Link {
 
     /** What the server lets the player pick, per rule and key; none while they refuse. */
     public static Map<String, Map<String, List<Double>>> choices() {
+        if (local()) return ownChoices();
         Want want = last;
         if (want == null || refuses()) return Map.of();
         Map<String, Map<String, List<Double>>> out = new TreeMap<>(want.choices());
@@ -144,6 +167,7 @@ public final class Link {
     public static void pick(String rule, String key, double value) {
         Picks.set(server(), rule, key, value);
         if (last != null) obey(last);
+        else if (local()) apply(own());
     }
 
     private static boolean refuses() { return !Setting.SERVER_RULES.on(); }
@@ -154,7 +178,7 @@ public final class Link {
     }
 
     /** Whether a rule the player refuses stays on until the game that needs it is over. */
-    public static boolean held() { return refuses() && !Rule.active().isEmpty(); }
+    public static boolean held() { return !local() && refuses() && !Rule.active().isEmpty(); }
 
     private static void apply(Map<String, Map<String, Double>> rules) {
         Set<Rule> changed = Rule.set(rules);

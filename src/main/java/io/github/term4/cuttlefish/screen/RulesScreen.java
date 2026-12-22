@@ -5,7 +5,7 @@ import io.github.term4.cuttlefish.rule.Picks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** What this server has on, with what each one does under the mouse; a rule the server opens to the player is a button. */
+/** The server's rules, grayed out where it holds them; in singleplayer every rule is the player's. */
 public final class RulesScreen extends OptionsSubScreen {
 
     private final List<String> shown = Link.listed();
@@ -35,11 +35,11 @@ public final class RulesScreen extends OptionsSubScreen {
         List<AbstractWidget> fixed = new ArrayList<>();
         for (String id : shown) {
             Map<String, List<Double>> keys = choices.get(id);
-            if (keys == null) fixed.add(rule(id));
+            if (keys == null) fixed.add(locked(id));
             else keys.forEach((key, offered) -> picks.add(pick(id, key, offered)));
         }
         if (!picks.isEmpty()) {
-            list.addHeader(Texts.text("rules.picks"));
+            list.addHeader(Texts.text(Link.local() ? "rules.local" : "rules.picks"));
             list.addSmall(picks);
         }
         if (!fixed.isEmpty()) {
@@ -48,10 +48,11 @@ public final class RulesScreen extends OptionsSubScreen {
         }
     }
 
-    private AbstractWidget rule(String id) {
-        StringWidget name = new StringWidget(150, 20, Texts.text("rule." + id), font);
-        name.setTooltip(Tooltip.create(Texts.text("rule." + id + ".hint")));
-        return name;
+    private static AbstractWidget locked(String id) {
+        Button button = Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + id), CommonComponents.OPTION_ON), b -> {})
+                .width(150).tooltip(Tooltip.create(Texts.text("rule." + id + ".hint"))).build();
+        button.active = false;
+        return button;
     }
 
     private static AbstractWidget pick(String id, String key, List<Double> offered) {

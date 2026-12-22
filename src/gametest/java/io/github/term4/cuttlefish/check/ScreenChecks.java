@@ -52,7 +52,7 @@ public final class ScreenChecks extends Checks {
         rules(Rule.ids().toArray(String[]::new));
         context.waitTicks(3);
         equal("the rules page follows the rules", true, context.computeOnClient(client -> screen(client) instanceof RulesScreen));
-        atLeast("every rule listed", Rule.values().length, context.computeOnClient(client -> (int) labels(screen(client)).count()));
+        atLeast("every rule listed, grayed out", Rule.values().length, context.computeOnClient(client -> (int) locked(screen(client)).count()));
         context.takeScreenshot("rules-all");
 
         context.setScreen(() -> null);
@@ -90,9 +90,9 @@ public final class ScreenChecks extends Checks {
         return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::sliders) : Stream.empty();
     }
 
-    private static Stream<net.minecraft.client.gui.components.StringWidget> labels(GuiEventListener from) {
-        if (from instanceof net.minecraft.client.gui.components.StringWidget label) return Stream.of(label);
-        return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::labels) : Stream.empty();
+    private static Stream<net.minecraft.client.gui.components.Button> locked(GuiEventListener from) {
+        if (from instanceof net.minecraft.client.gui.components.Button button) return button.active ? Stream.empty() : Stream.of(button);
+        return from instanceof ContainerEventHandler box ? box.children().stream().flatMap(ScreenChecks::locked) : Stream.empty();
     }
 
     public static Stream<CycleButton<?>> buttons(GuiEventListener from) {

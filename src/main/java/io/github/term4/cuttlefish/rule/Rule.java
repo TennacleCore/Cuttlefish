@@ -14,6 +14,8 @@ import java.util.TreeMap;
 public enum Rule {
     /** Armor used from the hand only fills an empty slot. */
     ARMOR_SWAP_OFF,
+    /** At the crosshair and the hotbar, whatever the player's option. */
+    ATTACK_INDICATOR_OFF,
     /** No crouching on its own where standing does not fit. */
     AUTO_SNEAK_OFF,
     BED_BOUNCE_OFF,

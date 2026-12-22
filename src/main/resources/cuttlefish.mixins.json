@@ -32,6 +32,7 @@
     "hook.HookMixin",
     "hook.HookMoveMixin",
     "hud.BarsMixin",
+    "hud.IndicatorMixin",
     "hud.CountMixin",
     "hud.DebugEntriesMixin",
     "look.ArmorTintMixin",

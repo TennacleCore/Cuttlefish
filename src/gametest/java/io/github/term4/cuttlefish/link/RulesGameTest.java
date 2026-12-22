@@ -9,6 +9,7 @@ import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.player.LocalPlayer;
@@ -44,6 +45,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             this.world = world;
             context.waitFor(client -> !TestServer.offered.isEmpty(), 400);
+            ownRules();
             connects();
             refuses();
             sneakHeight();
@@ -56,6 +58,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             velocity();
             explosionPush();
             fireCharge();
+            indicator();
             rules(Rule.ids().toArray(String[]::new));
         }
         context.waitTicks(5);
@@ -153,6 +156,42 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             client.level.removeBlock(floor.above(), false);
             return fire;
         });
+    }
+
+    private void ownRules() {
+        equal("singleplayer rules are the player's", true, context.computeOnClient(client -> Link.local()));
+        pick("sprint_off", "on", 1.0);
+        pick("legacy_sneak_height", "on", 1.0);
+        pick("legacy_sneak_height", "ease", 0.4);
+        equal("set in singleplayer", List.of("legacy_sneak_height", "sprint_off"), Rule.active());
+        near("singleplayer ease", 0.4, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
+        context.setScreen(() -> new RulesScreen(null));
+        context.waitForScreen(RulesScreen.class);
+        context.waitTicks(2);
+        equal("a button per rule and the ease", (long) Rule.values().length + 1,
+                context.computeOnClient(client -> ScreenChecks.buttons(ScreenChecks.screen(client)).count()));
+        context.takeScreenshot("rules-singleplayer");
+        context.setScreen(() -> null);
+        pick("sprint_off", "on", 0.0);
+        pick("legacy_sneak_height", "on", 0.0);
+        pick("legacy_sneak_height", "ease", 0.0);
+        equal("all off again", List.of(), Rule.active());
+    }
+
+    private void indicator() {
+        context.runOnClient(client -> client.options.attackIndicator().set(AttackIndicatorStatus.CROSSHAIR));
+        java.awt.image.BufferedImage shown = indicatorShot("shown");
+        rules("attack_indicator_off");
+        java.awt.image.BufferedImage hidden = indicatorShot("hidden");
+        rules();
+        atLeast("attack_indicator_off hides it", 8, changed(shown, hidden));
+    }
+
+    private java.awt.image.BufferedImage indicatorShot(String name) {
+        context.runOnClient(client -> client.player.resetAttackStrengthTicker());
+        context.waitTicks(1);
+        java.awt.image.BufferedImage all = shot("indicator", name);
+        return all.getSubimage(all.getWidth() / 2 - 24, all.getHeight() / 2, 48, 40);
     }
 
     private void picks() {
