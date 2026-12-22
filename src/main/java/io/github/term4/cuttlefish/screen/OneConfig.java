@@ -79,6 +79,8 @@ public final class OneConfig implements ConfigEntrypoint {
                 });
                 shown.put(setting, property);
             }
+            button(tree, "open_rules", Texts.english("rules.open"), Texts.english("oneconfig.open"), Texts.english("group.mechanics"), Texts.english("rules.tab"),
+                    () -> SettingsScreen.open(new RulesScreen(null)));
             return tree;
         }
 
@@ -94,7 +96,6 @@ public final class OneConfig implements ConfigEntrypoint {
             });
             String more = Texts.english("oneconfig.more");
             button(tree, "open_profiles", Texts.english("oneconfig.profiles"), Texts.english("oneconfig.open"), page, more, () -> SettingsScreen.open(new ProfilesScreen(null)));
-            button(tree, "open_rules", Texts.english("rules.open"), Texts.english("oneconfig.open"), page, more, () -> SettingsScreen.open(new RulesScreen(null)));
         }
 
         // Kotlin's name for it is a Java keyword

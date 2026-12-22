@@ -40,6 +40,8 @@ public enum Setting {
     ITEM_DIP("modern", "1.8", "1.7"),
     /** Off holds the item up while the attack recharges. 1.7 and 1.8 have no recharge to show. */
     COOLDOWN_DIP("true", "false"),
+    /** No version did this: a look of its own, off in every era. */
+    ALWAYS_SHARP("false", "true"),
     /** A body walking backward turns away from the walk, as far as 75 degrees from the head. */
     BODY_TURN("modern", "1.8"),
     /** 1.7 doesn't lower a sneaking body's top half. */
@@ -75,9 +77,6 @@ public enum Setting {
     FAST_GRASS("false", "true"),
     /** Modern blends each block pixel's edge, so it glides as the view turns. 1.7 matches 1.8 here. */
     BLOCK_TEXTURES("modern", "1.8"),
-    /** On leaves it to the video settings; neither existed in 1.8. */
-    RGSS("true", "false"),
-    ANISOTROPY("true", "false"),
     /** Item name colors. 1.7 matches 1.8 here. */
     RARITY("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
@@ -110,12 +109,13 @@ public enum Setting {
     /** The title and pause screens without modern's icon buttons. 1.7 matches 1.8 here. */
     MENU_BUTTONS("modern", "1.8"),
     /** 1.8 leaves every menu at once; modern goes back a page. 1.7 matches 1.8 here. */
-    ESCAPE("modern", "1.8"),
+    ESCAPE("false", "true"),
     /** 1.7 matches 1.8 here. */
     CHAT("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     INVENTORY("modern", "1.8"),
     DEBUG_SCREEN("modern", "1.8", "1.7"),
+    HITBOXES("modern", "1.8", "1.7"),
     /** 1.7 matches 1.8 here. */
     TOOLTIPS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
@@ -179,17 +179,17 @@ public enum Setting {
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
     /** Where the settings screens show it. */
-    public enum Group { GENERAL, CAMERA, HANDS, BODIES, WORLD, SCREENS, ADVANCED }
+    /** MECHANICS holds the one switch that isn't a look. */
+    public enum Group { CAMERA, HANDS, BODIES, WORLD, SCREENS, MECHANICS }
 
     public Group group() {
         return switch (this) {
-            case SERVER_RULES, SMOOTH_PARTICLES -> Group.GENERAL;
+            case SERVER_RULES -> Group.MECHANICS;
             case SNEAK_CAMERA, HURT_TILT, CAMERA, CROSSHAIR, MINIMAL_BOB -> Group.CAMERA;
             case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
-            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS -> Group.BODIES;
-            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, CLOUDS, SKY -> Group.WORLD;
-            case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, PANORAMA, MENU_BUTTONS, ESCAPE, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
-            case RGSS, ANISOTROPY -> Group.ADVANCED;
+            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS, ALWAYS_SHARP -> Group.BODIES;
+            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, CLOUDS, SKY, SMOOTH_PARTICLES -> Group.WORLD;
+            case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, HITBOXES, PANORAMA, MENU_BUTTONS, ESCAPE, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
         };
     }
 
@@ -234,7 +234,8 @@ public enum Setting {
         if (!look() || era.equals("modern")) return initial;
         if (options.contains(era)) return era;
         if (era.equals("1.7") && options.contains("1.8")) return "1.8";
-        if (this == COOLDOWN_DIP || this == RGSS || this == ANISOTROPY) return "false";
+        if (this == COOLDOWN_DIP) return "false";
+        if (this == ESCAPE) return "true";
         return initial;
     }
 

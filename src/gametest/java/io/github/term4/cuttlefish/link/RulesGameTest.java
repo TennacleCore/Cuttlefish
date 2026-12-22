@@ -366,6 +366,11 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         equal("legacy_crits on a sprint", List.of(1, 0), emitters(true, "diamond_sword"));
         equal("legacy_crits with Sharpness", List.of(2, 1), emitters(true, "diamond_sword[enchantments={sharpness:1}]"));
         rules();
+        context.runOnClient(client -> Setting.ALWAYS_SHARP.set("true"));
+        equal("always sharp", List.of(2, 1), emitters(false, "diamond_sword"));
+        server("clear @a");
+        equal("always sharp with a fist", List.of(2, 1), emitters(false, "air"));
+        context.runOnClient(client -> Setting.ALWAYS_SHARP.set("false"));
         server("clear @a");
     }
 

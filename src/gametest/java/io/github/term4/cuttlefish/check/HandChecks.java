@@ -1,6 +1,8 @@
 package io.github.term4.cuttlefish.check;
 
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
@@ -81,9 +83,16 @@ public final class HandChecks extends Checks {
         rules("offhand_off");
         equal("offhand_off shield", false, usesShield());
         equal("offhand_off item", true, player(p -> p.getOffhandItem().isEmpty()));
-        equal("offhand_off slot", false, slot());
+        equal("offhand_off slot holding a shield", true, slot());
+        equal("offhand_off takes nothing in", false, player(p -> p.inventoryMenu.slots.get(OFFHAND_SLOT).mayPlace(new ItemStack(Items.SHIELD))));
         equal("offhand_off swap key", List.of(), packets(o -> o.keySwapOffhand));
         server("clear @a");
+        context.waitTicks(5);
+        equal("offhand_off slot", false, slot());
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitForScreen(InventoryScreen.class);
+        shot("hands", "offhand-off-inventory");
+        context.setScreen(() -> null);
         rules();
 
         server("tp @a 0.5 100 0.5 0 90");

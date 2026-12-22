@@ -35,15 +35,13 @@ abstract class TexelsMixin {
     @Shadow private GpuSampler chunkLayerSampler;
 
     @Unique private static boolean cuttlefish$hard;
-    @Unique private static boolean cuttlefish$flat;
 
-    // the sampler is kept until the options change
+    // the sampler is kept until the setting changes
     @Inject(method = PASS, at = @At("HEAD"))
     private void cuttlefish$rebuild(CallbackInfo ci) {
-        boolean hard = Setting.BLOCK_TEXTURES.value().equals("1.8"), flat = !Setting.ANISOTROPY.on();
-        if (hard == cuttlefish$hard && flat == cuttlefish$flat) return;
+        boolean hard = Setting.BLOCK_TEXTURES.value().equals("1.8");
+        if (hard == cuttlefish$hard) return;
         cuttlefish$hard = hard;
-        cuttlefish$flat = flat;
         if (chunkLayerSampler == null) return;
         chunkLayerSampler.close();
         chunkLayerSampler = null;
@@ -54,7 +52,4 @@ abstract class TexelsMixin {
 
     @ModifyArg(method = PASS, at = @At(value = "INVOKE", target = CREATE), index = 3)
     private FilterMode cuttlefish$mag(FilterMode mode) { return cuttlefish$hard ? FilterMode.NEAREST : mode; }
-
-    @ModifyArg(method = PASS, at = @At(value = "INVOKE", target = CREATE), index = 4)
-    private int cuttlefish$anisotropy(int most) { return cuttlefish$flat ? 1 : most; }
 }

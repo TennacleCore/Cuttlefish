@@ -85,6 +85,15 @@ public final class InventoryLook {
         graphics.blit(TEXTURED, texture, left + CRAFT_X + CRAFT_DX, top + CRAFT_Y + CRAFT_DY, CRAFT_X, CRAFT_Y, CRAFT_W, CRAFT_H, 256, 256);
     }
 
+    // plain background from beside it, so a resource pack's own shows
+    //? if >=26.2 {
+    public static void coverOffhand(GuiGraphicsExtractor graphics, Identifier texture, int left, int top) {
+    //?} else {
+    /*public static void coverOffhand(GuiGraphics graphics, Identifier texture, int left, int top) {
+    *///?}
+        graphics.blit(TEXTURED, texture, left + 76, top + 61, 98, 61, 18, 18, 256, 256);
+    }
+
     // in the order of their ids, as 1.8's map of them gave them
     //? if >=26.2 {
     public static void effects(GuiGraphicsExtractor graphics, Font font, int left, int top) {

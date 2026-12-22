@@ -1,14 +1,28 @@
 package io.github.term4.cuttlefish.check;
 
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.gizmos.SimpleGizmoCollector;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.client.renderer.debug.EntityHitboxDebugRenderer;
+import java.util.Map;
+import java.util.TreeMap;
+import java.lang.reflect.Method;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.mixin.look.ContainerSpotAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.resources.Identifier;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -26,6 +40,7 @@ public final class ScreenLookChecks extends Checks {
         context.waitTicks(5);
         text();
         debug();
+        hitboxes();
         slots();
         lists();
         menus();
@@ -65,6 +80,42 @@ public final class ScreenLookChecks extends Checks {
         atMost("1.7 debug screen has no boxes", modern / 2, flat);
         atLeast("1.8 axes differ from modern's", 10, changed(gizmo, axes));
         atLeast("1.7 crosshair differs from modern's axes", 10, changed(gizmo, oldCross));
+    }
+
+    // headless frames draw no gizmos, so this counts what the hitbox code emits
+    private void hitboxes() {
+        server("summon pig 0.5 100 3.5 {NoAI:1b,Rotation:[90f,0f]}");
+        context.waitTicks(5);
+        Map<String, Integer> modern = hitboxShapes("modern");
+        Map<String, Integer> old = hitboxShapes("1.8");
+        Map<String, Integer> oldest = hitboxShapes("1.7");
+        context.runOnClient(client -> Setting.HITBOXES.set("modern"));
+        server("kill @e[type=pig]");
+        equal("modern feet point", 1, modern.getOrDefault("PointGizmo", 0));
+        atLeast("modern view arrow", 1, modern.getOrDefault("ArrowGizmo", 0));
+        equal("1.8 box and eye line", 2, old.getOrDefault("CuboidGizmo", 0));
+        equal("1.8 plain look line", 1, old.getOrDefault("LineGizmo", 0));
+        equal("1.8 has no feet point", 0, old.getOrDefault("PointGizmo", 0));
+        equal("1.8 has no arrows", 0, old.getOrDefault("ArrowGizmo", 0));
+        equal("1.7 shapes", Map.of("CuboidGizmo", 1), oldest);
+    }
+
+    private Map<String, Integer> hitboxShapes(String look) {
+        return context.computeOnClient(client -> {
+            Setting.HITBOXES.set(look);
+            Entity pig = client.level.getEntities((Entity) null, client.player.getBoundingBox().inflate(8), e -> e instanceof Pig).getFirst();
+            SimpleGizmoCollector collector = new SimpleGizmoCollector();
+            try (Gizmos.TemporaryCollection scope = Gizmos.withCollector(collector)) {
+                Method show = EntityHitboxDebugRenderer.class.getDeclaredMethod("showHitboxes", Entity.class, float.class, boolean.class);
+                show.setAccessible(true);
+                show.invoke(new EntityHitboxDebugRenderer(client), pig, 1f, false);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            Map<String, Integer> shapes = new TreeMap<>();
+            for (SimpleGizmoCollector.GizmoInstance gizmo : collector.drainGizmos()) shapes.merge(gizmo.gizmo().getClass().getSimpleName(), 1, Integer::sum);
+            return shapes;
+        });
     }
 
     private void slots() {
@@ -133,8 +184,27 @@ public final class ScreenLookChecks extends Checks {
         return all.getSubimage(all.getWidth() / 2 - 30, all.getHeight() / 2 - 30, 60, 60);
     }
 
+    private static boolean modIcon;
+
     private void menus() {
-        context.runOnClient(client -> Setting.MENU_BUTTONS.set("1.8"));
+        // a mod's icon beside Options, added the way OneConfig adds its own, and Mod Menu's full button
+        context.runOnClient(client -> {
+            ScreenEvents.AFTER_INIT.register((c, screen, width, height) -> {
+                if (!modIcon || !(screen instanceof PauseScreen)) return;
+                SpriteIconButton icon = SpriteIconButton.builder(Component.literal("mod"), b -> { }, true)
+                        .sprite(Identifier.withDefaultNamespace("icon/language"), 16, 16).build();
+                Button mods = Button.builder(Component.translatable("modmenu.title").append(" (3)"), b -> { }).width(98).build();
+                //? if >=26.1 {
+                Screens.getWidgets(screen).add(icon);
+                Screens.getWidgets(screen).add(mods);
+                //?} else {
+                /*Screens.getButtons(screen).add(icon);
+                Screens.getButtons(screen).add(mods);
+                *///?}
+            });
+            modIcon = true;
+            Setting.MENU_BUTTONS.set("1.8");
+        });
         context.setScreen(() -> new PauseScreen(true));
         context.waitTicks(2);
         shot("screen", "pause-1.8");
@@ -142,10 +212,14 @@ public final class ScreenLookChecks extends Checks {
             Screen screen = ScreenChecks.screen(client);
             int back = shown(screen).stream().filter(b -> b.getMessage().getString().equals(Component.translatable("menu.returnToGame").getString()))
                     .mapToInt(AbstractWidget::getY).findFirst().orElse(-1);
-            return new int[]{shown(screen).size(), back, screen.height / 4 + 8};
+            AbstractWidget mods = shown(screen).stream().filter(b -> b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("modmenu.title")).findFirst().orElseThrow();
+            return new int[]{shown(screen).size(), back, screen.height / 4 + 8, mods.getY(), mods.getWidth()};
         });
-        // back, advancements, statistics, options, the world's or LAN, quit
-        equal("pause buttons", 6, pause[0]);
+        // back, advancements, statistics, Mod Menu's, options, the world's or LAN, quit
+        equal("pause buttons", 7, pause[0]);
+        equal("Mods in the empty row", pause[2] + 48, pause[3]);
+        equal("Mods full width", 200, pause[4]);
+        modIcon = false;
         equal("back to game row", pause[2], pause[1]);
 
         context.runOnClient(client -> Setting.PANORAMA.set("1.8"));
@@ -167,13 +241,13 @@ public final class ScreenLookChecks extends Checks {
     }
 
     private void escape() {
-        context.runOnClient(client -> Setting.ESCAPE.set("1.8"));
+        context.runOnClient(client -> Setting.ESCAPE.set("true"));
         context.setScreen(() -> new io.github.term4.cuttlefish.screen.SettingsScreen(new PauseScreen(true), Setting.Group.WORLD));
         context.waitTicks(2);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(2);
         equal("1.8 escape leaves every menu", true, context.computeOnClient(client -> ScreenChecks.screen(client) == null));
-        context.runOnClient(client -> Setting.ESCAPE.set("modern"));
+        context.runOnClient(client -> Setting.ESCAPE.set("false"));
         context.setScreen(() -> new io.github.term4.cuttlefish.screen.SettingsScreen(new PauseScreen(true), Setting.Group.WORLD));
         context.waitTicks(2);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);

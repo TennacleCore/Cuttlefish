@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.List;
 
 /** Only loaded with YACL installed. */
@@ -30,9 +31,9 @@ final class Yacl {
         for (Setting.Group group : Setting.Group.values()) {
             ConfigCategory.Builder settings = ConfigCategory.createBuilder().name(Texts.group(group));
             for (Setting setting : Setting.values()) if (setting.group() == group) settings.option(option(setting));
+            if (group == Setting.Group.MECHANICS && Minecraft.getInstance().level != null) rules(settings);
             config.category(settings.build());
         }
-        if (Minecraft.getInstance().level != null) config.category(rules());
         return config.build().generateScreen(before);
     }
 
@@ -54,18 +55,24 @@ final class Yacl {
                 .build();
     }
 
-    private static ConfigCategory rules() {
-        List<String> on = Rule.active();
-        ConfigCategory.Builder rules = ConfigCategory.createBuilder()
-                .name(Texts.text("rules.tab"))
-                .option(LabelOption.create(Texts.text(on.isEmpty() ? "rules.none" : Link.held() ? "rules.held" : "rules")));
-        for (String id : on) {
-            rules.option(ButtonOption.createBuilder()
-                    .name(Texts.text("rule." + id))
-                    .description(OptionDescription.of(Texts.text("rule." + id + ".hint")))
-                    .action((screen, button) -> {})
-                    .build());
+    private static void rules(ConfigCategory.Builder page) {
+        List<Rule> on = Arrays.stream(Rule.values()).filter(Rule::on).toList();
+        if (on.isEmpty()) {
+            page.option(LabelOption.create(Texts.text("rules.none")));
+            return;
         }
-        return rules.build();
+        if (Link.held()) page.option(LabelOption.create(Texts.text("rules.held")));
+        for (boolean visual : new boolean[]{false, true}) {
+            List<Rule> part = on.stream().filter(rule -> rule.visual() == visual).toList();
+            if (part.isEmpty()) continue;
+            page.option(LabelOption.create(Texts.text(visual ? "rules.visuals" : "rules.mechanics")));
+            for (Rule rule : part) {
+                page.option(ButtonOption.createBuilder()
+                        .name(Texts.text("rule." + rule.id()))
+                        .description(OptionDescription.of(Texts.text("rule." + rule.id() + ".hint")))
+                        .action((screen, button) -> {})
+                        .build());
+            }
+        }
     }
 }

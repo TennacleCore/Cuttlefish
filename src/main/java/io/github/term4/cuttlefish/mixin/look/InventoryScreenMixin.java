@@ -38,6 +38,7 @@ abstract class InventoryScreenMixin extends AbstractRecipeBookScreen<InventoryMe
     private void cuttlefish$crafting(GuiGraphics graphics, float partial, int mouseX, int mouseY, CallbackInfo ci) {
     *///?}
         if (InventoryLook.legacy()) InventoryLook.craftingArt(graphics, TEXTURE, leftPos, topPos);
+        if (!menu.getSlot(InventoryMenu.SHIELD_SLOT).isActive()) InventoryLook.coverOffhand(graphics, TEXTURE, leftPos, topPos);
     }
 
     // 1.8 moved over as effects came and went

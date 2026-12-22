@@ -32,9 +32,9 @@ public final class ScreenChecks extends Checks {
         context.setScreen(() -> new SettingsScreen(null));
         context.waitForScreen(SettingsScreen.class);
         context.takeScreenshot("settings-main");
-        equal("general settings up front", count(Setting.Group.GENERAL), context.computeOnClient(client -> buttons(screen(client)).count()));
+        equal("mechanics switch up front", count(Setting.Group.MECHANICS), context.computeOnClient(client -> buttons(screen(client)).count()));
         for (Setting.Group group : Setting.Group.values()) {
-            if (group == Setting.Group.GENERAL) continue;
+            if (group == Setting.Group.MECHANICS) continue;
             context.setScreen(() -> new SettingsScreen(null, group));
             context.waitForScreen(SettingsScreen.class);
             context.takeScreenshot("settings-" + group.name().toLowerCase(java.util.Locale.ROOT));

@@ -45,20 +45,22 @@ public final class SettingsScreen extends OptionsSubScreen {
             list.addSmall(settings(group));
             return;
         }
+        list.addHeader(Texts.text("visuals"));
+        List<AbstractWidget> visuals = new ArrayList<>();
         AbstractWidget profiles = page(Component.translatable(Texts.key("profiles.current"), current()), () -> new ProfilesScreen(this));
         profiles.setTooltip(Tooltip.create(Texts.text("profiles.open.hint")));
+        visuals.add(profiles);
+        for (Setting.Group page : Setting.Group.values()) {
+            if (page != Setting.Group.MECHANICS) visuals.add(page(Texts.group(page), () -> new SettingsScreen(this, page)));
+        }
+        list.addSmall(visuals);
+        list.addHeader(Texts.text("mechanics"));
+        List<AbstractWidget> mechanics = new ArrayList<>(settings(Setting.Group.MECHANICS));
         AbstractWidget rules = page(Texts.text("rules.open"), () -> new RulesScreen(this));
         rules.active = Minecraft.getInstance().level != null;
         rules.setTooltip(Tooltip.create(Texts.text(rules.active ? "rules.open.hint" : "rules.open.offline")));
-        list.addSmall(profiles, rules);
-        list.addHeader(Texts.group(Setting.Group.GENERAL));
-        list.addSmall(settings(Setting.Group.GENERAL));
-        list.addHeader(Texts.text("looks"));
-        List<AbstractWidget> pages = new ArrayList<>();
-        for (Setting.Group page : Setting.Group.values()) {
-            if (page != Setting.Group.GENERAL) pages.add(page(Texts.group(page), () -> new SettingsScreen(this, page)));
-        }
-        list.addSmall(pages);
+        mechanics.add(rules);
+        list.addSmall(mechanics);
     }
 
     // a lender's, a preset, a saved one, else custom

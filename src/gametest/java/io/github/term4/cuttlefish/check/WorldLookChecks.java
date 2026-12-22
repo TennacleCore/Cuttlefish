@@ -2,7 +2,6 @@ package io.github.term4.cuttlefish.check;
 
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.look.Flames;
-import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.EntityDimensions;
 
@@ -128,29 +127,7 @@ public final class WorldLookChecks extends Checks {
         context.runOnClient(client -> Setting.BLOCK_TEXTURES.set("modern"));
         atMost("1.8 block pixels unblended", soft * 2 / 3, hard);
 
-        // both filters act on shrunken texels: a floor seen low
-        server("fill -6 99 -60 6 99 -9 cobblestone");
-        server("tp @a 0.5 100 0.5 180 8");
-        context.runOnClient(client -> client.options.textureFiltering().set(TextureFilteringMethod.RGSS));
-        context.waitTicks(5);
-        BufferedImage rgss = shot("texels-rgss");
-        context.runOnClient(client -> Setting.RGSS.set("false"));
-        context.waitTicks(3);
-        atLeast("RGSS off", 300, changed(rgss, shot("texels-rgss-off")));
-        context.runOnClient(client -> Setting.RGSS.set("true"));
-
-        context.runOnClient(client -> client.options.textureFiltering().set(TextureFilteringMethod.ANISOTROPIC));
-        context.waitTicks(5);
-        BufferedImage sharp = shot("texels-anisotropic");
-        context.runOnClient(client -> Setting.ANISOTROPY.set("false"));
-        context.waitTicks(3);
-        atLeast("anisotropic off", 300, changed(sharp, shot("texels-anisotropic-off")));
-        context.runOnClient(client -> {
-            Setting.ANISOTROPY.set("true");
-            client.options.textureFiltering().set(TextureFilteringMethod.NONE);
-        });
         server("fill -3 100 3 3 104 3 air");
-        server("fill -6 99 -60 6 99 -9 air");
         server("tp @a 0.5 100 0.5 0 45");
         context.waitTicks(10);
     }

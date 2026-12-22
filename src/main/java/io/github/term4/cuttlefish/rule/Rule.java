@@ -120,6 +120,14 @@ public enum Rule {
 
     public boolean on() { return on; }
 
+    /** Changes only what the player sees; the rest change how the game plays. */
+    public boolean visual() {
+        return switch (this) {
+            case ATTACK_INDICATOR_OFF, HUD_BARS_OFF, HIDE_ROD_BOBBER, IMPACT_PARTICLES, LEGACY_CRITS -> true;
+            default -> false;
+        };
+    }
+
     /** The server's number, or 1.8's. */
     public double get(String key) { return values.get(key); }
 

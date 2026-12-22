@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.rule.Picks;
+import io.github.term4.cuttlefish.rule.Rule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
@@ -32,19 +33,26 @@ public final class RulesScreen extends OptionsSubScreen {
     protected void addOptions() {
         if (shown.isEmpty()) list.addHeader(Texts.text("rules.none"));
         List<AbstractWidget> picks = new ArrayList<>();
-        List<AbstractWidget> fixed = new ArrayList<>();
+        List<AbstractWidget> mechanics = new ArrayList<>();
+        List<AbstractWidget> visuals = new ArrayList<>();
         for (String id : shown) {
             Map<String, List<Double>> keys = choices.get(id);
-            if (keys == null) fixed.add(locked(id));
+            Rule rule = Rule.byId(id);
+            if (keys == null) (rule != null && rule.visual() ? visuals : mechanics).add(locked(id));
             else keys.forEach((key, offered) -> picks.add(pick(id, key, offered)));
         }
         if (!picks.isEmpty()) {
             list.addHeader(Texts.text(Link.local() ? "rules.local" : "rules.picks"));
             list.addSmall(picks);
         }
-        if (!fixed.isEmpty()) {
-            list.addHeader(Texts.text(Link.held() ? "rules.held" : "rules"));
-            list.addSmall(fixed);
+        if (Link.held() && !(mechanics.isEmpty() && visuals.isEmpty())) list.addHeader(Texts.text("rules.held"));
+        if (!mechanics.isEmpty()) {
+            list.addHeader(Texts.text("rules.mechanics"));
+            list.addSmall(mechanics);
+        }
+        if (!visuals.isEmpty()) {
+            list.addHeader(Texts.text("rules.visuals"));
+            list.addSmall(visuals);
         }
     }
 
