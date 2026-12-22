@@ -1,5 +1,7 @@
 package io.github.term4.cuttlefish.check;
 
+import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.link.TestServer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -13,6 +15,8 @@ public final class ChecksGameTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         if (!Checks.runs("Checks")) return;
         TestServer.listen();
+        // a run that crashed leaves its looks saved
+        context.runOnClient(client -> Setting.apply(Profiles.era("modern")));
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             context.waitTicks(40);
             for (Checks checks : List.of(new HandChecks(), new PoseChecks(), new BodyChecks(), new HeldChecks(), new PlacementChecks(), new BlockChecks(), new LookChecks(), new OtherChecks(),

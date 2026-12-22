@@ -4,6 +4,7 @@ import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.look.Fog;
 import io.github.term4.cuttlefish.look.Grass;
 import io.github.term4.cuttlefish.look.Light;
+import io.github.term4.cuttlefish.look.Menus;
 import io.github.term4.cuttlefish.look.Rotations;
 import io.github.term4.cuttlefish.screen.SettingsKey;
 import net.fabricmc.api.ClientModInitializer;
@@ -26,6 +27,7 @@ public final class Cuttlefish implements ClientModInitializer {
         Light.register();
         Rotations.register();
         Grass.register();
+        Menus.register();
     }
 
     public static String version() {

@@ -23,12 +23,12 @@ abstract class PanoramaMixin {
     //? if >=26.2 {
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CubeMap;render(FF)V"))
     private void cuttlefish$nod(CubeMap cube, float pitch, float spin, Operation<Void> original) {
-        original.call(cube, Title.legacy() ? Title.pitch(spin) : pitch, spin);
+        original.call(Title.panorama(cube), Title.legacy() ? Title.pitch(spin) : pitch, spin);
     }
     //?} else {
     /*@WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CubeMap;render(Lnet/minecraft/client/Minecraft;FF)V"))
     private void cuttlefish$nod(CubeMap cube, Minecraft client, float pitch, float spin, Operation<Void> original) {
-        original.call(cube, client, Title.legacy() ? Title.pitch(spin) : pitch, spin);
+        original.call(Title.panorama(cube), client, Title.legacy() ? Title.pitch(spin) : pitch, spin);
     }
     *///?}
 }

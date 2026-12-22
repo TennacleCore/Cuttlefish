@@ -60,6 +60,7 @@
     "look.DebugGizmoMixin",
     "look.TexelsMixin",
     "look.RgssMixin",
+    "look.PanoramaTexturesMixin",
     "look.ButtonTextMixin",
     "look.DebugLookMixin",
     "look.ListCenterMixin",

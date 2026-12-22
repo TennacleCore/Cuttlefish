@@ -17,7 +17,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuSampler;
 *///?}
 
-/** 1.8's block sampling: nearest both ways, no anisotropy. Mip levels still blend, as 1.8's NEAREST_MIPMAP_LINEAR. */
+/** 1.8's block sampling: nearest both ways. Mip levels still blend, as 1.8's NEAREST_MIPMAP_LINEAR. */
 @Mixin(LevelRenderer.class)
 abstract class TexelsMixin {
 
@@ -35,13 +35,15 @@ abstract class TexelsMixin {
     @Shadow private GpuSampler chunkLayerSampler;
 
     @Unique private static boolean cuttlefish$hard;
+    @Unique private static boolean cuttlefish$flat;
 
     // the sampler is kept until the options change
     @Inject(method = PASS, at = @At("HEAD"))
     private void cuttlefish$rebuild(CallbackInfo ci) {
-        boolean hard = hard();
-        if (hard == cuttlefish$hard) return;
+        boolean hard = Setting.BLOCK_TEXTURES.value().equals("1.8"), flat = !Setting.ANISOTROPY.on();
+        if (hard == cuttlefish$hard && flat == cuttlefish$flat) return;
         cuttlefish$hard = hard;
+        cuttlefish$flat = flat;
         if (chunkLayerSampler == null) return;
         chunkLayerSampler.close();
         chunkLayerSampler = null;
@@ -54,8 +56,5 @@ abstract class TexelsMixin {
     private FilterMode cuttlefish$mag(FilterMode mode) { return cuttlefish$hard ? FilterMode.NEAREST : mode; }
 
     @ModifyArg(method = PASS, at = @At(value = "INVOKE", target = CREATE), index = 4)
-    private int cuttlefish$anisotropy(int most) { return cuttlefish$hard ? 1 : most; }
-
-    @Unique
-    private static boolean hard() { return Setting.BLOCK_TEXTURES.value().equals("1.8"); }
+    private int cuttlefish$anisotropy(int most) { return cuttlefish$flat ? 1 : most; }
 }

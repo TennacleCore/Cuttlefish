@@ -1,0 +1,2 @@
+panorama_0.png to panorama_5.png are the 1.7 and 1.8 title screen panorama, taken unchanged from the Minecraft 1.8.9 client.
+They belong to Mojang Studios and are not covered by Cuttlefish's MIT license.

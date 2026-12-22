@@ -1,6 +1,9 @@
 package io.github.term4.cuttlefish.look;
 
 import io.github.term4.cuttlefish.Setting;
+import net.minecraft.client.renderer.CubeMap;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /** 1.8's title screen: a nodding, blurred panorama washed white at the top and dark at the bottom. */
@@ -14,6 +17,19 @@ public final class Title {
     private static double ticks;
 
     private Title() {}
+
+    private static CubeMap old;
+
+    /** With the game's own, while textures load; registered late, its picture isn't there yet. */
+    public static void registerTextures(TextureManager textures) {
+        if (old == null) old = new CubeMap(Identifier.fromNamespaceAndPath("cuttlefish", "textures/gui/title/background/panorama"));
+        old.registerTextures(textures);
+    }
+
+    /** 1.8's pictures in place of {@code cube}'s when the player wants them. */
+    public static CubeMap panorama(CubeMap cube) {
+        return old != null && Setting.PANORAMA.value().equals("1.8") ? old : cube;
+    }
 
     public static boolean legacy() { return !Setting.TITLE.value().equals("modern"); }
 

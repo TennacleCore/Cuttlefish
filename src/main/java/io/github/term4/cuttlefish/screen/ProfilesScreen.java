@@ -55,7 +55,7 @@ public final class ProfilesScreen extends OptionsSubScreen {
 
         list.addHeader(Texts.text("profiles.share"));
         Button copy = Button.builder(Texts.text("profiles.copy"), b -> {
-            Minecraft.getInstance().keyboardHandler.setClipboard(ProfileCode.encode(changed()));
+            Minecraft.getInstance().keyboardHandler.setClipboard(ProfileCode.encode(Profiles.changed()));
             b.setMessage(Texts.text("profiles.copied"));
         }).width(150).build();
         Button paste = Button.builder(Texts.text("profiles.paste"), b -> {
@@ -68,13 +68,6 @@ public final class ProfilesScreen extends OptionsSubScreen {
             b.setMessage(Texts.text("profiles.pasted"));
         }).width(150).build();
         list.addSmall(List.of(copy, paste));
-    }
-
-    // a code carries only what differs from the default
-    private static Map<String, String> changed() {
-        Map<String, String> looks = Setting.looks();
-        for (Setting setting : Setting.values()) if (setting.look() && setting.value().equals(setting.initial())) looks.remove(setting.id());
-        return looks;
     }
 
     private AbstractWidget button(Component label, Runnable action) {

@@ -4,7 +4,11 @@ import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.mixin.look.ContainerSpotAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -24,6 +28,8 @@ public final class ScreenLookChecks extends Checks {
         debug();
         slots();
         lists();
+        menus();
+        escape();
     }
 
     private void text() {
@@ -125,5 +131,54 @@ public final class ScreenLookChecks extends Checks {
 
     private static BufferedImage center(BufferedImage all) {
         return all.getSubimage(all.getWidth() / 2 - 30, all.getHeight() / 2 - 30, 60, 60);
+    }
+
+    private void menus() {
+        context.runOnClient(client -> Setting.MENU_BUTTONS.set("1.8"));
+        context.setScreen(() -> new PauseScreen(true));
+        context.waitTicks(2);
+        shot("screen", "pause-1.8");
+        int[] pause = context.computeOnClient(client -> {
+            Screen screen = ScreenChecks.screen(client);
+            int back = shown(screen).stream().filter(b -> b.getMessage().getString().equals(Component.translatable("menu.returnToGame").getString()))
+                    .mapToInt(AbstractWidget::getY).findFirst().orElse(-1);
+            return new int[]{shown(screen).size(), back, screen.height / 4 + 8};
+        });
+        // back, advancements, statistics, options, the world's or LAN, quit
+        equal("pause buttons", 6, pause[0]);
+        equal("back to game row", pause[2], pause[1]);
+
+        context.runOnClient(client -> Setting.PANORAMA.set("1.8"));
+        context.setScreen(TitleScreen::new);
+        context.waitTicks(5);
+        shot("screen", "title-1.8");
+        // singleplayer, multiplayer, realms, options, quit, the globe, the copyright line
+        equal("title buttons", 7, context.computeOnClient(client -> shown(ScreenChecks.screen(client)).size()));
+        context.runOnClient(client -> Setting.PANORAMA.set("modern"));
+        context.waitTicks(2);
+        shot("screen", "title-modern-panorama");
+        context.runOnClient(client -> Setting.MENU_BUTTONS.set("modern"));
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+    }
+
+    private static java.util.List<AbstractWidget> shown(Screen screen) {
+        return screen.children().stream().filter(c -> c instanceof AbstractWidget b && b.isActive()).map(AbstractWidget.class::cast).toList();
+    }
+
+    private void escape() {
+        context.runOnClient(client -> Setting.ESCAPE.set("1.8"));
+        context.setScreen(() -> new io.github.term4.cuttlefish.screen.SettingsScreen(new PauseScreen(true), Setting.Group.WORLD));
+        context.waitTicks(2);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(2);
+        equal("1.8 escape leaves every menu", true, context.computeOnClient(client -> ScreenChecks.screen(client) == null));
+        context.runOnClient(client -> Setting.ESCAPE.set("modern"));
+        context.setScreen(() -> new io.github.term4.cuttlefish.screen.SettingsScreen(new PauseScreen(true), Setting.Group.WORLD));
+        context.waitTicks(2);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(2);
+        equal("modern escape goes back", true, context.computeOnClient(client -> ScreenChecks.screen(client) instanceof PauseScreen));
+        context.setScreen(() -> null);
     }
 }

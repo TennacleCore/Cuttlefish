@@ -29,6 +29,13 @@ public final class Profiles {
         return looks;
     }
 
+    /** The looks set away from their default: what a settings code carries. */
+    public static Map<String, String> changed() {
+        Map<String, String> looks = Setting.looks();
+        for (Setting setting : Setting.values()) if (setting.look() && setting.value().equals(setting.initial())) looks.remove(setting.id());
+        return looks;
+    }
+
     public static List<String> saved() {
         if (!Files.isDirectory(dir())) return List.of();
         try (Stream<Path> files = Files.list(dir())) {

@@ -29,7 +29,7 @@ dependencies {
     loomx.applyMojangMappings()
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
     val keys = if (sc.current.parsed >= "26.1") "fabric-key-mapping-api-v1" else "fabric-key-binding-api-v1"
-    for (module in listOf("fabric-networking-api-v1", "fabric-command-api-v2", "fabric-resource-loader-v1", "fabric-client-gametest-api-v1", "fabric-lifecycle-events-v1", keys))
+    for (module in listOf("fabric-networking-api-v1", "fabric-command-api-v2", "fabric-resource-loader-v1", "fabric-client-gametest-api-v1", "fabric-lifecycle-events-v1", "fabric-screen-api-v1", keys))
         modImplementation(fabricApi.module(module, sc.properties["deps.fabric_api"]))
 
     modCompileOnly("com.terraformersmc:modmenu:${sc.properties["deps.mod_menu"]}") { isTransitive = false }
@@ -42,6 +42,8 @@ dependencies {
     modLocalRuntime("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
     for (module in listOf("config", "config-impl"))
         compileOnly("org.polyfrost.oneconfig:$module:${sc.properties["deps.oneconfig"]}") { isTransitive = false }
+    // OneConfig's buttons take a Kotlin function; it brings Kotlin itself
+    compileOnly("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
 
     testImplementation("net.fabricmc:fabric-loader-junit:${sc.properties["deps.fabric_loader"]}")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -79,7 +81,7 @@ val gameTests = listOf("Rules", "Checks", "Courses").map { part ->
     "runClient$part"
 }
 // a hung client fails
-tasks.matching { it.name in gameTests }.configureEach { timeout = Duration.ofMinutes(4) }
+tasks.matching { it.name in gameTests }.configureEach { timeout = Duration.ofMinutes(6) }
 tasks.register("gameTests") {
     group = "verification"
     dependsOn(gameTests)

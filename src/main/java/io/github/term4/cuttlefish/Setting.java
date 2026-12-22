@@ -75,6 +75,9 @@ public enum Setting {
     FAST_GRASS("false", "true"),
     /** Modern blends each block pixel's edge, so it glides as the view turns. 1.7 matches 1.8 here. */
     BLOCK_TEXTURES("modern", "1.8"),
+    /** On leaves it to the video settings; neither existed in 1.8. */
+    RGSS("true", "false"),
+    ANISOTROPY("true", "false"),
     /** Item name colors. 1.7 matches 1.8 here. */
     RARITY("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
@@ -102,6 +105,12 @@ public enum Setting {
     TOASTS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     TITLE("modern", "1.8"),
+    /** 1.7 matches 1.8 here. */
+    PANORAMA("modern", "1.8"),
+    /** The title and pause screens without modern's icon buttons. 1.7 matches 1.8 here. */
+    MENU_BUTTONS("modern", "1.8"),
+    /** 1.8 leaves every menu at once; modern goes back a page. 1.7 matches 1.8 here. */
+    ESCAPE("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     CHAT("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
@@ -170,7 +179,7 @@ public enum Setting {
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
     /** Where the settings screens show it. */
-    public enum Group { GENERAL, CAMERA, HANDS, BODIES, WORLD, SCREENS }
+    public enum Group { GENERAL, CAMERA, HANDS, BODIES, WORLD, SCREENS, ADVANCED }
 
     public Group group() {
         return switch (this) {
@@ -179,7 +188,8 @@ public enum Setting {
             case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
             case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS -> Group.BODIES;
             case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, CLOUDS, SKY -> Group.WORLD;
-            case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
+            case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, PANORAMA, MENU_BUTTONS, ESCAPE, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
+            case RGSS, ANISOTROPY -> Group.ADVANCED;
         };
     }
 
@@ -218,7 +228,7 @@ public enum Setting {
         if (!look() || era.equals("modern")) return initial;
         if (options.contains(era)) return era;
         if (era.equals("1.7") && options.contains("1.8")) return "1.8";
-        if (this == COOLDOWN_DIP) return "false";
+        if (this == COOLDOWN_DIP || this == RGSS || this == ANISOTROPY) return "false";
         return initial;
     }
 
