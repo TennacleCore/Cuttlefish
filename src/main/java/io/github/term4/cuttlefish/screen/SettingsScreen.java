@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -63,12 +64,11 @@ public final class SettingsScreen extends OptionsSubScreen {
         list.addSmall(mechanics);
     }
 
-    // a lender's, a preset, a saved one, else custom
     private static Component current() {
-        if (!Profiles.lender().isEmpty()) return Component.literal(Profiles.lender());
-        for (String era : Profiles.ERAS) if (Profiles.inUse(Profiles.era(era))) return Texts.text("profiles.era." + era);
-        for (String name : Profiles.saved()) if (Profiles.inUse(Profiles.load(name))) return Component.literal(name);
-        return Texts.text("profiles.custom");
+        Base base = Profiles.base();
+        Component name = base.kind() == Base.Kind.ERA ? Texts.text("profiles.era." + base.name()) : Component.literal(base.name());
+        int changes = Profiles.changes();
+        return changes == 0 ? name : Component.translatable(Texts.key("profiles.changed"), name, changes);
     }
 
     private static List<AbstractWidget> settings(Setting.Group group) {

@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.protocol.ProfileOffer;
 import net.minecraft.client.Minecraft;
@@ -32,8 +33,8 @@ public final class OfferScreen extends OptionsSubScreen {
                     onClose();
                 }).width(150).build(),
                 Button.builder(Texts.text("offer.save"), b -> {
-                    Profiles.save(Profiles.fileName(offer.name()), offer.looks());
-                    Setting.apply(offer.looks());
+                    String name = Profiles.fileName(offer.name());
+                    if (Profiles.save(name, offer.looks())) Profiles.use(Base.saved(name));
                     onClose();
                 }).width(150).build()));
     }

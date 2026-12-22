@@ -1,7 +1,6 @@
 package io.github.term4.cuttlefish.rule;
 
 import io.github.term4.cuttlefish.Cuttlefish;
-import net.fabricmc.loader.api.FabricLoader;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -81,5 +80,5 @@ public final class Picks {
         return saved;
     }
 
-    private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve(Cuttlefish.ID + "-picks.properties"); }
+    private static Path file() { return Cuttlefish.config().resolve(Cuttlefish.ID + "-picks.properties"); }
 }

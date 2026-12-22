@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.profile.ProfileCode;
+import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -23,6 +24,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 *///?}
 
 import java.util.Map;
+import java.util.Objects;
 
 /** The presets, the player's saved profiles and a server's lent one, in a list like the world list. */
 public final class ProfilesScreen extends Screen {
@@ -51,30 +53,28 @@ public final class ProfilesScreen extends Screen {
             layout.setFooterHeight(96);
             footer.addChild(new StringWidget(Component.translatable(Texts.key("profiles.borrowed"), lender).withStyle(ChatFormatting.YELLOW), font));
             LinearLayout lent = footer.addChild(LinearLayout.horizontal().spacing(4));
-            lent.addChild(button("profiles.keep", 152, () -> Setting.keep()));
-            lent.addChild(button("profiles.give_back", 152, () -> Setting.giveBack()));
+            lent.addChild(button("profiles.keep", 152, Profiles::keep));
+            lent.addChild(button("profiles.give_back", 152, Profiles::giveBack));
         }
 
         LinearLayout first = footer.addChild(LinearLayout.horizontal().spacing(4));
         use = first.addChild(button("profiles.use", ROW, () -> {
             Choice chosen = list.getSelected();
-            if (chosen != null) Setting.apply(chosen.looks);
+            if (chosen != null) Profiles.use(chosen.base);
         }));
         first.addChild(Button.builder(Texts.text("profiles.save_as"), b -> SettingsScreen.open(new NameScreen(this))).width(ROW).build());
         delete = first.addChild(Button.builder(Texts.text("profiles.delete"), b -> confirmDelete()).width(ROW).build());
 
         LinearLayout second = footer.addChild(LinearLayout.horizontal().spacing(4));
         second.addChild(Button.builder(Texts.text("profiles.copy"), b -> {
-            Minecraft.getInstance().keyboardHandler.setClipboard(ProfileCode.encode(Profiles.changed()));
+            Minecraft.getInstance().keyboardHandler.setClipboard(Profiles.code());
             b.setMessage(Texts.text("profiles.copied"));
         }).width(ROW).build());
         second.addChild(Button.builder(Texts.text("profiles.paste"), b -> {
-            Map<String, String> looks = ProfileCode.decode(Minecraft.getInstance().keyboardHandler.getClipboard());
-            if (looks == null) {
+            if (Profiles.importCode(Minecraft.getInstance().keyboardHandler.getClipboard()) == null) {
                 b.setMessage(Texts.text("profiles.bad"));
                 return;
             }
-            Setting.apply(looks);
             refresh();
             b.setMessage(Texts.text("profiles.pasted"));
         }).width(ROW).build());
@@ -119,7 +119,7 @@ public final class ProfilesScreen extends Screen {
 
     private void updateButtons() {
         Choice chosen = list.getSelected();
-        use.active = chosen != null && !Profiles.inUse(chosen.looks);
+        use.active = chosen != null && !chosen.inUse();
         delete.active = chosen != null && chosen.saved != null;
     }
 
@@ -130,10 +130,10 @@ public final class ProfilesScreen extends Screen {
         void fill(@Nullable String selected) {
             clearEntries();
             for (String era : Profiles.ERAS)
-                add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), Profiles.era(era), null), selected);
+                add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), null), selected);
             for (String name : Profiles.saved()) {
                 Map<String, String> looks = Profiles.load(name);
-                add(new Choice("saved:" + name, Component.literal(name), Component.translatable(Texts.key("profiles.saved.detail"), Profiles.differences(looks)), looks, name), selected);
+                add(new Choice("saved:" + name, Component.literal(name), Component.translatable(Texts.key("profiles.saved.detail"), Profiles.differences(looks)), name), selected);
             }
         }
 
@@ -156,16 +156,19 @@ public final class ProfilesScreen extends Screen {
 
         final String id;
         final Component name, detail;
-        final Map<String, String> looks;
+        final Base base;
         final @Nullable String saved;
 
-        Choice(String id, Component name, Component detail, Map<String, String> looks, @Nullable String saved) {
+        Choice(String id, Component name, Component detail, @Nullable String saved) {
             this.id = id;
             this.name = name;
             this.detail = detail;
-            this.looks = looks;
+            this.base = Objects.requireNonNull(Base.decode(id));
             this.saved = saved;
         }
+
+        // the base, with nothing changed
+        boolean inUse() { return base.equals(Profiles.base()) && Profiles.changes() == 0; }
 
         //? if >=26.4 {
         @Override
@@ -179,7 +182,7 @@ public final class ProfilesScreen extends Screen {
         *///?}
             int x = getContentX() + 4, y = getContentY() + 2;
             Component inUse = Texts.text("profiles.in_use").copy().withStyle(ChatFormatting.GREEN);
-            boolean current = Profiles.inUse(looks);
+            boolean current = inUse();
             //? if >=26.1 {
             graphics.text(font, name, x, y, 0xFFFFFFFF);
             graphics.text(font, detail, x, y + 11, 0xFF9A9A9A);
@@ -194,8 +197,8 @@ public final class ProfilesScreen extends Screen {
         @Override
         public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
             list.setSelected(this);
-            if (doubled && !Profiles.inUse(looks)) {
-                Setting.apply(looks);
+            if (doubled && !inUse()) {
+                Profiles.use(base);
                 refresh();
             }
             return true;

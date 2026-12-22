@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.profile.ProfileCode;
+import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
 import kotlin.Unit;
 import net.minecraft.client.Minecraft;
@@ -87,13 +88,11 @@ public final class OneConfig implements ConfigEntrypoint {
         private static void profiles(Tree tree) {
             String page = Texts.english("profiles.tab"), presets = Texts.english("profiles.eras"), share = Texts.english("profiles.share");
             for (String era : Profiles.ERAS)
-                button(tree, "era_" + era.replace('.', '_'), Texts.english("profiles.era." + era), Texts.english("oneconfig.use"), page, presets, () -> Setting.apply(Profiles.era(era)));
+                button(tree, "era_" + era.replace('.', '_'), Texts.english("profiles.era." + era), Texts.english("oneconfig.use"), page, presets, () -> Profiles.use(Base.era(era)));
             button(tree, "copy_code", Texts.english("profiles.copy"), Texts.english("oneconfig.copy"), page, share,
-                    () -> Minecraft.getInstance().keyboardHandler.setClipboard(ProfileCode.encode(Profiles.changed())));
-            button(tree, "paste_code", Texts.english("profiles.paste"), Texts.english("oneconfig.paste"), page, share, () -> {
-                Map<String, String> looks = ProfileCode.decode(Minecraft.getInstance().keyboardHandler.getClipboard());
-                if (looks != null) Setting.apply(looks);
-            });
+                    () -> Minecraft.getInstance().keyboardHandler.setClipboard(Profiles.code()));
+            button(tree, "paste_code", Texts.english("profiles.paste"), Texts.english("oneconfig.paste"), page, share,
+                    () -> Profiles.importCode(Minecraft.getInstance().keyboardHandler.getClipboard()));
             String more = Texts.english("oneconfig.more");
             button(tree, "open_profiles", Texts.english("oneconfig.profiles"), Texts.english("oneconfig.open"), page, more, () -> SettingsScreen.open(new ProfilesScreen(null)));
         }

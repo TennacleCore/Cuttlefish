@@ -36,7 +36,7 @@ final class NameScreen extends Screen {
         body.addChild(new StringWidget(Texts.text("profiles.name.rule").copy().withStyle(ChatFormatting.GRAY), font));
         LinearLayout buttons = layout.addToFooter(LinearLayout.horizontal().spacing(8));
         save = buttons.addChild(Button.builder(Texts.text("profiles.save"), b -> {
-            if (Profiles.save(name.getValue().strip(), Setting.looks())) onClose();
+            if (Profiles.saveAs(name.getValue().strip())) onClose();
         }).width(150).build());
         buttons.addChild(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose()).width(150).build());
         layout.visitWidgets(this::addRenderableWidget);

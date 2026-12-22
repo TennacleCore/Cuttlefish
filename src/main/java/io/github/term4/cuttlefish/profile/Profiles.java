@@ -2,7 +2,7 @@ package io.github.term4.cuttlefish.profile;
 
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
-import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -16,10 +16,19 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Stream;
 
-/** Named sets of looks: the three eras built in, and the player's own in config/cuttlefish-profiles. */
+/**
+ * Named sets of looks: the three eras built in, and the player's own in config/cuttlefish-profiles. The looks in use
+ * start from a {@link Base}; a look is modified where it differs from the base's.
+ */
 public final class Profiles {
 
     public static final List<String> ERAS = List.of("modern", "1.8", "1.7");
+
+    private static volatile String lender = "";
+    private static volatile Map<String, String> lent = Map.of();
+    private static @Nullable Base cachedBase;
+    private static String cachedText = "";
+    private static Map<String, String> cachedLooks = Map.of();
 
     private Profiles() {}
 
@@ -27,6 +36,127 @@ public final class Profiles {
         Map<String, String> looks = new LinkedHashMap<>();
         for (Setting setting : Setting.values()) if (setting.look()) looks.put(setting.id(), setting.era(era));
         return looks;
+    }
+
+    /** A base's looks, an id missing meaning its default. */
+    public static Map<String, String> looks(Base base) {
+        return switch (base.kind()) {
+            case ERA -> era(base.name());
+            case SAVED -> load(base.name());
+            case LENT -> lent;
+        };
+    }
+
+    /** The profile the looks in use started from. A file from before names none: the one that matches, else the nearest era. */
+    public static synchronized Base base() {
+        String text = Setting.base();
+        if (cachedBase != null && text.equals(cachedText)) return cachedBase;
+        Base base = Base.decode(text);
+        boolean gone = base == null
+                || base.kind() == Base.Kind.SAVED && !Files.exists(file(base.name()))
+                || base.kind() == Base.Kind.LENT && !Setting.borrowed();
+        if (gone) {
+            base = nearest();
+            Setting.base(base.encode());
+        }
+        cachedLooks = looks(base);
+        cachedBase = base;
+        cachedText = Setting.base();
+        return base;
+    }
+
+    private static synchronized void forget() { cachedBase = null; }
+
+    private static Base nearest() {
+        for (String era : ERAS) if (inUse(era(era))) return Base.era(era);
+        for (String name : saved()) if (inUse(load(name))) return Base.saved(name);
+        String nearest = ERAS.getFirst();
+        int fewest = Integer.MAX_VALUE;
+        for (String era : ERAS) {
+            int apart = apart(era(era));
+            if (apart < fewest) {
+                fewest = apart;
+                nearest = era;
+            }
+        }
+        return Base.era(nearest);
+    }
+
+    private static int apart(Map<String, String> looks) {
+        int n = 0;
+        for (Setting setting : Setting.values()) if (setting.look() && !setting.value().equals(setting.normal(looks.get(setting.id())))) n++;
+        return n;
+    }
+
+    /** What the base sets {@code setting} to. */
+    public static synchronized String baseValue(Setting setting) {
+        base();
+        return setting.normal(cachedLooks.get(setting.id()));
+    }
+
+    public static boolean modified(Setting setting) { return setting.look() && !setting.value().equals(baseValue(setting)); }
+
+    /** How many looks differ from the base. */
+    public static int changes() {
+        int n = 0;
+        for (Setting setting : Setting.values()) if (modified(setting)) n++;
+        return n;
+    }
+
+    /** Back to the base's value. */
+    public static void reset(Setting setting) {
+        if (setting.look()) setting.set(baseValue(setting));
+    }
+
+    public static void reset(Setting.Group group) {
+        for (Setting setting : Setting.values()) if (setting.group() == group) reset(setting);
+    }
+
+    /** Every look back to the base's. */
+    public static void revert() { Setting.apply(looks(base())); }
+
+    /** Every look back to its default, from modern. */
+    public static void factoryReset() { use(Base.era("modern")); }
+
+    /** Starts over from {@code base}. */
+    public static void use(Base base) {
+        Map<String, String> looks = looks(base);
+        Setting.base(base.encode());
+        Setting.apply(looks);
+    }
+
+    /** Writes the changes into the base; false when the base is built in or a server's. */
+    public static boolean saveChanges() {
+        Base base = base();
+        return base.kind() == Base.Kind.SAVED && save(base.name(), changed());
+    }
+
+    /** The looks in use as a new profile, the base from now on. A taken name is overwritten. */
+    public static boolean saveAs(String name) {
+        if (!save(name, changed())) return false;
+        Setting.base(Base.saved(name).encode());
+        return true;
+    }
+
+    /** Saves a code's looks under its name, or "Imported", made unique, and starts from them. Null when it isn't one. */
+    public static @Nullable String importCode(String code) {
+        ProfileCode.Shared shared = ProfileCode.decode(code);
+        if (shared == null) return null;
+        String wanted = fileName(shared.name() == null ? "Imported" : shared.name());
+        String name = wanted;
+        for (int n = 2; saved().contains(name); n++) {
+            String suffix = " " + n;
+            name = wanted.substring(0, Math.min(wanted.length(), 32 - suffix.length())) + suffix;
+        }
+        if (!save(name, shared.looks())) return null;
+        use(Base.saved(name));
+        return name;
+    }
+
+    /** The looks in use as a code, named for the base when it is a saved profile. */
+    public static String code() {
+        Base base = base();
+        return ProfileCode.encode(base.kind() == Base.Kind.SAVED ? base.name() : null, changed());
     }
 
     /** The looks set away from their default: what a settings code carries. */
@@ -37,11 +167,7 @@ public final class Profiles {
     }
 
     /** Whether the looks in use are these, an id missing meaning its default. */
-    public static boolean inUse(Map<String, String> looks) {
-        for (Setting setting : Setting.values())
-            if (setting.look() && !setting.value().equals(setting.normal(looks.get(setting.id())))) return false;
-        return true;
-    }
+    public static boolean inUse(Map<String, String> looks) { return apart(looks) == 0; }
 
     /** How many looks these set away from their default. */
     public static int differences(Map<String, String> looks) {
@@ -85,6 +211,7 @@ public final class Profiles {
             try (Writer writer = Files.newBufferedWriter(file(name))) {
                 out.store(writer, null);
             }
+            forget();
             return true;
         } catch (IOException e) {
             Cuttlefish.LOGGER.warn("Could not save profile {}", name, e);
@@ -92,36 +219,48 @@ public final class Profiles {
         }
     }
 
+    /** A deleted base leaves the looks as they are, from the nearest era. */
     public static void delete(String name) {
         try {
             if (valid(name)) Files.deleteIfExists(file(name));
         } catch (IOException e) {
             Cuttlefish.LOGGER.warn("Could not delete profile {}", name, e);
         }
+        forget();
     }
 
-    private static volatile String lender = "";
-
-    /** A server's looks for this visit; the player's own come back when they leave. */
+    /** A server's looks for this visit; the player's own, and their base, come back when they leave. */
     public static void lend(String from, Map<String, String> looks) {
         lender = from;
-        Setting.borrow(looks);
+        lent = Map.copyOf(looks);
+        forget();
+        Setting.borrow(Base.lent(from).encode(), looks);
     }
 
     /** Who lent the looks in use, or empty. */
     public static String lender() { return Setting.borrowed() ? lender : ""; }
 
+    /** Keeps the visit's looks: the server's saved as a profile under its name, the base from now on. */
+    public static void keep() {
+        if (!Setting.borrowed()) return;
+        String name = fileName(lender);
+        save(name, lent);
+        Setting.keep(Base.saved(name).encode());
+    }
+
+    public static void giveBack() { Setting.giveBack(); }
+
     /** {@code name} with what a file name can't hold dropped. */
     public static String fileName(String name) {
         String clean = name.replaceAll("[^A-Za-z0-9 ._-]", "").strip();
         while (clean.startsWith(".")) clean = clean.substring(1);
-        clean = clean.length() > 32 ? clean.substring(0, 32) : clean;
+        clean = clean.length() > 32 ? clean.substring(0, 32).strip() : clean;
         return clean.isEmpty() ? "server" : clean;
     }
 
     public static boolean valid(String name) { return name.matches("[A-Za-z0-9 ._-]{1,32}") && !name.isBlank() && !name.startsWith("."); }
 
-    private static Path dir() { return FabricLoader.getInstance().getConfigDir().resolve(Cuttlefish.ID + "-profiles"); }
+    private static Path dir() { return Cuttlefish.config().resolve(Cuttlefish.ID + "-profiles"); }
 
     private static Path file(String name) { return dir().resolve(name + ".properties"); }
 }

@@ -66,7 +66,7 @@ class SettingTest {
         Map<String, String> looks = new java.util.LinkedHashMap<>();
         for (Setting setting : Setting.values()) if (setting.look()) looks.put(setting.id(), setting.era("1.7"));
         String code = io.github.term4.cuttlefish.profile.ProfileCode.encode(looks);
-        assertEquals(looks, io.github.term4.cuttlefish.profile.ProfileCode.decode(code));
+        assertEquals(looks, io.github.term4.cuttlefish.profile.ProfileCode.decode(code).looks());
         assertEquals(null, io.github.term4.cuttlefish.profile.ProfileCode.decode("hello"));
         assertEquals(null, io.github.term4.cuttlefish.profile.ProfileCode.decode("cf1:!!!"));
     }

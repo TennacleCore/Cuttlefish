@@ -9,8 +9,11 @@ import io.github.term4.cuttlefish.look.Rotations;
 import io.github.term4.cuttlefish.screen.SettingsKey;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
 
 public final class Cuttlefish implements ClientModInitializer {
 
@@ -29,6 +32,16 @@ public final class Cuttlefish implements ClientModInitializer {
         Grass.register();
         Menus.register();
     }
+
+    private static volatile @Nullable Path config;
+
+    /** {@code config/}, or a test's own folder. */
+    public static Path config() {
+        Path dir = config;
+        return dir != null ? dir : FabricLoader.getInstance().getConfigDir();
+    }
+
+    public static void config(@Nullable Path dir) { config = dir; }
 
     public static String version() {
         return FabricLoader.getInstance().getModContainer(ID).orElseThrow().getMetadata().getVersion().getFriendlyString();

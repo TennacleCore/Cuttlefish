@@ -10,16 +10,24 @@ import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 import org.jspecify.annotations.Nullable;
 
-/** Looks as text to paste anywhere: {@code cf1:} and the deflated {@code id=value} lines, base64url. */
+/** Looks as text to paste anywhere: {@code cf1:} and the deflated {@code id=value} lines, base64url; {@code #name=} names it. */
 public final class ProfileCode {
 
     private static final String PREFIX = "cf1:";
     private static final int MAX = 1 << 16;
 
+    // a client from before reads it as a setting it doesn't have, and skips it
+    private static final String NAME = "#name";
+
     private ProfileCode() {}
 
-    public static String encode(Map<String, String> looks) {
+    public record Shared(@Nullable String name, Map<String, String> looks) {}
+
+    public static String encode(Map<String, String> looks) { return encode(null, looks); }
+
+    public static String encode(@Nullable String name, Map<String, String> looks) {
         StringBuilder lines = new StringBuilder();
+        if (name != null && !name.isBlank()) lines.append(NAME).append('=').append(name.replaceAll("[\\r\\n]", " ").strip()).append('\n');
         looks.forEach((id, value) -> lines.append(id).append('=').append(value).append('\n'));
         Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION);
         deflater.setInput(lines.toString().getBytes(StandardCharsets.UTF_8));
@@ -32,7 +40,7 @@ public final class ProfileCode {
     }
 
     /** Null when it isn't one. */
-    public static @Nullable Map<String, String> decode(String code) {
+    public static @Nullable Shared decode(String code) {
         code = code.strip();
         if (!code.startsWith(PREFIX)) return null;
         Inflater inflater = new Inflater();
@@ -46,12 +54,16 @@ public final class ProfileCode {
                 out.write(buf, 0, n);
                 if (out.size() > MAX) return null;
             }
+            String name = null;
             Map<String, String> looks = new LinkedHashMap<>();
             for (String line : out.toString(StandardCharsets.UTF_8).split("\n")) {
                 int eq = line.indexOf('=');
-                if (eq > 0) looks.put(line.substring(0, eq), line.substring(eq + 1));
+                if (eq <= 0) continue;
+                String id = line.substring(0, eq), value = line.substring(eq + 1);
+                if (id.equals(NAME)) name = value.isBlank() ? null : value;
+                else if (!id.startsWith("#")) looks.put(id, value);
             }
-            return looks;
+            return new Shared(name, looks);
         } catch (IllegalArgumentException | DataFormatException e) {
             return null;
         } finally {

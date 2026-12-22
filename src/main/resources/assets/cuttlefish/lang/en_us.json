@@ -135,7 +135,7 @@
   "cuttlefish.profiles.open": "Profiles",
   "cuttlefish.profiles.open.hint": "Switch between presets and your own profiles, or share them as codes.",
   "cuttlefish.profiles.current": "Profile: %s",
-  "cuttlefish.profiles.custom": "Custom",
+  "cuttlefish.profiles.changed": "%s, %s changed",
   "cuttlefish.visuals": "Visuals: Only What You See",
   "cuttlefish.mechanics": "Mechanics: How the Game Plays",
   "cuttlefish.rules.open.hint": "What this server decides, and what it lets you pick.",

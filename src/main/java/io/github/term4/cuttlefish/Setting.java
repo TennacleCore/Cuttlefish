@@ -1,7 +1,6 @@
 package io.github.term4.cuttlefish;
 
 import io.github.term4.cuttlefish.link.Link;
-import net.fabricmc.loader.api.FabricLoader;
 
 import org.jspecify.annotations.Nullable;
 
@@ -157,6 +156,11 @@ public enum Setting {
     private static final List<Consumer<Setting>> watchers = new CopyOnWriteArrayList<>();
     /** The player's own values while a server's profile is borrowed; what the file keeps. */
     private static volatile @Nullable Map<Setting, String> kept;
+    /** The profile the looks started from, as {@code Profiles.Base} writes it; empty in a file from before. */
+    private static volatile String base = "";
+    private static volatile String keptBase = "";
+    // render thread only, for the length of one draw
+    private static volatile @Nullable Map<Setting, String> preview;
 
     /** The first is the default. Empty for a number. */
     private final List<String> options;
@@ -202,11 +206,18 @@ public enum Setting {
 
     public String initial() { return initial; }
 
-    public double number() { return Double.parseDouble(value); }
+    public double number() { return Double.parseDouble(value()); }
 
-    public String value() { return value; }
+    public String value() {
+        Map<Setting, String> shown = preview;
+        if (shown != null) {
+            String v = shown.get(this);
+            if (v != null) return v;
+        }
+        return value;
+    }
 
-    public boolean on() { return value.equals("true"); }
+    public boolean on() { return value().equals("true"); }
 
     public void set(String value) {
         if (!accepts(value)) throw new IllegalArgumentException(id() + " has no " + value);
@@ -259,14 +270,37 @@ public enum Setting {
         if (any) save(file());
     }
 
-    /** A server's looks for this visit: the file keeps the player's own. */
-    public static synchronized void borrow(Map<String, String> looks) {
+    /** A server's looks for this visit: the file keeps the player's own, and their base. */
+    public static synchronized void borrow(String lentBase, Map<String, String> looks) {
         if (kept == null) {
             Map<Setting, String> own = new EnumMap<>(Setting.class);
             for (Setting setting : values()) own.put(setting, setting.value);
             kept = own;
+            keptBase = base;
         }
+        base = lentBase;
         apply(looks);
+    }
+
+    public static String base() { return base; }
+
+    public static void base(String base) {
+        if (base.equals(Setting.base)) return;
+        Setting.base = base;
+        if (kept == null) save(file());
+    }
+
+    /** Draws with these looks in place of the player's; nothing is set, saved or told. A missing id is its default. */
+    public static void preview(Map<String, String> looks, Runnable draw) {
+        Map<Setting, String> shown = new EnumMap<>(Setting.class);
+        for (Setting setting : values()) if (setting.look()) shown.put(setting, setting.normal(looks.get(setting.id())));
+        Map<Setting, String> was = preview;
+        preview = shown;
+        try {
+            draw.run();
+        } finally {
+            preview = was;
+        }
     }
 
     public static boolean borrowed() { return kept != null; }
@@ -276,13 +310,16 @@ public enum Setting {
         Map<Setting, String> own = kept;
         if (own == null) return;
         kept = null;
+        base = keptBase;
         own.forEach((setting, value) -> setting.change(value));
     }
 
-    /** Keeps the borrowed looks as the player's own. */
-    public static synchronized void keep() {
+    /** Keeps the borrowed looks as the player's own, now from {@code base}. */
+    public static synchronized void keep(String base) {
         if (kept == null) return;
         kept = null;
+        keptBase = "";
+        Setting.base = base;
         save(file());
     }
 
@@ -309,6 +346,7 @@ public enum Setting {
                 Cuttlefish.LOGGER.warn("Could not read {}", file, e);
             }
         }
+        base = saved.getProperty("base", "");
         for (Setting setting : values()) {
             String was = saved.getProperty(setting.id(), "");
             setting.value = !setting.accepts(was) ? setting.initial : setting.range == null ? was : setting.range.snap(Double.parseDouble(was));
@@ -319,6 +357,8 @@ public enum Setting {
         Properties all = new Properties();
         Map<Setting, String> own = kept;
         for (Setting setting : values()) all.setProperty(setting.id(), own != null && setting.look() ? own.get(setting) : setting.value);
+        String from = own != null ? keptBase : base;
+        if (!from.isEmpty()) all.setProperty("base", from);
         try (Writer out = Files.newBufferedWriter(file)) {
             all.store(out, null);
         } catch (IOException e) {
@@ -326,5 +366,5 @@ public enum Setting {
         }
     }
 
-    private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve(Cuttlefish.ID + ".properties"); }
+    private static Path file() { return Cuttlefish.config().resolve(Cuttlefish.ID + ".properties"); }
 }
