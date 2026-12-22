@@ -3,77 +3,205 @@ package io.github.term4.cuttlefish.screen;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.profile.ProfileCode;
 import io.github.term4.cuttlefish.profile.Profiles;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+//? if >=26.1 {
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
-/** The eras, the player's saved profiles, a code to share, and a server's borrowed looks. */
-public final class ProfilesScreen extends OptionsSubScreen {
+/** The presets, the player's saved profiles and a server's lent one, in a list like the world list. */
+public final class ProfilesScreen extends Screen {
+
+    private static final int ROW = 100;
+
+    private final @Nullable Screen before;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 60);
+    private Choices list;
+    private Button use, delete;
 
     public ProfilesScreen(@Nullable Screen before) {
-        super(before, Minecraft.getInstance().options, Texts.text("profiles.tab"));
+        super(Texts.text("profiles.tab"));
+        this.before = before;
     }
 
     @Override
-    protected void addOptions() {
+    protected void init() {
+        layout.addTitleHeader(title, font);
+        list = layout.addToContents(new Choices());
+        LinearLayout footer = layout.addToFooter(LinearLayout.vertical().spacing(4));
+        footer.defaultCellSetting().alignHorizontallyCenter();
+
         String lender = Profiles.lender();
         if (!lender.isEmpty()) {
-            list.addHeader(Component.translatable(Texts.key("profiles.borrowed"), lender));
-            list.addSmall(List.of(
-                    button(Texts.text("profiles.keep"), Setting::keep),
-                    button(Texts.text("profiles.give_back"), Setting::giveBack)));
+            layout.setFooterHeight(96);
+            footer.addChild(new StringWidget(Component.translatable(Texts.key("profiles.borrowed"), lender).withStyle(ChatFormatting.YELLOW), font));
+            LinearLayout lent = footer.addChild(LinearLayout.horizontal().spacing(4));
+            lent.addChild(button("profiles.keep", 152, () -> Setting.keep()));
+            lent.addChild(button("profiles.give_back", 152, () -> Setting.giveBack()));
         }
 
-        list.addHeader(Texts.text("profiles.eras"));
-        List<AbstractWidget> eras = new ArrayList<>();
-        for (String era : Profiles.ERAS) eras.add(button(Texts.text("profiles.era." + era), () -> Setting.apply(Profiles.era(era))));
-        list.addSmall(eras);
-
-        list.addHeader(Texts.text("profiles.saved"));
-        List<AbstractWidget> saved = new ArrayList<>();
-        for (String name : Profiles.saved()) {
-            saved.add(button(Component.literal(name), () -> Setting.apply(Profiles.load(name))));
-            saved.add(button(Component.translatable(Texts.key("profiles.delete"), name), () -> Profiles.delete(name)));
-        }
-        EditBox name = new EditBox(font, 150, 20, Texts.text("profiles.name"));
-        name.setMaxLength(32);
-        name.setHint(Texts.text("profiles.name"));
-        saved.add(name);
-        saved.add(button(Texts.text("profiles.save"), () -> {
-            if (Profiles.valid(name.getValue().strip())) Profiles.save(name.getValue().strip(), Setting.looks());
+        LinearLayout first = footer.addChild(LinearLayout.horizontal().spacing(4));
+        use = first.addChild(button("profiles.use", ROW, () -> {
+            Choice chosen = list.getSelected();
+            if (chosen != null) Setting.apply(chosen.looks);
         }));
-        list.addSmall(saved);
+        first.addChild(Button.builder(Texts.text("profiles.save_as"), b -> SettingsScreen.open(new NameScreen(this))).width(ROW).build());
+        delete = first.addChild(Button.builder(Texts.text("profiles.delete"), b -> confirmDelete()).width(ROW).build());
 
-        list.addHeader(Texts.text("profiles.share"));
-        Button copy = Button.builder(Texts.text("profiles.copy"), b -> {
+        LinearLayout second = footer.addChild(LinearLayout.horizontal().spacing(4));
+        second.addChild(Button.builder(Texts.text("profiles.copy"), b -> {
             Minecraft.getInstance().keyboardHandler.setClipboard(ProfileCode.encode(Profiles.changed()));
             b.setMessage(Texts.text("profiles.copied"));
-        }).width(150).build();
-        Button paste = Button.builder(Texts.text("profiles.paste"), b -> {
+        }).width(ROW).build());
+        second.addChild(Button.builder(Texts.text("profiles.paste"), b -> {
             Map<String, String> looks = ProfileCode.decode(Minecraft.getInstance().keyboardHandler.getClipboard());
             if (looks == null) {
                 b.setMessage(Texts.text("profiles.bad"));
                 return;
             }
             Setting.apply(looks);
+            refresh();
             b.setMessage(Texts.text("profiles.pasted"));
-        }).width(150).build();
-        list.addSmall(List.of(copy, paste));
+        }).width(ROW).build());
+        second.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(ROW).build());
+
+        layout.visitWidgets(this::addRenderableWidget);
+        repositionElements();
+        refresh();
     }
 
-    private AbstractWidget button(Component label, Runnable action) {
-        return Button.builder(label, b -> {
+    @Override
+    protected void repositionElements() {
+        layout.arrangeElements();
+        if (list != null) list.updateSize(width, layout);
+    }
+
+    @Override
+    public void onClose() { SettingsScreen.open(before); }
+
+    private Button button(String key, int width, Runnable action) {
+        return Button.builder(Texts.text(key), b -> {
             action.run();
-            SettingsScreen.open(new ProfilesScreen(lastScreen));
-        }).width(150).build();
+            refresh();
+        }).width(width).build();
+    }
+
+    private void confirmDelete() {
+        Choice chosen = list.getSelected();
+        if (chosen == null || chosen.saved == null) return;
+        String name = chosen.saved;
+        SettingsScreen.open(new ConfirmScreen(yes -> {
+            if (yes) Profiles.delete(name);
+            SettingsScreen.open(this);
+        }, Component.translatable(Texts.key("profiles.delete.question"), name), Texts.text("profiles.delete.warning")));
+    }
+
+    void refresh() {
+        String selected = list.getSelected() == null ? null : list.getSelected().id;
+        list.fill(selected);
+        updateButtons();
+    }
+
+    private void updateButtons() {
+        Choice chosen = list.getSelected();
+        use.active = chosen != null && !Profiles.inUse(chosen.looks);
+        delete.active = chosen != null && chosen.saved != null;
+    }
+
+    private final class Choices extends ObjectSelectionList<Choice> {
+
+        Choices() { super(Minecraft.getInstance(), ProfilesScreen.this.width, layout.getContentHeight(), layout.getHeaderHeight(), 26); }
+
+        void fill(@Nullable String selected) {
+            clearEntries();
+            for (String era : Profiles.ERAS)
+                add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), Profiles.era(era), null), selected);
+            for (String name : Profiles.saved()) {
+                Map<String, String> looks = Profiles.load(name);
+                add(new Choice("saved:" + name, Component.literal(name), Component.translatable(Texts.key("profiles.saved.detail"), Profiles.differences(looks)), looks, name), selected);
+            }
+        }
+
+        private void add(Choice choice, @Nullable String selected) {
+            addEntry(choice);
+            if (choice.id.equals(selected)) setSelected(choice);
+        }
+
+        @Override
+        public void setSelected(@Nullable Choice choice) {
+            super.setSelected(choice);
+            if (use != null) updateButtons();
+        }
+
+        @Override
+        public int getRowWidth() { return 300; }
+    }
+
+    private final class Choice extends ObjectSelectionList.Entry<Choice> {
+
+        final String id;
+        final Component name, detail;
+        final Map<String, String> looks;
+        final @Nullable String saved;
+
+        Choice(String id, Component name, Component detail, Map<String, String> looks, @Nullable String saved) {
+            this.id = id;
+            this.name = name;
+            this.detail = detail;
+            this.looks = looks;
+            this.saved = saved;
+        }
+
+        //? if >=26.4 {
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+        //?} else if >=26.1 {
+        /*@Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float delta) {
+        *///?} else {
+        /*@Override
+        public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float delta) {
+        *///?}
+            int x = getContentX() + 4, y = getContentY() + 2;
+            Component inUse = Texts.text("profiles.in_use").copy().withStyle(ChatFormatting.GREEN);
+            boolean current = Profiles.inUse(looks);
+            //? if >=26.1 {
+            graphics.text(font, name, x, y, 0xFFFFFFFF);
+            graphics.text(font, detail, x, y + 11, 0xFF9A9A9A);
+            if (current) graphics.text(font, inUse, getContentRight() - 4 - font.width(inUse), y, 0xFFFFFFFF);
+            //?} else {
+            /*graphics.drawString(font, name, x, y, 0xFFFFFFFF);
+            graphics.drawString(font, detail, x, y + 11, 0xFF9A9A9A);
+            if (current) graphics.drawString(font, inUse, getContentRight() - 4 - font.width(inUse), y, 0xFFFFFFFF);
+            *///?}
+        }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+            list.setSelected(this);
+            if (doubled && !Profiles.inUse(looks)) {
+                Setting.apply(looks);
+                refresh();
+            }
+            return true;
+        }
+
+        @Override
+        public Component getNarration() { return Component.translatable("narrator.select", name); }
     }
 }

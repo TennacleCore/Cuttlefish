@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.profile.Profiles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -44,14 +45,28 @@ public final class SettingsScreen extends OptionsSubScreen {
             list.addSmall(settings(group));
             return;
         }
+        AbstractWidget profiles = page(Component.translatable(Texts.key("profiles.current"), current()), () -> new ProfilesScreen(this));
+        profiles.setTooltip(Tooltip.create(Texts.text("profiles.open.hint")));
+        AbstractWidget rules = page(Texts.text("rules.open"), () -> new RulesScreen(this));
+        rules.active = Minecraft.getInstance().level != null;
+        rules.setTooltip(Tooltip.create(Texts.text(rules.active ? "rules.open.hint" : "rules.open.offline")));
+        list.addSmall(profiles, rules);
+        list.addHeader(Texts.group(Setting.Group.GENERAL));
         list.addSmall(settings(Setting.Group.GENERAL));
+        list.addHeader(Texts.text("looks"));
         List<AbstractWidget> pages = new ArrayList<>();
         for (Setting.Group page : Setting.Group.values()) {
             if (page != Setting.Group.GENERAL) pages.add(page(Texts.group(page), () -> new SettingsScreen(this, page)));
         }
-        pages.add(page(Texts.text("profiles.open"), () -> new ProfilesScreen(this)));
-        if (Minecraft.getInstance().level != null) pages.add(page(Texts.text("rules.open"), () -> new RulesScreen(this)));
         list.addSmall(pages);
+    }
+
+    // a lender's, a preset, a saved one, else custom
+    private static Component current() {
+        if (!Profiles.lender().isEmpty()) return Component.literal(Profiles.lender());
+        for (String era : Profiles.ERAS) if (Profiles.inUse(Profiles.era(era))) return Texts.text("profiles.era." + era);
+        for (String name : Profiles.saved()) if (Profiles.inUse(Profiles.load(name))) return Component.literal(name);
+        return Texts.text("profiles.custom");
     }
 
     private static List<AbstractWidget> settings(Setting.Group group) {

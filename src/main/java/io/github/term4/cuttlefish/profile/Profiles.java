@@ -36,6 +36,20 @@ public final class Profiles {
         return looks;
     }
 
+    /** Whether the looks in use are these, an id missing meaning its default. */
+    public static boolean inUse(Map<String, String> looks) {
+        for (Setting setting : Setting.values())
+            if (setting.look() && !setting.value().equals(setting.normal(looks.get(setting.id())))) return false;
+        return true;
+    }
+
+    /** How many looks these set away from their default. */
+    public static int differences(Map<String, String> looks) {
+        int n = 0;
+        for (Setting setting : Setting.values()) if (setting.look() && !setting.normal(looks.get(setting.id())).equals(setting.initial())) n++;
+        return n;
+    }
+
     public static List<String> saved() {
         if (!Files.isDirectory(dir())) return List.of();
         try (Stream<Path> files = Files.list(dir())) {

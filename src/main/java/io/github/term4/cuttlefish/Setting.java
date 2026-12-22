@@ -220,6 +220,12 @@ public enum Setting {
         return true;
     }
 
+    /** What {@code value} would be set as: the default when this version has no such value. */
+    public String normal(@Nullable String value) {
+        if (value == null || !accepts(value)) return initial;
+        return range == null ? value : range.snap(Double.parseDouble(value));
+    }
+
     /** Whether profiles carry it: every look, not whether the server's rules apply. */
     public boolean look() { return this != SERVER_RULES; }
 
