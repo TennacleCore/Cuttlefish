@@ -9,7 +9,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if >=26.3 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.renderer.SubmitNodeCollection;
+import net.minecraft.client.renderer.feature.phase.SimpleFeatureRenderPhase;
+import org.spongepowered.asm.mixin.Final;
+import net.minecraft.client.renderer.feature.phase.TranslucentFeatureRenderPhase;
+import net.minecraft.client.renderer.feature.submit.TranslucentSubmit;
+import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(SubmitNodeCollection.class)
 //?} else if >=26.2 {
@@ -38,6 +45,20 @@ abstract class NameTagMixin {
     }
 
     //? if >=26.3 {
+    @Shadow @Final public SimpleFeatureRenderPhase shadows;
+
+    // 1.8 drew the box and faint text with the bodies, so water, glass, particles and weather behind a tag draw over it;
+    // 26.3 moved them to a pass after everything. The shadow phase runs just before the bright text.
+    @WrapOperation(method = TAG, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/phase/TranslucentFeatureRenderPhase;submit(Lnet/minecraft/client/renderer/feature/submit/TranslucentSubmit;)V"))
+    private void cuttlefish$withTheBodies(TranslucentFeatureRenderPhase phase, TranslucentSubmit submit, Operation<Void> original) {
+        if (NameTags.legacy()) shadows.submit(submit);
+        else original.call(phase, submit);
+    }
+
+    // the solid pass runs before the box, which would dim the text
+    @ModifyExpressionValue(method = "submitNameTagPart", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollection;canRenderAsSolid(Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$Content;)Z"))
+    private boolean cuttlefish$overTheBox(boolean solid) { return solid && !NameTags.legacy(); }
+
     @ModifyExpressionValue(method = TAG, at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
     private float cuttlefish$faint(float alpha) { return NameTags.legacy() ? (NameTags.FAINT_TEXT >>> 24) / 255F : alpha; }
     //?} else {

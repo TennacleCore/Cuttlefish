@@ -243,9 +243,32 @@ public final class ViewLookChecks extends Checks {
         context.runOnClient(client -> Setting.NAME_TAGS.set("1.8"));
         context.waitTicks(1);
         atLeast("1.8 name tag", 50, changed(modern, shot("view", "tag-1.8")));
+        server("fill -3 99 7 3 104 7 light_blue_stained_glass");
+        context.waitTicks(5);
+        shot("view", "tag-1.8-over-glass");
         context.runOnClient(client -> Setting.NAME_TAGS.set("modern"));
+        context.waitTicks(1);
+        shot("view", "tag-modern-over-glass");
+        server("fill -3 99 7 3 104 7 air");
+        //? if >=26.3 {
+        equal("modern tag box after everything", false, seeThroughEmpty());
+        context.runOnClient(client -> Setting.NAME_TAGS.set("1.8"));
+        equal("1.8 tag box with the bodies", true, seeThroughEmpty());
+        context.runOnClient(client -> Setting.NAME_TAGS.set("modern"));
+        //?}
         server("kill @e[type=armor_stand]");
     }
+
+    //? if >=26.3 {
+    private boolean seeThroughEmpty() {
+        return context.computeOnClient(client -> {
+            var tags = new net.minecraft.client.renderer.SubmitNodeCollection(false, new net.minecraft.client.renderer.feature.phase.TranslucentFeatureRenderPhase());
+            tags.submitNameTag(new com.mojang.blaze3d.vertex.PoseStack(), net.minecraft.world.phys.Vec3.ZERO, 0, Component.literal("Cuttlefish"), true, 0xF000F0,
+                    new net.minecraft.client.renderer.state.level.CameraRenderState());
+            return tags.seeThrough.isEmpty();
+        });
+    }
+    //?}
 
     //? if >=26.2 {
     private static net.minecraft.client.gui.components.toasts.ToastManager toasts(Minecraft client) { return client.gui.toastManager(); }
