@@ -1,5 +1,7 @@
 package io.github.term4.cuttlefish.check;
 
+import java.util.List;
+import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.harness.MissTimeAccessor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
@@ -28,6 +30,13 @@ public final class OldClickChecks extends Checks {
         equal("mining_item_use", true, second(o -> o.keyUse, o -> o.keyAttack, this::mining));
         rules();
 
+        context.runOnClient(client -> Setting.DIG_USE.set("1.7"));
+        equal("dig look: right click while mining uses and stops mining", List.of(true, false),
+                second(o -> o.keyAttack, o -> o.keyUse, () -> List.of(player(p -> p.isUsingItem()), mining())));
+        equal("dig look: digging while using only swings", List.of(true, false, true),
+                second(o -> o.keyUse, o -> o.keyAttack, () -> List.of(player(p -> p.isUsingItem()), mining(), swinging())));
+        context.runOnClient(client -> Setting.DIG_USE.set("modern"));
+
         server("tp @a 0.5 100 0.5 0 -90");
         context.waitTicks(10);
         equal("modern wait after a miss", true, missWait() > 0);
@@ -50,6 +59,14 @@ public final class OldClickChecks extends Checks {
         context.getInput().releaseKey(first);
         context.waitTicks(10);
         return seen;
+    }
+
+    private boolean swinging() {
+        //? if >=26.3 {
+        return player(p -> p.isSwinging());
+        //?} else {
+        /*return player(p -> p.swinging);
+        *///?}
     }
 
     private boolean mining() { return context.computeOnClient(client -> client.gameMode.isDestroying()); }

@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.look.DigUse;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemUseAnimation;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if >=26.3 {
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
-import org.objectweb.asm.Opcodes;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 //?} else {
@@ -41,7 +39,7 @@ abstract class UseLookMixin {
 
     @ModifyExpressionValue(method = ARM, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getUseAnimation()Lnet/minecraft/world/item/ItemUseAnimation;"))
     private ItemUseAnimation cuttlefish$swingWhileUsing(ItemUseAnimation animation, @Local(ordinal = 2, argsOnly = true) float attack) {
-        if (Setting.USE_SWING.value().equals("1.7") && DigUse.oldUse(animation)) cuttlefish$swing = attack;
+        if ((Setting.USE_SWING.value().equals("1.7") || DigUse.hitting()) && DigUse.oldUse(animation)) cuttlefish$swing = attack;
         return animation;
     }
 
@@ -53,24 +51,4 @@ abstract class UseLookMixin {
         cuttlefish$swing = Float.NaN;
         applyItemArmAttackTransform(pose, arm, attack);
     }
-
-    //? if >=26.3 {
-    @ModifyExpressionValue(method = ARM, at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;isUsingItem:Z", opcode = Opcodes.GETFIELD))
-    private boolean cuttlefish$digUsing(boolean using) { return using || DigUse.active(); }
-
-    @ModifyExpressionValue(method = ARM, at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/state/level/FirstPersonHandsAndItemsRenderState;useItemRemainingTicks:I", opcode = Opcodes.GETFIELD))
-    private int cuttlefish$digTicks(int ticks) { return DigUse.active() ? DigUse.remaining() : ticks; }
-
-    @ModifyExpressionValue(method = ARM, at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;useItemHand:Lnet/minecraft/world/InteractionHand;", opcode = Opcodes.GETFIELD))
-    private InteractionHand cuttlefish$digHand(InteractionHand hand) { return DigUse.active() ? InteractionHand.MAIN_HAND : hand; }
-    //?} else {
-    /*@ModifyExpressionValue(method = ARM, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;isUsingItem()Z"))
-    private boolean cuttlefish$digUsing(boolean using) { return using || DigUse.active(); }
-
-    @ModifyExpressionValue(method = ARM, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;getUseItemRemainingTicks()I"))
-    private int cuttlefish$digTicks(int ticks) { return DigUse.active() ? DigUse.remaining() : ticks; }
-
-    @ModifyExpressionValue(method = ARM, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;getUsedItemHand()Lnet/minecraft/world/InteractionHand;"))
-    private InteractionHand cuttlefish$digHand(InteractionHand hand) { return DigUse.active() ? InteractionHand.MAIN_HAND : hand; }
-    *///?}
 }

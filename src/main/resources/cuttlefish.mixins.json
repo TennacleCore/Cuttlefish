@@ -55,6 +55,7 @@
     "look.NameTagMixin",
     "look.LoadingMixin",
     "look.ToastMixin",
+    "look.DigHitMixin",
     "look.ButtonTextMixin",
     "look.DebugLookMixin",
     "look.ListCenterMixin",

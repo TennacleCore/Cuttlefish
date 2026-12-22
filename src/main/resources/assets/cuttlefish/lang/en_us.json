@@ -26,7 +26,7 @@
   "cuttlefish.use_swing": "Swing While Using",
   "cuttlefish.use_swing.hint": "1.7 shows a swing on top of blocking, eating or drawing a bow.",
   "cuttlefish.dig_use": "Use While Digging",
-  "cuttlefish.dig_use.hint": "Holding right click while you dig shows your item in use, as 1.7 did. Only the look: nothing is used.",
+  "cuttlefish.dig_use.hint": "Right click while you dig, or dig while you use, and you block, eat or draw for real while your arm swings at the block, as 1.7 looked. Nothing is mined unless the server allows 1.7 mining.",
   "cuttlefish.rod_line": "Fishing Line",
   "cuttlefish.rod_line.hint": "Where the fishing line leaves your rod, and how thick it is. The old lines are always 2 pixels wide.",
   "cuttlefish.thin_rod_line": "Thin fishing line",
