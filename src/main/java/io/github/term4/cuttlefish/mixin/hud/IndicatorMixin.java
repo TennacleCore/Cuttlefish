@@ -29,8 +29,8 @@ abstract class IndicatorMixin {
     *///?}
 
     @ModifyExpressionValue(method = CROSSHAIR, at = @At(value = "FIELD", target = "Lnet/minecraft/client/AttackIndicatorStatus;CROSSHAIR:Lnet/minecraft/client/AttackIndicatorStatus;"))
-    private @Nullable AttackIndicatorStatus cuttlefish$crosshair(AttackIndicatorStatus status) { return Rule.ATTACK_INDICATOR_OFF.on() ? null : status; }
+    private @Nullable AttackIndicatorStatus cuttlefish$crosshair(AttackIndicatorStatus status) { return Rule.ATTACK_INDICATOR_OFF.shown() ? null : status; }
 
     @ModifyExpressionValue(method = HOTBAR, at = @At(value = "FIELD", target = "Lnet/minecraft/client/AttackIndicatorStatus;HOTBAR:Lnet/minecraft/client/AttackIndicatorStatus;"))
-    private @Nullable AttackIndicatorStatus cuttlefish$hotbar(AttackIndicatorStatus status) { return Rule.ATTACK_INDICATOR_OFF.on() ? null : status; }
+    private @Nullable AttackIndicatorStatus cuttlefish$hotbar(AttackIndicatorStatus status) { return Rule.ATTACK_INDICATOR_OFF.shown() ? null : status; }
 }

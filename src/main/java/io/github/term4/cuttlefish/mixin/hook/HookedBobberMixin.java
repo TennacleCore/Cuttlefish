@@ -19,7 +19,7 @@ abstract class HookedBobberMixin {
 
     @ModifyReturnValue(method = SHOWN, at = @At("RETURN"))
     private boolean cuttlefish$hooked(boolean shown, FishingHook hook) {
-        if (!shown || !Rule.HIDE_ROD_BOBBER.on()) return shown;
+        if (!shown || !Rule.HIDE_ROD_BOBBER.shown()) return shown;
         Minecraft client = Minecraft.getInstance();
         return hook.getHookedIn() == null || hook.getHookedIn() != client.getCameraEntity() || !client.options.getCameraType().isFirstPerson();
     }

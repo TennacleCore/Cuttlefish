@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.profile;
 
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.rule.Rule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -138,6 +139,19 @@ class ProfilesTest {
         assertFalse(Setting.ESCAPE.on());
         assertEquals(0, told.get());
         assertEquals(before, Files.exists(file) ? Files.readString(file) : "", "nothing saved");
+    }
+
+    @Test
+    void serverRulesLayOverLooks() {
+        Rule.set(Map.of());
+        assertFalse(Rule.LEGACY_CRITS.shown());
+        Setting.CRIT_PARTICLES.set("1.8");
+        assertTrue(Rule.LEGACY_CRITS.shown(), "the player's own look");
+        Setting.CRIT_PARTICLES.set("modern");
+        Rule.set(Map.of("legacy_crits", Map.of()));
+        assertTrue(Rule.LEGACY_CRITS.shown(), "the server's");
+        Rule.set(Map.of());
+        assertFalse(Setting.SERVER_LOOKS.look(), "not in profiles");
     }
 
     @Test

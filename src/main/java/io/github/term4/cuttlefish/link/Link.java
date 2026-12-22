@@ -114,11 +114,25 @@ public final class Link {
     }
 
     private static void obey(Want want) {
-        apply(Picks.apply(server(), refuses() ? want.refused(Rule.active()) : want.rules(), want.choices(), want.required()));
+        Map<String, Map<String, Double>> rules = new LinkedHashMap<>(refuses() ? want.refused(Rule.active()) : want.rules());
+        // visual rules ride the looks switch, not the rules one
+        want.rules().forEach((id, values) -> {
+            Rule rule = Rule.byId(id);
+            if (rule == null || !rule.visual()) return;
+            if (Setting.SERVER_LOOKS.on()) rules.put(id, values);
+            else rules.remove(id);
+        });
+        apply(Picks.apply(server(), rules, want.choices(), want.required()));
         if (!ClientPlayNetworking.canSend(ACK)) return;
+        // a look of the player's own does what the server asked as well
+        List<String> applied = new ArrayList<>();
         Map<String, Map<String, Double>> running = new TreeMap<>();
-        for (Rule rule : Rule.values()) if (rule.on()) running.put(rule.id(), rule.numbers());
-        send(ACK, new Ack(want.seq(), Rule.active(), refuses(), running).encode());
+        for (Rule rule : Rule.values()) {
+            if (!rule.on() && !(want.rules().containsKey(rule.id()) && rule.shown())) continue;
+            applied.add(rule.id());
+            running.put(rule.id(), rule.numbers());
+        }
+        send(ACK, new Ack(want.seq(), applied, refuses(), running).encode());
     }
 
     /** Singleplayer with no server of ours speaking: every rule is the player's. */

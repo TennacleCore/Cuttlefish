@@ -19,7 +19,7 @@ abstract class CritMixin {
 
     @ModifyVariable(method = "attackVisualEffects", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private boolean cuttlefish$crits(boolean critical, Entity target, boolean sameCritical, boolean sweep, boolean fullStrength, boolean stab, float magic) {
-        if (stab || !Rule.LEGACY_CRITS.on() || !((Object) this instanceof LocalPlayer self)) return critical;
+        if (stab || !Rule.LEGACY_CRITS.shown() || !((Object) this instanceof LocalPlayer self)) return critical;
         return target instanceof LivingEntity && self.fallDistance > 0 && !self.onGround() && !self.onClimbable() && !self.isInWater()
                 && !self.hasEffect(MobEffects.BLINDNESS) && !self.isPassenger();
     }
@@ -29,7 +29,7 @@ abstract class CritMixin {
     private float cuttlefish$sparkles(float magic, Entity target, boolean critical, boolean sweep, boolean fullStrength, boolean stab, float sameMagic) {
         if (!((Object) this instanceof LocalPlayer self)) return magic;
         if (Setting.ALWAYS_SHARP.on() && target instanceof LivingEntity) return Math.max(magic, 1);
-        if (!Rule.LEGACY_CRITS.on()) return magic;
+        if (!Rule.LEGACY_CRITS.shown()) return magic;
         var enchantment = self.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Enchantments.SHARPNESS);
         return enchantment.map(e -> Math.max(magic, EnchantmentHelper.getItemEnchantmentLevel(e, self.getMainHandItem()))).orElse(magic);
     }

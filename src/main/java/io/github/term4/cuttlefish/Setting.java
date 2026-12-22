@@ -25,6 +25,8 @@ public enum Setting {
 
     /** Off plays as vanilla, and a server may keep the player out of a game that needs its rules. */
     SERVER_RULES("true", "false"),
+    /** Off keeps a server's visual rules from laying over the player's own looks. */
+    SERVER_LOOKS("true", "false"),
     /** A particle's picture follows the frame, not the tick. */
     SMOOTH_PARTICLES("true", "false"),
     /** How the camera sneaks. The aim is the server's alone. */
@@ -47,6 +49,14 @@ public enum Setting {
     SNEAK_POSE("modern", "1.7"),
     /** Modern lowers every sneaking body 2 pixels; 1.7 and 1.8 lowered everyone's but the player's own. */
     OWN_SNEAK("modern", "1.8"),
+    /** 1.8 lets a sprinting hit crit and sparkles Sharpness on players. Only the particles: damage is the server's. */
+    CRIT_PARTICLES("modern", "1.8"),
+    /** 1.8 breaks a snowball or egg on a block itself, without waiting for the server. */
+    IMPACT_PARTICLES("modern", "1.8"),
+    /** 1.8 has none, whatever the video setting, so it can't flash at an item switch. */
+    ATTACK_INDICATOR("modern", "1.8"),
+    /** A bobber hooked into you is not drawn in first person. No version did this. */
+    HIDE_ROD_BOBBER("false", "true"),
     /** 1.7 flashes the hearts while the player can't be hurt again. */
     HEARTS("modern", "1.7"),
     /** Where held items sit, in first and third person. */
@@ -185,17 +195,17 @@ public enum Setting {
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
     /** Where the settings screens show it. */
-    /** MECHANICS holds the one switch that isn't a look. */
+    /** MECHANICS holds the switches about the server, which aren't looks. */
     public enum Group { CAMERA, HANDS, BODIES, WORLD, SCREENS, MECHANICS }
 
     public Group group() {
         return switch (this) {
-            case SERVER_RULES -> Group.MECHANICS;
+            case SERVER_RULES, SERVER_LOOKS -> Group.MECHANICS;
             case SNEAK_CAMERA, HURT_TILT, CAMERA, CROSSHAIR, MINIMAL_BOB -> Group.CAMERA;
-            case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
-            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, OWN_SNEAK, DEATH_LIMBS, DEATH_TOPPLE, BOW_ARM, CAPE, NAME_TAGS, ALWAYS_SHARP -> Group.BODIES;
-            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, CLOUDS, SKY, SMOOTH_PARTICLES -> Group.WORLD;
-            case HEARTS, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, HITBOXES, PANORAMA, MENU_BUTTONS, ESCAPE, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
+            case ITEM_DIP, COOLDOWN_DIP, HELD_ITEM, USE_SWING, DIG_USE, ROD_LINE, THIN_ROD_LINE, CAST_ROD, HIDE_ROD_BOBBER, GLINT, ARM_ANGLE, HAND_BOB, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z -> Group.HANDS;
+            case HEAD_TURN, HURT_TINT, BODY_TURN, SNEAK_POSE, OWN_SNEAK, DEATH_LIMBS, DEATH_TOPPLE, CRIT_PARTICLES, BOW_ARM, CAPE, NAME_TAGS, ALWAYS_SHARP -> Group.BODIES;
+            case FOG, WATER, SHADING, LIGHTMAP, OUTLINE, ROTATIONS, CRACKS, FLAMES, FAST_GRASS, BLOCK_TEXTURES, DROPPED_ITEMS, IMPACT_PARTICLES, CLOUDS, SKY, SMOOTH_PARTICLES -> Group.WORLD;
+            case HEARTS, ATTACK_INDICATOR, RARITY, DURABILITY, USE_ICONS, LOADING, TOASTS, TITLE, CHAT, INVENTORY, DEBUG_SCREEN, HITBOXES, PANORAMA, MENU_BUTTONS, ESCAPE, TOOLTIPS, SLOT_HOVER, WIDGETS, TEXT -> Group.SCREENS;
         };
     }
 
@@ -228,7 +238,7 @@ public enum Setting {
         if (range != null) value = range.snap(Double.parseDouble(value));
         if (value.equals(this.value)) return false;
         this.value = value;
-        if (this == SERVER_RULES) Link.refusalChanged();
+        if (this == SERVER_RULES || this == SERVER_LOOKS) Link.refusalChanged();
         for (Consumer<Setting> watcher : watchers) watcher.accept(this);
         return true;
     }
@@ -239,8 +249,8 @@ public enum Setting {
         return range == null ? value : range.snap(Double.parseDouble(value));
     }
 
-    /** Whether profiles carry it: every look, not whether the server's rules apply. */
-    public boolean look() { return this != SERVER_RULES; }
+    /** Whether profiles carry it: every look, not the switches about the server. */
+    public boolean look() { return this != SERVER_RULES && this != SERVER_LOOKS; }
 
     /** This look as {@code era} had it: the era's own option, 1.8's for 1.7 where they match, else the default. */
     public String era(String era) {
@@ -347,7 +357,13 @@ public enum Setting {
             }
         }
         base = saved.getProperty("base", "");
+        // a look the file predates starts as its base era had it
+        String era = base.startsWith("era:") ? base.substring("era:".length()) : null;
         for (Setting setting : values()) {
+            if (era != null && setting.look() && saved.getProperty(setting.id()) == null) {
+                setting.value = setting.era(era);
+                continue;
+            }
             String was = saved.getProperty(setting.id(), "");
             setting.value = !setting.accepts(was) ? setting.initial : setting.range == null ? was : setting.range.snap(Double.parseDouble(was));
         }

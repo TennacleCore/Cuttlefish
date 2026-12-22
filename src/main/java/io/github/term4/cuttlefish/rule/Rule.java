@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish.rule;
 
+import io.github.term4.cuttlefish.Setting;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -15,7 +16,7 @@ public enum Rule {
     /** Armor used from the hand only fills an empty slot. */
     ARMOR_SWAP_OFF,
     /** At the crosshair and the hotbar, whatever the player's option. */
-    ATTACK_INDICATOR_OFF,
+    ATTACK_INDICATOR_OFF(Setting.ATTACK_INDICATOR),
     /** No crouching on its own where standing does not fit. */
     AUTO_SNEAK_OFF,
     BED_BOUNCE_OFF,
@@ -30,12 +31,12 @@ public enum Rule {
     GLIDE_OFF,
     GLIDE_POSE_OFF,
     /** A bobber hooked into you is not drawn in first person. No version does this. */
-    HIDE_ROD_BOBBER,
+    HIDE_ROD_BOBBER(Setting.HIDE_ROD_BOBBER),
     HONEY_OFF,
     /** Health, hunger, armor, air and experience; the hotbar stays. */
     HUD_BARS_OFF,
     /** Snowballs and eggs break on a block without the server's word. */
-    IMPACT_PARTICLES,
+    IMPACT_PARTICLES(Setting.IMPACT_PARTICLES),
     /** Starts an item use while mining, as 1.7 does. */
     LEFT_CLICK_ITEM_USE,
     /** 1.8 swings, then attacks; a Knockback sword slows its holder without a sprint. */
@@ -47,7 +48,7 @@ public enum Rule {
     /** X before Z, a step up in two tries, boxes that meet exactly, cobwebs, and the push out of a wall. */
     LEGACY_COLLISION,
     /** A sprint is no bar to a crit, and Sharpness sparkles on a player you hit. */
-    LEGACY_CRITS,
+    LEGACY_CRITS(Setting.CRIT_PARTICLES),
     /** A dropped item leaves the hand when the server says so. */
     LEGACY_DROP,
     /** Places no fire of its own; the server's comes back. */
@@ -106,13 +107,19 @@ public enum Rule {
 
     private final String id = name().toLowerCase(Locale.ROOT);
     private final Map<String, Double> defaults;
+    private final @Nullable Setting look;
     private volatile Map<String, Double> values;
     private volatile boolean on;
 
     Rule() { this(Map.of()); }
 
-    Rule(Map<String, Double> defaults) {
+    Rule(Map<String, Double> defaults) { this(defaults, null); }
+
+    Rule(Setting look) { this(Map.of(), look); }
+
+    Rule(Map<String, Double> defaults, @Nullable Setting look) {
         this.defaults = defaults;
+        this.look = look;
         this.values = defaults;
     }
 
@@ -120,7 +127,10 @@ public enum Rule {
 
     public boolean on() { return on; }
 
-    /** Changes only what the player sees; the rest change how the game plays. */
+    /** On by the server's word, or by the player's own look of it: a server only lays over a look, never takes one away. */
+    public boolean shown() { return on || look != null && !look.value().equals(look.initial()); }
+
+    /** Changes only what the player sees, so {@link Setting#SERVER_LOOKS} decides it; the rest change how the game plays. */
     public boolean visual() {
         return switch (this) {
             case ATTACK_INDICATOR_OFF, HUD_BARS_OFF, HIDE_ROD_BOBBER, IMPACT_PARTICLES, LEGACY_CRITS -> true;

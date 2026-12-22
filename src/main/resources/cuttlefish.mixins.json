@@ -140,6 +140,7 @@
     "move.PlayerMixin",
     "move.SlimeMixin",
     "move.WebMixin",
+    "other.ImpactEchoMixin",
     "other.ImpactMixin",
     "other.InterpolationMixin",
     "place.BucketMixin",

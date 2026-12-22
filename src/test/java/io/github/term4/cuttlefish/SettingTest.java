@@ -72,6 +72,13 @@ class SettingTest {
     }
 
     @Test
+    void newLooksStartAsTheBaseEra() throws IOException {
+        Setting.load(Files.writeString(dir.resolve("old"), "base=era\\:1.8\nfog=modern\n"));
+        assertEquals("1.8", Setting.CRIT_PARTICLES.value());
+        assertEquals("modern", Setting.FOG.value(), "what the file says stands");
+    }
+
+    @Test
     void eras() {
         assertEquals("1.8", Setting.TOOLTIPS.era("1.7"), "1.7 matches 1.8");
         assertEquals("modern", Setting.HURT_TINT.era("1.8"), "1.8 matches modern");
