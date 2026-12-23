@@ -209,7 +209,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.waitForScreen(BindingsScreen.class);
         equal("picked everywhere", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 games: Pure modern"), "the 1.8 row again");
-        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Net 1.8 (this server's)"), "the server's");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Net 1.8"), "the server's");
         equal("the server's kept for it", Base.server("Net 1.8"), context.computeOnClient(client -> Bindings.get(Bindings.onServer("local", "1.8"))));
         equal("everywhere untouched", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
         context.setScreen(() -> null);
@@ -252,8 +252,8 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.waitForScreen(BindingsScreen.class);
         context.takeScreenshot("bindings-game");
         ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("1.8 games: "), "the 1.8 row");
-        equal("the server's 1.8 under 1.8", true, context.computeOnClient(client -> shows(client, "Net 1.8 (this server's)")));
-        equal("only 1.8 profiles under 1.8", false, context.computeOnClient(client -> shows(client, "CTS (this server's)")));
+        equal("the server's 1.8 under 1.8", true, context.computeOnClient(client -> shows(client, "Net 1.8")));
+        equal("only 1.8 profiles under 1.8", false, context.computeOnClient(client -> shows(client, "CTS")));
         context.setScreen(() -> new BindingsScreen(null));
         context.waitForScreen(BindingsScreen.class);
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Server's picks: Ignore"), "the server's picks");

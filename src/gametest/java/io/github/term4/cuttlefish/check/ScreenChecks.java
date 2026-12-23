@@ -128,11 +128,9 @@ public final class ScreenChecks extends Checks {
     /** {@code last}: the lowest match on the page, where an earlier row shows the same words. */
     public static void click(ClientGameTestContext context, Predicate<Button> which, String what, boolean last) {
         context.waitTicks(1); // a list row takes its place only once drawn
+        if (context.computeOnClient(client -> intoView(find(client, which, what, last)))) context.waitTicks(2);
         double[] at = context.computeOnClient(client -> {
-            List<Button> found = widgets(screen(client)).filter(Button.class::isInstance).map(Button.class::cast)
-                    .filter(b -> visible(b) && b.active && which.test(b)).toList();
-            if (found.isEmpty()) throw new AssertionError("no " + what);
-            Button button = last ? found.getLast() : found.getFirst();
+            Button button = find(client, which, what, last);
             double scale = (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth();
             return new double[] {(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
         });
@@ -144,6 +142,25 @@ public final class ScreenChecks extends Checks {
     /** Every button's words on the screen, drawn or scrolled away. */
     public static List<String> labels(Minecraft client) {
         return widgets(screen(client)).filter(Button.class::isInstance).map(b -> ((Button) b).getMessage().getString()).toList();
+    }
+
+    private static Button find(Minecraft client, Predicate<Button> which, String what, boolean last) {
+        List<Button> found = widgets(screen(client)).filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> visible(b) && b.active && which.test(b)).toList();
+        if (found.isEmpty()) throw new AssertionError("no " + what);
+        return last ? found.getLast() : found.getFirst();
+    }
+
+    /** Scrolls the list holding {@code button} to it; false when it already shows. */
+    private static boolean intoView(Button button) {
+        Minecraft client = Minecraft.getInstance();
+        for (AbstractScrollArea area : widgets(screen(client)).filter(AbstractScrollArea.class::isInstance).map(AbstractScrollArea.class::cast).toList()) {
+            if (button.getY() >= area.getY() && button.getBottom() <= area.getBottom()) continue;
+            if (widgets(area).noneMatch(widget -> widget == button)) continue;
+            area.setScrollAmount(area.scrollAmount() + button.getY() - area.getY() - 4);
+            return true;
+        }
+        return false;
     }
 
     /** Every list on the screen to its end; a row only takes its place once drawn. */

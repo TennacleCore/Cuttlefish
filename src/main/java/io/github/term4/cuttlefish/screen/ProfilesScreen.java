@@ -26,7 +26,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.util.Map;
 import java.util.Objects;
 
-/** The presets, the player's saved profiles and the server's, in a list like the world list. */
+/** The built-in profiles, the player's and the server's, in a list like the world list. */
 public final class ProfilesScreen extends Screen {
 
     private static final int ROW = 100;
@@ -145,14 +145,14 @@ public final class ProfilesScreen extends Screen {
 
         void fill(@Nullable String selected) {
             clearEntries();
-            for (var listed : Profiles.listed())
-                add(new Choice("server:" + listed.name(), Texts.base(Base.server(listed.name())), Texts.text("profiles.listed.detail"), null), selected);
             for (String era : Profiles.ERAS)
                 add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), null), selected);
             for (String name : Profiles.saved()) {
                 Map<String, String> looks = Profiles.load(name);
                 add(new Choice("saved:" + name, Component.literal(name), Component.translatable(Texts.key("profiles.saved.detail"), Profiles.differences(looks)), name), selected);
             }
+            for (var listed : Profiles.listed())
+                add(new Choice("server:" + listed.name(), Component.literal(listed.name()), Texts.text("profiles.listed.detail"), null), selected);
         }
 
         private void add(Choice choice, @Nullable String selected) {
@@ -173,7 +173,7 @@ public final class ProfilesScreen extends Screen {
     private final class Choice extends ObjectSelectionList.Entry<Choice> {
 
         final String id;
-        final Component name, detail;
+        final Component name, detail, source;
         final Base base;
         final @Nullable String saved;
 
@@ -182,6 +182,7 @@ public final class ProfilesScreen extends Screen {
             this.name = name;
             this.detail = detail;
             this.base = Objects.requireNonNull(Base.decode(id));
+            this.source = Texts.source(base.kind());
             this.saved = saved;
         }
 
@@ -204,10 +205,12 @@ public final class ProfilesScreen extends Screen {
             //? if >=26.1 {
             graphics.text(font, name, x, y, 0xFFFFFFFF);
             graphics.text(font, detail, x, y + 11, 0xFF9A9A9A);
+            graphics.text(font, source, getContentRight() - 4 - font.width(source), y + 11, 0xFFFFFFFF);
             if (current) graphics.text(font, inUse, getContentRight() - 4 - font.width(inUse), y, 0xFFFFFFFF);
             //?} else {
             /*graphics.drawString(font, name, x, y, 0xFFFFFFFF);
             graphics.drawString(font, detail, x, y + 11, 0xFF9A9A9A);
+            graphics.drawString(font, source, getContentRight() - 4 - font.width(source), y + 11, 0xFFFFFFFF);
             if (current) graphics.drawString(font, inUse, getContentRight() - 4 - font.width(inUse), y, 0xFFFFFFFF);
             *///?}
         }

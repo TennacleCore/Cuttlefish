@@ -7,6 +7,7 @@ import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.profile.Base;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import java.io.InputStreamReader;
@@ -46,6 +47,15 @@ public final class Texts {
             case ERA -> text("profiles.era." + base.name());
             case SAVED, LENT -> Component.literal(base.name());
             case SERVER -> Component.translatable(key("bindings.listed"), base.name());
+        };
+    }
+
+    /** Where a profile comes from, colored the same on every screen. */
+    public static Component source(Base.Kind kind) {
+        return switch (kind) {
+            case ERA -> text("profiles.source.built_in").copy().withStyle(ChatFormatting.GRAY);
+            case SAVED -> text("profiles.source.yours").copy().withStyle(ChatFormatting.AQUA);
+            case SERVER, LENT -> text("profiles.source.server").copy().withStyle(ChatFormatting.GOLD);
         };
     }
 
