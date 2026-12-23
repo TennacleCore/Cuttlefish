@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.profile.Base;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -37,6 +38,14 @@ public final class Texts {
             case "false" -> CommonComponents.OPTION_OFF;
             case "server", "modern" -> text("value." + value);
             default -> Component.literal(value);
+        };
+    }
+
+    public static Component base(Base base) {
+        return switch (base.kind()) {
+            case ERA -> text("profiles.era." + base.name());
+            case SAVED, LENT -> Component.literal(base.name());
+            case SERVER -> Component.translatable(key("bindings.listed"), base.name());
         };
     }
 

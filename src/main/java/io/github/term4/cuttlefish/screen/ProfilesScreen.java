@@ -26,13 +26,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.util.Map;
 import java.util.Objects;
 
-/** The presets, the player's saved profiles and a server's lent one, in a list like the world list. */
+/** The presets, the player's saved profiles and the server's, in a list like the world list. */
 public final class ProfilesScreen extends Screen {
 
     private static final int ROW = 100;
 
     private final @Nullable Screen before;
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 60);
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 84);
     private Choices list;
     private Button use, delete;
 
@@ -48,13 +48,19 @@ public final class ProfilesScreen extends Screen {
         LinearLayout footer = layout.addToFooter(LinearLayout.vertical().spacing(4));
         footer.defaultCellSetting().alignHorizontallyCenter();
 
-        String lender = Profiles.lender();
-        if (!lender.isEmpty()) {
-            layout.setFooterHeight(96);
-            footer.addChild(new StringWidget(Component.translatable(Texts.key("profiles.borrowed"), lender).withStyle(ChatFormatting.YELLOW), font));
+        if (Setting.borrowed()) {
+            layout.setFooterHeight(120);
+            footer.addChild(new StringWidget(visit().withStyle(ChatFormatting.YELLOW), font));
             LinearLayout lent = footer.addChild(LinearLayout.horizontal().spacing(4));
-            lent.addChild(button("profiles.keep", 152, Profiles::keep));
-            lent.addChild(button("profiles.give_back", 152, Profiles::giveBack));
+            // the banner goes with the visit
+            lent.addChild(Button.builder(Texts.text("profiles.keep"), b -> {
+                Profiles.keep();
+                SettingsScreen.open(new ProfilesScreen(before));
+            }).width(152).build());
+            lent.addChild(Button.builder(Texts.text("profiles.give_back"), b -> {
+                Profiles.giveBack();
+                SettingsScreen.open(new ProfilesScreen(before));
+            }).width(152).build());
         }
 
         LinearLayout first = footer.addChild(LinearLayout.horizontal().spacing(4));
@@ -78,7 +84,9 @@ public final class ProfilesScreen extends Screen {
             refresh();
             b.setMessage(Texts.text("profiles.pasted"));
         }).width(ROW).build());
-        second.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(ROW).build());
+        second.addChild(Button.builder(Texts.text("profiles.games"), b -> SettingsScreen.open(new BindingsScreen(this, false)))
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Texts.text("profiles.games.hint"))).width(ROW).build());
+        footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(200).build());
 
         layout.visitWidgets(this::addRenderableWidget);
         repositionElements();
@@ -93,6 +101,14 @@ public final class ProfilesScreen extends Screen {
 
     @Override
     public void onClose() { SettingsScreen.open(before); }
+
+    private static net.minecraft.network.chat.MutableComponent visit() {
+        String lender = Profiles.lender(), game = Profiles.boundFor();
+        if (!lender.isEmpty()) return Component.translatable(Texts.key("profiles.borrowed"), lender);
+        Component profile = Texts.base(Profiles.base());
+        return game.isEmpty() ? Component.translatable(Texts.key("profiles.visit"), profile)
+                : Component.translatable(Texts.key("profiles.bound"), profile, game);
+    }
 
     private Button button(String key, int width, Runnable action) {
         return Button.builder(Texts.text(key), b -> {
@@ -129,6 +145,8 @@ public final class ProfilesScreen extends Screen {
 
         void fill(@Nullable String selected) {
             clearEntries();
+            for (var listed : Profiles.listed())
+                add(new Choice("server:" + listed.name(), Texts.base(Base.server(listed.name())), Texts.text("profiles.listed.detail"), null), selected);
             for (String era : Profiles.ERAS)
                 add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), null), selected);
             for (String name : Profiles.saved()) {

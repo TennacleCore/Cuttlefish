@@ -3,6 +3,9 @@ package io.github.term4.cuttlefish;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.term4.cuttlefish.profile.Profiles;
+import io.github.term4.cuttlefish.screen.Texts;
+import io.github.term4.cuttlefish.protocol.GameContext;
+import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Screens;
 import io.github.term4.cuttlefish.screen.ProfilesScreen;
@@ -36,6 +39,8 @@ final class CuttlefishCommand {
     private static LiteralArgumentBuilder<FabricClientCommandSource> tree(String name) {
         LiteralArgumentBuilder<FabricClientCommandSource> root = literal(name).executes(context -> {
             List<String> on = Rule.active();
+            GameContext game = Link.context();
+            if (game != null) context.getSource().sendFeedback(Component.translatable(Texts.key("command.game"), game.name(), game.era()));
             context.getSource().sendFeedback(Component.literal(on.isEmpty()
                     ? "Cuttlefish " + Cuttlefish.version() + ": this server has nothing on"
                     : "Cuttlefish " + Cuttlefish.version() + ": " + String.join(", ", on)));

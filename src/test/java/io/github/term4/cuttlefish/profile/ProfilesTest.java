@@ -2,6 +2,8 @@ package io.github.term4.cuttlefish.profile;
 
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.protocol.GameContext;
+import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.rule.Rule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -27,6 +30,9 @@ class ProfilesTest {
     @BeforeEach
     void fresh() {
         Cuttlefish.config(dir);
+        Bindings.load(dir.resolve("bindings.properties"));
+        Bindings.unpin();
+        Profiles.list(List.of());
         Setting.apply(Profiles.era("modern"));
         Setting.base("");
     }
@@ -189,5 +195,61 @@ class ProfilesTest {
         assertNull(Base.decode("era:1.6"));
         assertNull(Base.decode("nonsense"));
         assertNull(Base.decode("saved:"));
+    }
+
+    private static final GameContext BRIDGE = new GameContext("bridge", "Bridge", "1.8");
+
+    @Test
+    void mostSpecificWins() {
+        assertNull(Bindings.resolve("net", BRIDGE));
+        Bindings.set(Bindings.everywhere("1.8"), Base.era("1.7"));
+        assertEquals(Base.era("1.7"), Bindings.resolve("net", BRIDGE));
+        Bindings.set(Bindings.onServer("net", "1.8"), Base.era("modern"));
+        assertEquals(Base.era("modern"), Bindings.resolve("net", BRIDGE));
+        Bindings.set(Bindings.game("net", "bridge"), Base.saved("Gone"));
+        assertEquals(Base.era("modern"), Bindings.resolve("net", BRIDGE), "a deleted profile is skipped");
+
+        Profiles.list(List.of(new ServerProfiles.Listed("Net 1.8", "1.8", Map.of("fog", "1.7"))));
+        Bindings.set(Bindings.game("net", "bridge"), Base.server("Net 1.8"));
+        assertEquals(Base.server("Net 1.8"), Bindings.resolve("net", BRIDGE));
+        Map<String, String> listed = Profiles.looks(Base.server("Net 1.8"));
+        assertEquals("1.7", listed.get("fog"));
+        assertEquals(Profiles.era("1.8").get("glint"), listed.get("glint"), "the rest is the era's");
+
+        assertEquals(Base.era("1.7"), Bindings.resolve("other", BRIDGE));
+        assertNull(Bindings.resolve("net", null));
+    }
+
+    @Test
+    void bindingFollowsTheGame() {
+        Bindings.set(Bindings.everywhere("1.8"), Base.era("1.8"));
+        Profiles.follow(Bindings.resolve("net", BRIDGE), "Bridge");
+        assertEquals(Profiles.era("1.8").get("glint"), Setting.GLINT.value());
+        assertEquals("Bridge", Profiles.boundFor());
+
+        Profiles.edit(Setting.FOG, "1.7");
+        assertEquals(Base.saved("My 1.8"), Profiles.base());
+        assertEquals(Base.saved("My 1.8"), Bindings.get(Bindings.everywhere("1.8")), "the binding follows the copy");
+
+        Profiles.follow(null, "");
+        assertEquals("modern", Setting.FOG.value(), "the player's own come back");
+        assertEquals("", Profiles.boundFor());
+        assertEquals("1.7", Profiles.load("My 1.8").get("fog"));
+
+        Profiles.follow(Bindings.resolve("net", BRIDGE), "Bridge");
+        assertEquals("1.7", Setting.FOG.value());
+    }
+
+    @Test
+    void aPinHolds() {
+        Bindings.set(Bindings.everywhere("1.8"), Base.era("1.8"));
+        Profiles.follow(Bindings.resolve("net", BRIDGE), "Bridge");
+        Profiles.giveBack();
+        assertEquals("modern", Setting.FOG.value());
+        Profiles.follow(Bindings.resolve("net", BRIDGE), "Bridge");
+        assertEquals("modern", Setting.FOG.value(), "picked by hand this visit");
+        Bindings.unpin();
+        Profiles.follow(Bindings.resolve("net", BRIDGE), "Bridge");
+        assertEquals(Profiles.era("1.8").get("fog"), Setting.FOG.value());
     }
 }

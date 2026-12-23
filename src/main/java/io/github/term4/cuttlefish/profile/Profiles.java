@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.profile;
 
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -28,6 +29,9 @@ public final class Profiles {
 
     private static volatile String lender = "";
     private static volatile Map<String, String> lent = Map.of();
+    private static volatile List<ServerProfiles.Listed> listed = List.of();
+    /** The game a binding picked the looks in use for. */
+    private static volatile String boundFor = "";
     private static @Nullable Base cachedBase;
     private static String cachedText = "";
     private static Map<String, String> cachedLooks = Map.of();
@@ -48,6 +52,17 @@ public final class Profiles {
             case ERA -> era(base.name());
             case SAVED -> load(base.name());
             case LENT -> lent;
+            case SERVER -> listedLooks(base.name());
+        };
+    }
+
+    /** Whether {@code base} can be used now. */
+    public static boolean exists(Base base) {
+        return switch (base.kind()) {
+            case ERA -> ERAS.contains(base.name());
+            case SAVED -> valid(base.name()) && Files.exists(file(base.name()));
+            case LENT -> false;
+            case SERVER -> listed(base.name()) != null;
         };
     }
 
@@ -58,7 +73,8 @@ public final class Profiles {
         Base base = Base.decode(text);
         boolean gone = base == null
                 || base.kind() == Base.Kind.SAVED && !Files.exists(file(base.name()))
-                || base.kind() == Base.Kind.LENT && !Setting.borrowed();
+                || base.kind() == Base.Kind.LENT && !Setting.borrowed()
+                || base.kind() == Base.Kind.SERVER && (!Setting.borrowed() || listed(base.name()) == null);
         if (gone) {
             base = nearest();
             Setting.base(base.encode());
@@ -121,8 +137,8 @@ public final class Profiles {
     }
 
     private static void keepEdits() {
-        if (Setting.borrowed()) return;
         Base base = base();
+        if (base.kind() == Base.Kind.LENT || base.kind() == Base.Kind.SERVER) return;
         if (base.kind() == Base.Kind.SAVED) {
             save(base.name(), changed());
             return;
@@ -131,7 +147,9 @@ public final class Profiles {
         String name = unused("My " + (base.name().equals("modern") ? "Modern" : base.name()));
         if (!save(name, changed())) return;
         copies.add(name);
-        Setting.base(Base.saved(name).encode());
+        Base copy = Base.saved(name);
+        if (Setting.borrowed()) Bindings.replace(base, copy);
+        Setting.base(copy.encode());
     }
 
     /** The looks and where they started at one moment: what Customize's Revert goes back to. */
@@ -159,8 +177,10 @@ public final class Profiles {
         if (copy != null) {
             copies.remove(copy);
             delete(copy);
+            Base was = Base.decode(mark.base());
+            if (was != null) Bindings.replace(Base.saved(copy), was);
         }
-        if (!Setting.borrowed()) Setting.base(mark.base());
+        Setting.base(mark.base());
         Setting.apply(mark.looks());
         keepEdits();
     }
@@ -174,8 +194,17 @@ public final class Profiles {
     /** Every look back to its default, from modern. */
     public static void factoryReset() { use(Base.era("modern")); }
 
-    /** Starts over from {@code base}. */
+    /** Starts over from {@code base}, chosen by hand: no binding switches the looks until the player leaves. A server's profile lasts the visit. */
     public static void use(Base base) {
+        if (base.kind() == Base.Kind.SERVER) {
+            Bindings.pin();
+            borrow(base, "");
+            return;
+        }
+        if (Setting.borrowed()) {
+            Setting.giveBack();
+            Bindings.pin();
+        }
         Map<String, String> looks = looks(base);
         Setting.base(base.encode());
         Setting.apply(looks);
@@ -287,23 +316,78 @@ public final class Profiles {
     public static void lend(String from, Map<String, String> looks) {
         lender = from;
         lent = Map.copyOf(looks);
-        forget();
-        Setting.borrow(Base.lent(from).encode(), looks);
+        Bindings.pin();
+        borrow(Base.lent(from), "");
     }
 
     /** Who lent the looks in use, or empty. */
-    public static String lender() { return Setting.borrowed() ? lender : ""; }
+    public static String lender() { return Setting.borrowed() && base().kind() == Base.Kind.LENT ? lender : ""; }
 
-    /** Keeps the visit's looks, the player's edits included, as a profile named for the server, the base from now on. */
+    /** The game a binding picked the looks in use for, or empty. */
+    public static String boundFor() { return Setting.borrowed() ? boundFor : ""; }
+
+    /** Uses the profile bound to {@code game} for the visit; null brings the player's own back. Nothing changes while pinned. */
+    public static void follow(@Nullable Base bound, String game) {
+        if (Bindings.pinned()) return;
+        if (bound == null) {
+            if (Setting.borrowed()) Setting.giveBack();
+            boundFor = "";
+            forget();
+            return;
+        }
+        boundFor = game;
+        if (!Setting.borrowed() || !Setting.base().equals(bound.encode())) borrow(bound, game);
+    }
+
+    private static void borrow(Base base, String game) {
+        boundFor = game;
+        Map<String, String> looks = looks(base);
+        forget();
+        Setting.borrow(base.encode(), looks);
+    }
+
+    /** Keeps the visit's looks, the player's edits included, as the player's own from now on; a server's are saved as a profile named for it. */
     public static void keep() {
         if (!Setting.borrowed()) return;
-        String name = fileName(lender);
-        save(name, lent);
-        Setting.keep(Base.saved(name).encode());
+        Base base = base();
+        Base own = base;
+        if (base.kind() == Base.Kind.LENT || base.kind() == Base.Kind.SERVER) {
+            String name = fileName(base.kind() == Base.Kind.LENT ? lender : base.name());
+            save(name, looks(base));
+            own = Base.saved(name);
+        }
+        Setting.keep(own.encode());
+        Bindings.pin();
         keepEdits();
     }
 
-    public static void giveBack() { Setting.giveBack(); }
+    /** Back to the player's own looks for the rest of the visit. */
+    public static void giveBack() {
+        Bindings.pin();
+        Setting.giveBack();
+        forget();
+    }
+
+    /** What the server lists, for this connection. */
+    public static void list(List<ServerProfiles.Listed> profiles) {
+        listed = List.copyOf(profiles);
+        forget();
+    }
+
+    public static List<ServerProfiles.Listed> listed() { return listed; }
+
+    public static ServerProfiles.@Nullable Listed listed(String name) {
+        for (ServerProfiles.Listed profile : listed) if (profile.name().equals(name)) return profile;
+        return null;
+    }
+
+    private static Map<String, String> listedLooks(String name) {
+        ServerProfiles.Listed profile = listed(name);
+        if (profile == null) return Map.of();
+        Map<String, String> looks = era(ERAS.contains(profile.era()) ? profile.era() : "modern");
+        looks.putAll(profile.looks());
+        return looks;
+    }
 
     /** {@code name} with what a file name can't hold dropped. */
     public static String fileName(String name) {

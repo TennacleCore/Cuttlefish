@@ -1,6 +1,8 @@
 package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Cuttlefish;
+import io.github.term4.cuttlefish.link.Link;
+import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
@@ -28,7 +30,10 @@ public final class RulesEntry implements DebugScreenEntry {
 
     @Override
     public void display(DebugScreenDisplayer screen, @Nullable Level level, @Nullable LevelChunk chunk, @Nullable LevelChunk serverChunk) {
-        screen.addToGroup(GROUP, lines(Rule.active()));
+        List<String> lines = lines(Rule.active());
+        GameContext game = Link.context();
+        if (game != null) lines.addFirst("Game: " + game.name() + " (" + game.era() + ")");
+        screen.addToGroup(GROUP, lines);
     }
 
     @Override

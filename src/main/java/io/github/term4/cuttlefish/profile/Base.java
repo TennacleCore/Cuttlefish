@@ -4,10 +4,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 
-/** Where the looks in use started: a built-in era, a saved profile, or a server's for this visit. */
+/** Where the looks in use started: a built-in era, a saved profile, a server's lent for this visit, or one the server lists. */
 public record Base(Kind kind, String name) {
 
-    public enum Kind { ERA, SAVED, LENT }
+    public enum Kind { ERA, SAVED, LENT, SERVER }
 
     public static Base era(String era) { return new Base(Kind.ERA, era); }
 
@@ -15,7 +15,9 @@ public record Base(Kind kind, String name) {
 
     public static Base lent(String from) { return new Base(Kind.LENT, from); }
 
-    /** {@code era:1.8}, {@code saved:<name>} or {@code lent:<server>}. */
+    public static Base server(String name) { return new Base(Kind.SERVER, name); }
+
+    /** {@code era:1.8}, {@code saved:<name>}, {@code lent:<server>} or {@code server:<name>}. */
     public String encode() { return kind.name().toLowerCase(Locale.ROOT) + ":" + name; }
 
     /** Null when it isn't one. */

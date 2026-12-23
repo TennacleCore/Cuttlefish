@@ -4,7 +4,10 @@ import com.mojang.authlib.GameProfile;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.check.ScreenChecks;
+import io.github.term4.cuttlefish.profile.Base;
+import io.github.term4.cuttlefish.profile.Bindings;
 import io.github.term4.cuttlefish.profile.Profiles;
+import io.github.term4.cuttlefish.screen.BindingsScreen;
 import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.rule.Rule;
@@ -61,6 +64,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             explosionPush();
             fireCharge();
             indicator();
+            bindings();
             offer();
             rules(Rule.ids().toArray(String[]::new));
         }
@@ -179,6 +183,40 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         pick("legacy_sneak_height", "on", 0.0);
         pick("legacy_sneak_height", "ease", 0.0);
         equal("all off again", List.of(), Rule.active());
+    }
+
+    private void bindings() {
+        context.runOnClient(client -> {
+            Bindings.set("local/seen", null);
+            for (String era : Profiles.ERAS) {
+                Bindings.set(Bindings.everywhere(era), null);
+                Bindings.set(Bindings.onServer("local", era), null);
+            }
+            Bindings.set(Bindings.game("local", "bridge"), null);
+            Setting.apply(Profiles.era("modern"));
+        });
+        world.getServer().runOnServer(server -> TestServer.profiles(server, "Net 1.8", "1.8", Map.of("fog", "1.7")));
+        context.waitForScreen(BindingsScreen.class);
+        context.takeScreenshot("bindings-first");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 games: Same as everywhere"), "this server's 1.8 row");
+        equal("a click picks the next", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.onServer("local", "1.8"))));
+        context.setScreen(() -> null);
+
+        context.runOnClient(client -> Bindings.set(Bindings.onServer("local", "1.8"), Base.server("Net 1.8")));
+        world.getServer().runOnServer(server -> TestServer.wantIn(server, "bridge", "Bridge", "1.8"));
+        context.waitFor(client -> Setting.FOG.value().equals("1.7"), 100);
+        equal("the server's own over its era", Profiles.era("1.8").get("glint"), Setting.GLINT.value());
+        equal("bound for", "Bridge", Profiles.boundFor());
+        equal("the game", "Bridge", context.computeOnClient(client -> Link.context().name()));
+
+        world.getServer().runOnServer(server -> TestServer.wantIn(server, "lobby", "Lobby", "custom"));
+        context.waitFor(client -> Setting.FOG.value().equals("modern"), 100);
+        equal("own looks back", "", Profiles.boundFor());
+
+        world.getServer().runOnServer(server -> TestServer.profiles(server, "Net 1.8", "1.8", Map.of("fog", "1.7")));
+        context.waitTicks(10);
+        equal("listed once", false, context.computeOnClient(client -> ScreenChecks.screen(client) instanceof BindingsScreen));
+        context.runOnClient(client -> Bindings.set(Bindings.onServer("local", "1.8"), null));
     }
 
     private void offer() {

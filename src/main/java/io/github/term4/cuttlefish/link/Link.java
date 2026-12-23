@@ -3,15 +3,21 @@ package io.github.term4.cuttlefish.link;
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.protocol.Ack;
+import io.github.term4.cuttlefish.profile.Bindings;
+import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.protocol.ExplosionPush;
+import io.github.term4.cuttlefish.protocol.GameContext;
+import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.ProfileOffer;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.Want;
 import io.github.term4.cuttlefish.rule.Picks;
+import io.github.term4.cuttlefish.screen.BindingsScreen;
 import io.github.term4.cuttlefish.screen.OfferScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.rule.Rule;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -52,9 +58,12 @@ public final class Link {
     private static final Type<Payload> PUSH = Payload.channel(Rule.EXPLOSION_PUSH.id());
     private static final Type<Payload> VELOCITY = Payload.channel(Rule.VELOCITY_SHORTS.id());
     private static final Type<Payload> PROFILE = Payload.channel(ProfileOffer.CHANNEL);
+    private static final Type<Payload> PROFILES = Payload.channel(ServerProfiles.CHANNEL);
 
     private static volatile boolean greeted;
     private static @Nullable Want last;
+    /** The server's profiles arrived for the first time: shown once the world is up. */
+    private static volatile boolean showList;
 
     private Link() {}
 
@@ -65,6 +74,8 @@ public final class Link {
         receives(VELOCITY, Link::velocity);
         receives(PUSH, Link::push);
         receives(PROFILE, Link::offer);
+        receives(PROFILES, Link::listed);
+        ClientTickEvents.END_CLIENT_TICK.register(Link::tick);
 
         // a server may list the channel before the join or only at the first spawn
         //? if >=26.1 {
@@ -85,7 +96,10 @@ public final class Link {
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> {
             greeted = false;
             last = null;
+            showList = false;
             Rule.set(Map.of());
+            Bindings.unpin();
+            Profiles.list(List.of());
             Setting.giveBack();
         });
         ClientConfigurationConnectionEvents.INIT.register((listener, client) -> client.execute(Link::clear));
@@ -94,7 +108,11 @@ public final class Link {
     private static void clear() {
         greeted = false;
         last = null;
+        showList = false;
         apply(Map.of());
+        Bindings.unpin();
+        Profiles.list(List.of());
+        follow();
     }
 
     private static void hello() {
@@ -111,6 +129,40 @@ public final class Link {
     private static void want(byte[] data) {
         last = Want.decode(data);
         obey(last);
+        follow();
+    }
+
+    /** What the server says the player is in, or null. */
+    public static @Nullable GameContext context() {
+        Want want = last;
+        return want == null ? null : want.context();
+    }
+
+    /** The looks bound to where the player is, or their own. */
+    public static void follow() {
+        GameContext context = context();
+        Profiles.follow(Bindings.resolve(server(), context), context == null ? "" : context.name());
+    }
+
+    private static void listed(byte[] data) {
+        List<ServerProfiles.Listed> listed = ServerProfiles.decode(data);
+        Profiles.list(listed);
+        if (!listed.isEmpty() && !Bindings.seen(server())) {
+            Bindings.see(server());
+            showList = true;
+        }
+        follow();
+    }
+
+    private static void tick(Minecraft client) {
+        //? if >=26.1 {
+        boolean free = client.gui.screen() == null;
+        //?} else {
+        /*boolean free = client.screen == null;
+        *///?}
+        if (!showList || client.player == null || !free) return;
+        showList = false;
+        SettingsScreen.open(new BindingsScreen(null, true));
     }
 
     private static void obey(Want want) {
@@ -155,8 +207,8 @@ public final class Link {
         return Picks.apply(server(), all, ownChoices(), Set.of());
     }
 
-    // one name for a whole proxy network
-    private static String server() {
+    /** One name for a whole proxy network; {@code local} in singleplayer. */
+    public static String server() {
         ServerData data = Minecraft.getInstance().getCurrentServer();
         return data == null ? "local" : data.ip;
     }

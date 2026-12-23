@@ -22,6 +22,7 @@ public final class TestServer {
     private static final Type<Payload> PUSH = Payload.channel("explosion_push");
     private static final Type<Payload> VELOCITY = Payload.channel("velocity_shorts");
     private static final Type<Payload> PROFILE = Payload.channel("profile");
+    private static final Type<Payload> PROFILES = Payload.channel("profiles");
 
     static volatile List<String> offered = List.of();
     static volatile int hellos;
@@ -110,6 +111,17 @@ public final class TestServer {
         Wire.Writer out = new Wire.Writer().string(name).varInt(looks.size());
         looks.forEach((id, value) -> out.string(id).string(value));
         send(server, PROFILE, out.bytes());
+    }
+
+    /** Nothing on, in a game. */
+    static void wantIn(MinecraftServer server, String id, String name, String era) {
+        send(server, WANT, new Wire.Writer().varInt(++seq).varInt(0).varInt(0).varInt(0).bool(true).string(id).string(name).string(era).bytes());
+    }
+
+    static void profiles(MinecraftServer server, String name, String era, Map<String, String> looks) {
+        Wire.Writer out = new Wire.Writer().varInt(1).string(name).string(era).varInt(looks.size());
+        looks.forEach((id, value) -> out.string(id).string(value));
+        send(server, PROFILES, out.bytes());
     }
 
     static void push(MinecraftServer server, float x, float y, float z) {

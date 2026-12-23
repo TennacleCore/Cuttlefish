@@ -1,5 +1,7 @@
 package io.github.term4.cuttlefish.protocol;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Collection;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -13,9 +15,10 @@ import java.util.Set;
  * {@code required}: the ones a player may not turn off while they are on. {@code choices}: per rule, the values of a key
  * the player picks among, the first the default; key {@code on} is the rule itself, 1 on and 0 off.
  */
-public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> required, Map<String, Map<String, List<Double>>> choices) {
+public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> required, Map<String, Map<String, List<Double>>> choices,
+                   @Nullable GameContext context) {
 
-    public Want(int seq, Map<String, Map<String, Double>> rules, Set<String> required) { this(seq, rules, required, Map.of()); }
+    public Want(int seq, Map<String, Map<String, Double>> rules, Set<String> required) { this(seq, rules, required, Map.of(), null); }
 
     public static final String CHANNEL = "want";
 
@@ -43,7 +46,8 @@ public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> 
                 }
             }
         }
-        return new Want(seq, rules, required, choices);
+        GameContext context = in.more() && in.bool() ? new GameContext(in.string(), in.string(), in.string()) : null;
+        return new Want(seq, rules, required, choices, context);
     }
 
     /** What a player who refuses is left with. It never turns a rule on, it only keeps a required one until the server drops it. */
