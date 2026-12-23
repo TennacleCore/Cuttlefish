@@ -221,6 +221,26 @@ class ProfilesTest {
     }
 
     @Test
+    void serversPick() {
+        GameContext cts = new GameContext("cts", "Combat Test", "custom", "CTS");
+        Profiles.list(List.of(new ServerProfiles.Listed("CTS", "custom", Map.of("fog", "1.7"))));
+        Bindings.set(Bindings.everywhere("1.8"), Base.era("1.8"));
+        assertNull(Bindings.resolve("net", cts), "not followed until the player says so");
+
+        Bindings.followServer("net", true);
+        assertEquals(Base.server("CTS"), Bindings.resolve("net", cts));
+        assertNull(Bindings.resolve("other", cts), "per server");
+        assertEquals(Base.era("1.8"), Bindings.resolve("net", BRIDGE), "a game naming none keeps its era's");
+
+        Bindings.set(Bindings.game("net", "cts"), Base.era("modern"));
+        assertEquals(Base.era("modern"), Bindings.resolve("net", cts), "the player's pick for the game wins");
+        Bindings.set(Bindings.game("net", "cts"), null);
+
+        Profiles.list(List.of());
+        assertNull(Bindings.resolve("net", cts), "a profile the server stopped listing");
+    }
+
+    @Test
     void bindingFollowsTheGame() {
         Bindings.set(Bindings.everywhere("1.8"), Base.era("1.8"));
         Profiles.follow(Bindings.resolve("net", BRIDGE), "Bridge");

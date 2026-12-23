@@ -46,7 +46,7 @@ public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> 
                 }
             }
         }
-        GameContext context = in.more() && in.bool() ? new GameContext(in.string(), in.string(), in.string()) : null;
+        GameContext context = in.more() && in.bool() ? context(in) : null;
         return new Want(seq, rules, required, choices, context);
     }
 
@@ -55,5 +55,11 @@ public record Want(int seq, Map<String, Map<String, Double>> rules, Set<String> 
         Map<String, Map<String, Double>> kept = new LinkedHashMap<>(rules);
         kept.keySet().removeIf(id -> !required.contains(id) || !on.contains(id));
         return kept;
+    }
+
+    private static GameContext context(Wire.Reader in) {
+        String id = in.string(), name = in.string(), era = in.string();
+        String profile = in.more() ? in.string() : "";
+        return new GameContext(id, name, era, profile.isEmpty() ? null : profile);
     }
 }

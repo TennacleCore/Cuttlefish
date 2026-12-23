@@ -127,6 +127,7 @@ public final class ScreenChecks extends Checks {
 
     /** {@code last}: the lowest match on the page, where an earlier row shows the same words. */
     public static void click(ClientGameTestContext context, Predicate<Button> which, String what, boolean last) {
+        context.waitTicks(1); // a list row takes its place only once drawn
         double[] at = context.computeOnClient(client -> {
             List<Button> found = widgets(screen(client)).filter(Button.class::isInstance).map(Button.class::cast)
                     .filter(b -> visible(b) && b.active && which.test(b)).toList();
@@ -138,6 +139,11 @@ public final class ScreenChecks extends Checks {
         context.getInput().setCursorPos(at[0], at[1]);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(3);
+    }
+
+    /** Every button's words on the screen, drawn or scrolled away. */
+    public static List<String> labels(Minecraft client) {
+        return widgets(screen(client)).filter(Button.class::isInstance).map(b -> ((Button) b).getMessage().getString()).toList();
     }
 
     /** Every list on the screen to its end; a row only takes its place once drawn. */

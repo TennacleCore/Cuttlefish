@@ -30,20 +30,38 @@ public final class BindingsScreen extends OptionsSubScreen {
     @Override
     protected void addOptions() {
         String server = Link.server();
+        if (!Profiles.listed().isEmpty()) {
+            boolean on = Bindings.followsServer(server);
+            Component state = Texts.text(on ? "bindings.theirs.on" : "bindings.theirs.off");
+            list.addSmall(List.<AbstractWidget>of(Button.builder(Component.translatable(Texts.key("bindings.row"), Texts.text("bindings.theirs"), state),
+                    b -> changed(() -> Bindings.followServer(server, !on))).width(310).tooltip(Tooltip.create(Texts.text("bindings.theirs.hint"))).build()));
+        }
         for (String era : Profiles.ERAS) {
             Component what = Texts.text("bindings.era." + era);
-            row(what, Texts.text("bindings.era.hint"), here(server, era), Texts.text("bindings.none"), true, picked -> {
+            row(what, Texts.text("bindings.era.hint"), here(server, era), Texts.text("bindings.none"), Texts.text("bindings.none.hint"), era, picked -> {
                 boolean theirs = picked != null && picked.kind() == Base.Kind.SERVER;
                 Bindings.set(Bindings.onServer(server, era), theirs ? picked : null);
                 if (!theirs) Bindings.set(Bindings.everywhere(era), picked);
             });
         }
         GameContext game = Link.context();
-        if (game == null || !Profiles.ERAS.contains(game.era())) return;
+        if (game == null) return;
         String key = Bindings.game(server, game.id());
+        Base theirs = Bindings.theirs(server, game);
+        Component unset, unsetHint;
+        if (theirs != null) {
+            unset = Component.translatable(Texts.key("bindings.same.theirs"), theirs.name());
+            unsetHint = Texts.text("bindings.same.theirs.hint");
+        } else if (Profiles.ERAS.contains(game.era())) {
+            Component era = Texts.text("bindings.era." + game.era());
+            unset = Component.translatable(Texts.key("bindings.same"), era);
+            unsetHint = Component.translatable(Texts.key("bindings.same.hint"), era);
+        } else {
+            unset = Texts.text("bindings.none");
+            unsetHint = Texts.text("bindings.none.hint");
+        }
         row(Component.translatable(Texts.key("bindings.game"), game.name()), Texts.text("bindings.game.hint"), Bindings.get(key),
-                Component.translatable(Texts.key("bindings.same"), Texts.text("bindings.era." + game.era())), true,
-                picked -> Bindings.set(key, picked));
+                unset, unsetHint, null, picked -> Bindings.set(key, picked));
     }
 
     private static @Nullable Base here(String server, String era) {
@@ -51,42 +69,49 @@ public final class BindingsScreen extends OptionsSubScreen {
         return theirs != null ? theirs : Bindings.get(Bindings.everywhere(era));
     }
 
-    private void row(Component what, Component hint, @Nullable Base now, Component unset, boolean listed, Consumer<@Nullable Base> pick) {
+    /** {@code era}: only the server's profiles of that era are offered; null offers all. */
+    private void row(Component what, Component hint, @Nullable Base now, Component unset, Component unsetHint, @Nullable String era,
+                     Consumer<@Nullable Base> pick) {
         Component shown = now == null ? unset : Texts.base(now);
         Button button = Button.builder(Component.translatable(Texts.key("bindings.row"), what, shown),
-                b -> SettingsScreen.open(new Pick(this, what, now, unset, listed, chosen -> {
-                    pick.accept(chosen);
-                    Bindings.unpin();
-                    Link.follow();
-                    // reopened, to read the new binding
-                    SettingsScreen.open(new BindingsScreen(lastScreen));
-                }))).width(310).tooltip(Tooltip.create(hint)).build();
+                b -> SettingsScreen.open(new Pick(this, what, now, unset, unsetHint, era,
+                        chosen -> changed(() -> pick.accept(chosen))))).width(310).tooltip(Tooltip.create(hint)).build();
         list.addSmall(List.<AbstractWidget>of(button));
+    }
+
+    private void changed(Runnable change) {
+        change.run();
+        Bindings.unpin();
+        Link.follow();
+        // reopened, to read the new binding
+        SettingsScreen.open(new BindingsScreen(lastScreen));
     }
 
     /** Every profile a row can switch to, the current one marked. */
     private static final class Pick extends OptionsSubScreen {
 
         private final @Nullable Base now;
-        private final Component unset;
-        private final boolean listed;
+        private final Component unset, unsetHint;
+        private final @Nullable String era;
         private final Consumer<@Nullable Base> pick;
 
-        Pick(Screen before, Component what, @Nullable Base now, Component unset, boolean listed, Consumer<@Nullable Base> pick) {
+        Pick(Screen before, Component what, @Nullable Base now, Component unset, Component unsetHint, @Nullable String era,
+             Consumer<@Nullable Base> pick) {
             super(before, Minecraft.getInstance().options, what);
             this.now = now;
             this.unset = unset;
-            this.listed = listed;
+            this.unsetHint = unsetHint;
+            this.era = era;
             this.pick = pick;
         }
 
         @Override
         protected void addOptions() {
-            choice(null, unset, Texts.text("bindings.none.hint"));
+            choice(null, unset, unsetHint);
             for (String era : Profiles.ERAS) choice(Base.era(era), Texts.base(Base.era(era)), Texts.text("profiles.era." + era + ".detail"));
             for (String name : Profiles.saved()) choice(Base.saved(name), Texts.base(Base.saved(name)), Texts.text("bindings.saved.hint"));
-            if (listed) for (ServerProfiles.Listed profile : Profiles.listed())
-                choice(Base.server(profile.name()), Texts.base(Base.server(profile.name())), Texts.text("bindings.listed.hint"));
+            for (ServerProfiles.Listed profile : Profiles.listed())
+                if (era == null || era.equals(profile.era())) choice(Base.server(profile.name()), Texts.base(Base.server(profile.name())), Texts.text("bindings.listed.hint"));
         }
 
         private void choice(@Nullable Base base, Component name, Component hint) {

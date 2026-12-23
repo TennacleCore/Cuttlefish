@@ -3,6 +3,7 @@ package io.github.term4.cuttlefish.link;
 import io.github.term4.cuttlefish.protocol.Ack;
 import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.Want;
+import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.protocol.Wire;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
@@ -114,13 +115,20 @@ public final class TestServer {
     }
 
     /** Nothing on, in a game. */
-    static void wantIn(MinecraftServer server, String id, String name, String era) {
-        send(server, WANT, new Wire.Writer().varInt(++seq).varInt(0).varInt(0).varInt(0).bool(true).string(id).string(name).string(era).bytes());
+    static void wantIn(MinecraftServer server, String id, String name, String era) { wantIn(server, id, name, era, ""); }
+
+    /** {@code profile}: one of the listed the game names, "" for none. */
+    static void wantIn(MinecraftServer server, String id, String name, String era, String profile) {
+        send(server, WANT, new Wire.Writer().varInt(++seq).varInt(0).varInt(0).varInt(0).bool(true)
+                .string(id).string(name).string(era).string(profile).bytes());
     }
 
-    static void profiles(MinecraftServer server, String name, String era, Map<String, String> looks) {
-        Wire.Writer out = new Wire.Writer().varInt(1).string(name).string(era).varInt(looks.size());
-        looks.forEach((id, value) -> out.string(id).string(value));
+    static void profiles(MinecraftServer server, ServerProfiles.Listed... profiles) {
+        Wire.Writer out = new Wire.Writer().varInt(profiles.length);
+        for (ServerProfiles.Listed profile : profiles) {
+            out.string(profile.name()).string(profile.era()).varInt(profile.looks().size());
+            profile.looks().forEach((id, value) -> out.string(id).string(value));
+        }
         send(server, PROFILES, out.bytes());
     }
 

@@ -110,6 +110,9 @@ class ProtocolTest {
         byte[] data = new Wire.Writer().varInt(1).varInt(0).varInt(0).varInt(0).bool(true)
                 .string("bridge").string("Bridge").string("1.8").bytes();
         assertEquals(new GameContext("bridge", "Bridge", "1.8"), Want.decode(data).context());
+        byte[] named = new Wire.Writer().varInt(1).varInt(0).varInt(0).varInt(0).bool(true)
+                .string("cts").string("Combat Test").string("custom").string("CTS").bytes();
+        assertEquals(new GameContext("cts", "Combat Test", "custom", "CTS"), Want.decode(named).context());
         assertNull(Want.decode(hex("01 00 00 00")).context(), "a server from before");
         assertNull(Want.decode(new Wire.Writer().varInt(1).varInt(0).varInt(0).varInt(0).bool(false).bytes()).context());
     }

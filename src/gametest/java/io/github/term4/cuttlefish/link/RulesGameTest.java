@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish.link;
 
 import com.mojang.authlib.GameProfile;
+import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.check.ScreenChecks;
@@ -195,7 +196,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             Bindings.set(Bindings.game("local", "bridge"), null);
             Setting.apply(Profiles.era("modern"));
         });
-        world.getServer().runOnServer(server -> TestServer.profiles(server, "Net 1.8", "1.8", Map.of("fog", "1.7")));
+        world.getServer().runOnServer(server -> TestServer.profiles(server, NET));
         context.waitTicks(10);
         equal("named in chat, no screen", true, context.computeOnClient(client -> ScreenChecks.screen(client) == null));
         context.takeScreenshot("bindings-chat");
@@ -224,12 +225,64 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.waitFor(client -> Setting.FOG.value().equals("modern"), 100);
         equal("own looks back", "", Profiles.boundFor());
 
-        world.getServer().runOnServer(server -> TestServer.profiles(server, "Net 1.8", "1.8", Map.of("fog", "1.7")));
-        context.waitTicks(10);
+        serversPick();
         context.runOnClient(client -> {
             Bindings.set(Bindings.onServer("local", "1.8"), null);
             Bindings.set(Bindings.everywhere("1.8"), null);
         });
+    }
+
+    private static final ServerProfiles.Listed NET = new ServerProfiles.Listed("Net 1.8", "1.8", Map.of("fog", "1.7"));
+
+    /** A game outside the eras, on a profile the server names for it. */
+    private void serversPick() {
+        context.runOnClient(client -> {
+            Bindings.followServer("local", false);
+            Bindings.set(Bindings.game("local", "cts"), null);
+        });
+        world.getServer().runOnServer(server -> {
+            TestServer.profiles(server, NET, new ServerProfiles.Listed("CTS", "custom", Map.of("fog", "1.8")));
+            TestServer.wantIn(server, "cts", "Combat Test", "custom", "CTS");
+        });
+        context.waitFor(client -> "cts".equals(Link.context() == null ? null : Link.context().id()), 100);
+        context.waitTicks(5);
+        equal("not followed unasked", "modern", Setting.FOG.value());
+
+        context.setScreen(() -> new BindingsScreen(null));
+        context.waitForScreen(BindingsScreen.class);
+        context.takeScreenshot("bindings-game");
+        ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("1.8 games: "), "the 1.8 row");
+        equal("the server's 1.8 under 1.8", true, context.computeOnClient(client -> shows(client, "Net 1.8 (this server's)")));
+        equal("only 1.8 profiles under 1.8", false, context.computeOnClient(client -> shows(client, "CTS (this server's)")));
+        context.setScreen(() -> new BindingsScreen(null));
+        context.waitForScreen(BindingsScreen.class);
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Server's picks: Ignore"), "the server's picks");
+        context.waitFor(client -> Setting.FOG.value().equals("1.8"), 100);
+        equal("following", true, context.computeOnClient(client -> Bindings.followsServer("local")));
+        equal("bound for", "Combat Test", Profiles.boundFor());
+        context.takeScreenshot("bindings-followed");
+
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Combat Test only: CTS (server's pick)"), "the game row");
+        context.takeScreenshot("bindings-game-pick");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Pure 1.7"), "1.7");
+        context.waitFor(client -> Setting.FOG.value().equals(Profiles.era("1.7").get("fog")), 100);
+        equal("the game's own pick wins", Base.era("1.7"), context.computeOnClient(client -> Bindings.get(Bindings.game("local", "cts"))));
+        context.setScreen(() -> null);
+
+        context.runOnClient(client -> {
+            Bindings.followServer("local", false);
+            Bindings.set(Bindings.game("local", "cts"), null);
+        });
+        world.getServer().runOnServer(server -> {
+            TestServer.wantIn(server, "lobby", "Lobby", "custom");
+            TestServer.profiles(server, NET);
+        });
+        context.waitFor(client -> Setting.FOG.value().equals("modern"), 100);
+        context.waitTicks(10);
+    }
+
+    private static boolean shows(net.minecraft.client.Minecraft client, String label) {
+        return ScreenChecks.labels(client).stream().anyMatch(shown -> shown.contains(label));
     }
 
     private void offer() {

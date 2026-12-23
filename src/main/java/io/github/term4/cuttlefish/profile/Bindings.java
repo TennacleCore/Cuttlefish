@@ -9,10 +9,12 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Properties;
 
-/** Which profile a game uses: the player's choice per game, per era on one server, and per era everywhere. */
+/**
+ * Which profile a game uses: the player's choice per game, the server's pick if the player follows them, per era on one
+ * server, and per era everywhere.
+ */
 public final class Bindings {
 
     private static @Nullable Properties saved;
@@ -27,6 +29,22 @@ public final class Bindings {
 
     public static String game(String server, String id) { return server + "/game." + id; }
 
+    /** Whether games on this server switch to the profile the server names for them. */
+    public static synchronized boolean followsServer(String server) { return all().containsKey(server + "/theirs"); }
+
+    public static synchronized void followServer(String server, boolean follow) {
+        if (follow) all().setProperty(server + "/theirs", "true");
+        else all().remove(server + "/theirs");
+        save();
+    }
+
+    /** The server's own profile for this game, if the player follows the server's picks here. */
+    public static @Nullable Base theirs(String server, GameContext context) {
+        if (context.profile() == null || !followsServer(server)) return null;
+        Base base = Base.server(context.profile());
+        return Profiles.exists(base) ? base : null;
+    }
+
     public static synchronized @Nullable Base get(String key) {
         String text = all().getProperty(key);
         return text == null ? null : Base.decode(text);
@@ -39,14 +57,20 @@ public final class Bindings {
         save();
     }
 
-    /** The first that still exists: this game, then this server's era, then the era everywhere. Null when none applies. */
+    /** The first that still exists: this game, the server's pick, this server's era, then the era everywhere. */
     public static @Nullable Base resolve(String server, @Nullable GameContext context) {
         if (context == null) return null;
-        for (String key : List.of(game(server, context.id()), onServer(server, context.era()), everywhere(context.era()))) {
-            Base base = get(key);
-            if (base != null && Profiles.exists(base)) return base;
-        }
-        return null;
+        Base game = existing(game(server, context.id()));
+        if (game != null) return game;
+        Base theirs = theirs(server, context);
+        if (theirs != null) return theirs;
+        Base here = existing(onServer(server, context.era()));
+        return here != null ? here : existing(everywhere(context.era()));
+    }
+
+    private static @Nullable Base existing(String key) {
+        Base base = get(key);
+        return base != null && Profiles.exists(base) ? base : null;
     }
 
     /** Points every binding at {@code from} to {@code to}: a bound preset the player edited follows its copy. */
