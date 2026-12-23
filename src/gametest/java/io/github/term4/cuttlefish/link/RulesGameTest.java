@@ -196,10 +196,21 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             Setting.apply(Profiles.era("modern"));
         });
         world.getServer().runOnServer(server -> TestServer.profiles(server, "Net 1.8", "1.8", Map.of("fog", "1.7")));
+        context.waitTicks(10);
+        equal("named in chat, no screen", true, context.computeOnClient(client -> ScreenChecks.screen(client) == null));
+        context.takeScreenshot("bindings-chat");
+        context.setScreen(() -> new BindingsScreen(null));
         context.waitForScreen(BindingsScreen.class);
-        context.takeScreenshot("bindings-first");
-        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 games: Same as everywhere"), "this server's 1.8 row");
-        equal("a click picks the next", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.onServer("local", "1.8"))));
+        context.takeScreenshot("bindings");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 games: Don't switch"), "the 1.8 row");
+        context.takeScreenshot("bindings-pick");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Pure modern"), "modern");
+        context.waitForScreen(BindingsScreen.class);
+        equal("picked everywhere", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 games: Pure modern"), "the 1.8 row again");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Net 1.8 (this server's)"), "the server's");
+        equal("the server's kept for it", Base.server("Net 1.8"), context.computeOnClient(client -> Bindings.get(Bindings.onServer("local", "1.8"))));
+        equal("everywhere untouched", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
         context.setScreen(() -> null);
 
         context.runOnClient(client -> Bindings.set(Bindings.onServer("local", "1.8"), Base.server("Net 1.8")));
@@ -215,8 +226,10 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
 
         world.getServer().runOnServer(server -> TestServer.profiles(server, "Net 1.8", "1.8", Map.of("fog", "1.7")));
         context.waitTicks(10);
-        equal("listed once", false, context.computeOnClient(client -> ScreenChecks.screen(client) instanceof BindingsScreen));
-        context.runOnClient(client -> Bindings.set(Bindings.onServer("local", "1.8"), null));
+        context.runOnClient(client -> {
+            Bindings.set(Bindings.onServer("local", "1.8"), null);
+            Bindings.set(Bindings.everywhere("1.8"), null);
+        });
     }
 
     private void offer() {

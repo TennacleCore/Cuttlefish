@@ -84,7 +84,7 @@ public final class ProfilesScreen extends Screen {
             refresh();
             b.setMessage(Texts.text("profiles.pasted"));
         }).width(ROW).build());
-        second.addChild(Button.builder(Texts.text("profiles.games"), b -> SettingsScreen.open(new BindingsScreen(this, false)))
+        second.addChild(Button.builder(Texts.text("profiles.games"), b -> SettingsScreen.open(new BindingsScreen(this)))
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Texts.text("profiles.games.hint"))).width(ROW).build());
         footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(200).build());
 

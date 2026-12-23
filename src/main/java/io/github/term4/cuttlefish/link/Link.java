@@ -13,7 +13,7 @@ import io.github.term4.cuttlefish.protocol.ProfileOffer;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.Want;
 import io.github.term4.cuttlefish.rule.Picks;
-import io.github.term4.cuttlefish.screen.BindingsScreen;
+import io.github.term4.cuttlefish.screen.Texts;
 import io.github.term4.cuttlefish.screen.OfferScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.rule.Rule;
@@ -23,7 +23,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -62,7 +65,7 @@ public final class Link {
 
     private static volatile boolean greeted;
     private static @Nullable Want last;
-    /** The server's profiles arrived for the first time: shown once the world is up. */
+    /** The server's profiles arrived for the first time: named in chat once the world is up. */
     private static volatile boolean showList;
 
     private Link() {}
@@ -162,7 +165,15 @@ public final class Link {
         *///?}
         if (!showList || client.player == null || !free) return;
         showList = false;
-        SettingsScreen.open(new BindingsScreen(null, true));
+        String names = Profiles.listed().stream().map(ServerProfiles.Listed::name).collect(java.util.stream.Collectors.joining(", "));
+        Component line = Component.translatable(Texts.key("bindings.listed.chat"), names)
+                .append(" ").append(Texts.text("bindings.listed.open").copy().withStyle(style -> style.withColor(ChatFormatting.AQUA)
+                        .withClickEvent(new ClickEvent.RunCommand("/cf games"))));
+        //? if >=26.1 {
+        client.player.sendSystemMessage(line);
+        //?} else {
+        /*client.player.displayClientMessage(line, false);
+        *///?}
     }
 
     private static void obey(Want want) {

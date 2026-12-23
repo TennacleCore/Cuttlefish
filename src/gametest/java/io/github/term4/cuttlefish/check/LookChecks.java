@@ -33,7 +33,7 @@ public final class LookChecks extends Checks {
         // 16 pictures in 6 to 9 ticks
         equal("smooth_particles within a tick", true, pictures().distinct().count() > 1);
         for (String name : new String[] {"cuttlefish", "cf"}) {
-            equal("/" + name + " offers", "[profiles, set, settings]", context.computeOnClient(client ->
+            equal("/" + name + " offers", "[games, profiles, set, settings]", context.computeOnClient(client ->
                     new java.util.TreeSet<>(dispatcher().getRoot().getChild(name).getChildren().stream().map(c -> c.getName()).toList()).toString()));
         }
         context.runOnClient(client -> client.player.connection.sendCommand("cf set smooth_particles false"));
