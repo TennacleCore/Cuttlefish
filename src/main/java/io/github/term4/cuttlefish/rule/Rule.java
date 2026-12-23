@@ -127,10 +127,19 @@ public enum Rule {
 
     public boolean on() { return on; }
 
-    /** On by the server's word, or by the player's own look of it: a server only lays over a look, never takes one away. */
-    public boolean shown() { return on || look != null && !look.value().equals(look.initial()); }
+    /** A look left on "server" follows the server's word; any other is the player's, whatever the server says. */
+    public boolean shown() {
+        if (look == null || look.value().equals("server")) return on;
+        return !look.value().equals(look.options().get(1));
+    }
 
-    /** Changes only what the player sees, so {@link Setting#SERVER_LOOKS} decides it; the rest change how the game plays. */
+    public @Nullable Setting look() { return look; }
+
+    public static boolean lookedBy(Setting setting) {
+        for (Rule rule : values()) if (rule.look == setting) return true;
+        return false;
+    }
+
     /** The Customize page that shows {@code key}, still the server's to set; null leaves it on the rules page. */
     public Setting.@Nullable Group page(String key) {
         if (this == LEGACY_SNEAK_HEIGHT && key.equals("ease")) return Setting.Group.CAMERA;
@@ -146,6 +155,7 @@ public enum Rule {
         return keys;
     }
 
+    /** Changes only what the player sees, so {@link Setting#SERVER_LOOKS} decides it; the rest change how the game plays. */
     public boolean visual() {
         return switch (this) {
             case ATTACK_INDICATOR_OFF, HUD_BARS_OFF, HIDE_ROD_BOBBER, IMPACT_PARTICLES, LEGACY_CRITS -> true;

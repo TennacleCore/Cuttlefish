@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish;
 
 import io.github.term4.cuttlefish.link.Link;
+import io.github.term4.cuttlefish.rule.Rule;
 
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +26,7 @@ public enum Setting {
 
     /** Off plays as vanilla, and a server may keep the player out of a game that needs its rules. */
     SERVER_RULES("true", "false"),
-    /** Off keeps a server's visual rules from laying over the player's own looks. */
+    /** Off keeps a server from setting the looks left on "server". */
     SERVER_LOOKS("true", "false"),
     /** A particle's picture follows the frame, not the tick. */
     SMOOTH_PARTICLES("true", "false"),
@@ -50,13 +51,13 @@ public enum Setting {
     /** Modern lowers every sneaking body 2 pixels; 1.7 and 1.8 lowered everyone's but the player's own. */
     OWN_SNEAK("modern", "1.8"),
     /** 1.8 lets a sprinting hit crit and sparkles Sharpness on players. Only the particles: damage is the server's. */
-    CRIT_PARTICLES("modern", "1.8"),
+    CRIT_PARTICLES("server", "modern", "1.8"),
     /** 1.8 breaks a snowball or egg on a block itself, without waiting for the server. */
-    IMPACT_PARTICLES("modern", "1.8"),
+    IMPACT_PARTICLES("server", "modern", "1.8"),
     /** 1.8 has none, whatever the video setting, so it can't flash at an item switch. */
-    ATTACK_INDICATOR("modern", "1.8"),
+    ATTACK_INDICATOR("server", "modern", "1.8"),
     /** A bobber hooked into you is not drawn in first person. No version did this. */
-    HIDE_ROD_BOBBER("false", "true"),
+    HIDE_ROD_BOBBER("server", "false", "true"),
     /** 1.7 flashes the hearts while the player can't be hurt again. */
     HEARTS("modern", "1.7"),
     /** Where held items sit, in first and third person. */
@@ -123,6 +124,8 @@ public enum Setting {
     ESCAPE("false", "true"),
     /** 1.7 matches 1.8 here. */
     CHAT("modern", "1.8"),
+    /** 1.7 and 1.8 typed commands bare: no list, gray preview, usage line or colors; Tab completes in place. */
+    COMMAND_HINTS("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
     INVENTORY("modern", "1.8"),
     DEBUG_SCREEN("modern", "1.8", "1.7"),
@@ -163,6 +166,7 @@ public enum Setting {
         }
     }
 
+    private static final String FORMAT = "2";
     private static final List<Consumer<Setting>> watchers = new CopyOnWriteArrayList<>();
     /** The player's own values while a server's profile is borrowed; what the file keeps. */
     private static volatile @Nullable Map<Setting, String> kept;
@@ -203,7 +207,7 @@ public enum Setting {
                 NAME_TAGS, HITBOXES, ALWAYS_SHARP),
         WORLD(FOG, WATER, SKY, CLOUDS, LIGHTMAP, SHADING, BLOCK_TEXTURES, OUTLINE, CRACKS, FLAMES, DROPPED_ITEMS, IMPACT_PARTICLES,
                 ROTATIONS, FAST_GRASS, SMOOTH_PARTICLES),
-        HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, TEXT, DEBUG_SCREEN),
+        HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, COMMAND_HINTS, TEXT, DEBUG_SCREEN),
         MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, TOASTS, WIDGETS),
         MECHANICS(SERVER_RULES, SERVER_LOOKS);
 
@@ -264,7 +268,7 @@ public enum Setting {
         if (range != null) value = range.snap(Double.parseDouble(value));
         if (value.equals(this.value)) return false;
         this.value = value;
-        if (this == SERVER_RULES || this == SERVER_LOOKS) Link.refusalChanged();
+        if (this == SERVER_RULES || this == SERVER_LOOKS || Rule.lookedBy(this)) Link.refusalChanged();
         for (Consumer<Setting> watcher : watchers) watcher.accept(this);
         return true;
     }
@@ -383,6 +387,8 @@ public enum Setting {
             }
         }
         base = saved.getProperty("base", "");
+        // before format 2 a visual rule's look had no "server": its default then followed the server
+        boolean beforeServerChoice = !FORMAT.equals(saved.getProperty("format"));
         // a look the file predates starts as its base era had it
         String era = base.startsWith("era:") ? base.substring("era:".length()) : null;
         for (Setting setting : values()) {
@@ -392,6 +398,7 @@ public enum Setting {
             }
             String was = saved.getProperty(setting.id(), "");
             setting.value = !setting.accepts(was) ? setting.initial : setting.range == null ? was : setting.range.snap(Double.parseDouble(was));
+            if (beforeServerChoice && Rule.lookedBy(setting) && was.equals(setting.options.get(1))) setting.value = setting.initial;
         }
     }
 
@@ -401,6 +408,7 @@ public enum Setting {
         for (Setting setting : values()) all.setProperty(setting.id(), own != null && setting.look() ? own.get(setting) : setting.value);
         String from = own != null ? keptBase : base;
         if (!from.isEmpty()) all.setProperty("base", from);
+        all.setProperty("format", FORMAT);
         try (Writer out = Files.newBufferedWriter(file)) {
             all.store(out, null);
         } catch (IOException e) {

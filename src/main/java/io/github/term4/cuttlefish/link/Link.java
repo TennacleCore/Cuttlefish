@@ -124,11 +124,11 @@ public final class Link {
         });
         apply(Picks.apply(server(), rules, want.choices(), want.required()));
         if (!ClientPlayNetworking.canSend(ACK)) return;
-        // a look of the player's own does what the server asked as well
+        // a visual rule is done when it shows, by the server's word or the player's own look
         List<String> applied = new ArrayList<>();
         Map<String, Map<String, Double>> running = new TreeMap<>();
         for (Rule rule : Rule.values()) {
-            if (!rule.on() && !(want.rules().containsKey(rule.id()) && rule.shown())) continue;
+            if (!(rule.visual() ? want.rules().containsKey(rule.id()) && rule.shown() : rule.on())) continue;
             applied.add(rule.id());
             running.put(rule.id(), rule.numbers());
         }

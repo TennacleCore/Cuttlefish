@@ -201,6 +201,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
     }
 
     private void indicator() {
+        context.runOnClient(client -> Setting.ATTACK_INDICATOR.set("server"));
         context.runOnClient(client -> client.options.attackIndicator().set(AttackIndicatorStatus.CROSSHAIR));
         java.awt.image.BufferedImage shown = indicatorShot("shown");
         rules("attack_indicator_off");
@@ -369,6 +370,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
     }
 
     private void crits() {
+        context.runOnClient(client -> Setting.CRIT_PARTICLES.set("server"));
         equal("modern crit", List.of(1, 0), emitters(false, "diamond_sword"));
         equal("modern crit on a sprint", List.of(0, 0), emitters(true, "diamond_sword"));
         equal("modern Sharpness", List.of(1, 0), emitters(false, "diamond_sword[enchantments={sharpness:1}]"));
@@ -376,6 +378,9 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         equal("legacy_crits", List.of(1, 0), emitters(false, "diamond_sword"));
         equal("legacy_crits on a sprint", List.of(1, 0), emitters(true, "diamond_sword"));
         equal("legacy_crits with Sharpness", List.of(2, 1), emitters(true, "diamond_sword[enchantments={sharpness:1}]"));
+        context.runOnClient(client -> Setting.CRIT_PARTICLES.set("modern"));
+        equal("the player's Modern over legacy_crits", List.of(0, 0), emitters(true, "diamond_sword"));
+        context.runOnClient(client -> Setting.CRIT_PARTICLES.set("server"));
         rules();
         context.runOnClient(client -> Setting.ALWAYS_SHARP.set("true"));
         equal("always sharp", List.of(2, 1), emitters(false, "diamond_sword"));

@@ -46,7 +46,7 @@ public final class SettingsScreen extends Screen {
     /** Null lists every changed look. */
     private Setting.@Nullable Group page;
     private final Map<Setting.Group, Button> rail = new EnumMap<>(Setting.Group.class);
-    private Button changed, more, revert, profiles;
+    private Button changed, more, save, revert, profiles;
     private Rows rows;
     private int changes = -1;
     private List<String> listed = List.of();
@@ -91,6 +91,9 @@ public final class SettingsScreen extends Screen {
         LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(4));
         profiles = footer.addChild(Button.builder(Component.empty(), b -> open(new ProfilesScreen(this))).width(150)
                 .tooltip(Tooltip.create(Texts.text("profiles.open.hint"))).build());
+        save = footer.addChild(Button.builder(Component.empty(), b -> {
+            if (!Profiles.saveChanges()) open(new NameScreen(this));
+        }).width(74).build());
         revert = footer.addChild(Button.builder(Texts.text("customize.revert"), b -> Profiles.revert()).width(74)
                 .tooltip(Tooltip.create(Texts.text("customize.revert.hint"))).build());
         footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(74).build());
@@ -153,6 +156,14 @@ public final class SettingsScreen extends Screen {
         more.setMessage(CommonComponents.optionNameValue(Texts.text("customize.advanced"), advanced ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
         profiles.setMessage(Component.translatable(Texts.key("profiles.current"), current()).append("..."));
         revert.active = changes > 0;
+        save.active = changes > 0;
+        Base.Kind kind = Profiles.base().kind();
+        save.setMessage(Texts.text(kind == Base.Kind.SAVED ? "profiles.save" : "profiles.save_as"));
+        save.setTooltip(Tooltip.create(Component.translatable(Texts.key(switch (kind) {
+            case SAVED -> "customize.save.hint";
+            case ERA -> "customize.save_as.hint";
+            case LENT -> "customize.save_as.lent";
+        }), baseName())));
     }
 
     static Component current() {

@@ -76,6 +76,8 @@
     "look.LogoMixin",
     "look.PanoramaMixin",
     "look.ChatMixin",
+    "look.CommandHintsMixin",
+    "look.CommandHintListMixin",
     "look.ChatTagMixin",
     "look.CastRodMixin",
     "look.SwingSpeedMixin",

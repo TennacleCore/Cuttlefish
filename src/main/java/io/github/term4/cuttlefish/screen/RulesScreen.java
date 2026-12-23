@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish.screen;
 
+import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.rule.Picks;
 import io.github.term4.cuttlefish.rule.Rule;
@@ -39,7 +40,8 @@ public final class RulesScreen extends OptionsSubScreen {
             Map<String, List<Double>> keys = choices.get(id);
             Rule rule = Rule.byId(id);
             if (keys == null) {
-                if (rule == null || rule.page(Picks.ON) == null) (rule != null && rule.visual() ? visuals : mechanics).add(locked(id));
+                if (rule != null && rule.visual() && rule.look() != null) visuals.add(look(rule));
+                else if (rule == null || rule.page(Picks.ON) == null) (rule != null && rule.visual() ? visuals : mechanics).add(locked(id));
             } else keys.forEach((key, offered) -> {
                 if (rule == null || rule.page(key) == null) picks.add(pick(id, key, offered));
             });
@@ -64,6 +66,15 @@ public final class RulesScreen extends OptionsSubScreen {
                 .width(150).tooltip(Tooltip.create(Texts.text("rule." + id + ".hint"))).build();
         button.active = false;
         return button;
+    }
+
+    // the player's own look decides it, so it opens where that look is set
+    private AbstractWidget look(Rule rule) {
+        Setting look = java.util.Objects.requireNonNull(rule.look());
+        Component hint = Texts.text("rule." + rule.id() + ".hint").copy().append("\n\n")
+                .append(Component.translatable(Texts.key("rules.look"), Texts.text(look.id()), Texts.group(look.group())));
+        return Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + rule.id()), rule.shown() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF),
+                b -> SettingsScreen.open(new SettingsScreen(this, look.group()))).width(150).tooltip(Tooltip.create(hint)).build();
     }
 
     private static AbstractWidget pick(String id, String key, List<Double> offered) {

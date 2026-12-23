@@ -142,15 +142,18 @@ class ProfilesTest {
     }
 
     @Test
-    void serverRulesLayOverLooks() {
+    void serverOrOwnLook() {
         Rule.set(Map.of());
+        assertEquals("server", Setting.CRIT_PARTICLES.value());
         assertFalse(Rule.LEGACY_CRITS.shown());
-        Setting.CRIT_PARTICLES.set("1.8");
-        assertTrue(Rule.LEGACY_CRITS.shown(), "the player's own look");
-        Setting.CRIT_PARTICLES.set("modern");
         Rule.set(Map.of("legacy_crits", Map.of()));
         assertTrue(Rule.LEGACY_CRITS.shown(), "the server's");
+        Setting.CRIT_PARTICLES.set("modern");
+        assertFalse(Rule.LEGACY_CRITS.shown(), "the player's own, over the server's");
         Rule.set(Map.of());
+        Setting.CRIT_PARTICLES.set("1.8");
+        assertTrue(Rule.LEGACY_CRITS.shown(), "the player's own, with no server");
+        Setting.CRIT_PARTICLES.set("server");
         assertFalse(Setting.SERVER_LOOKS.look(), "not in profiles");
     }
 

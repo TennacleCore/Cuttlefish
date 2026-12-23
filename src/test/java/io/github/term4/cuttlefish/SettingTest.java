@@ -82,6 +82,16 @@ class SettingTest {
     }
 
     @Test
+    void oldDefaultsFollowTheServer() throws IOException {
+        Setting.load(Files.writeString(dir.resolve("before"), "crit_particles=modern\nhide_rod_bobber=false\nimpact_particles=1.8\nhurt_tilt=modern\n"));
+        assertEquals("server", Setting.CRIT_PARTICLES.value());
+        assertEquals("server", Setting.HIDE_ROD_BOBBER.value());
+        assertEquals("1.8", Setting.IMPACT_PARTICLES.value(), "a pick stands");
+        Setting.load(Files.writeString(dir.resolve("after"), "format=2\ncrit_particles=modern\n"));
+        assertEquals("modern", Setting.CRIT_PARTICLES.value(), "the player's own, once the file knows Server");
+    }
+
+    @Test
     void oneGroupEach() {
         List<Setting> grouped = Stream.of(Setting.Group.values()).flatMap(group -> group.settings().stream()).toList();
         assertEquals(Setting.values().length, grouped.size());

@@ -44,6 +44,37 @@ public final class ScreenLookChecks extends Checks {
         lists();
         menus();
         escape();
+        commandHints();
+    }
+
+    private void commandHints() {
+        context.runOnClient(client -> Setting.COMMAND_HINTS.set("modern"));
+        BufferedImage modern = typed("modern");
+        context.runOnClient(client -> Setting.COMMAND_HINTS.set("1.8"));
+        BufferedImage legacy = typed("1.8");
+        atLeast("1.8 shows no list of matches", 200, changed(modern, legacy));
+        context.getInput().pressKey(InputConstants.KEY_TAB);
+        context.waitTicks(2);
+        String filled = context.computeOnClient(client -> chatInput(client).getValue());
+        equal("1.8 Tab fills in a match: " + filled, true, filled.startsWith("/t") && filled.length() > 2);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(2);
+        equal("one Escape closes 1.8's chat", true, context.computeOnClient(client -> ScreenChecks.screen(client) == null));
+        context.runOnClient(client -> Setting.COMMAND_HINTS.set("modern"));
+    }
+
+    private BufferedImage typed(String look) {
+        context.setScreen(() -> null);
+        press(o -> o.keyChat);
+        context.waitTicks(2);
+        context.getInput().typeChars("/t");
+        context.waitTicks(5);
+        return shot("screen", "command-hints-" + look);
+    }
+
+    private static net.minecraft.client.gui.components.EditBox chatInput(Minecraft client) {
+        return ScreenChecks.screen(client).children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
     }
 
     private void text() {

@@ -14,12 +14,12 @@ import net.minecraft.network.chat.CommonComponents;
 /** Names the current looks as a profile; a taken name is overwritten. */
 final class NameScreen extends Screen {
 
-    private final ProfilesScreen before;
+    private final Screen before;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
     private EditBox name;
     private Button save;
 
-    NameScreen(ProfilesScreen before) {
+    NameScreen(Screen before) {
         super(Texts.text("profiles.save_as.title"));
         this.before = before;
     }
