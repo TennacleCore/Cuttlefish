@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
@@ -29,6 +31,8 @@ public final class Profiles {
     private static @Nullable Base cachedBase;
     private static String cachedText = "";
     private static Map<String, String> cachedLooks = Map.of();
+    /** Profiles a first edit copied from a preset this run. */
+    private static final Set<String> copies = ConcurrentHashMap.newKeySet();
 
     private Profiles() {}
 
@@ -103,17 +107,69 @@ public final class Profiles {
         return n;
     }
 
-    /** Back to the base's value. */
-    public static void reset(Setting setting) {
-        if (setting.look()) setting.set(baseValue(setting));
+    /** The player's own edit, saved into their profile at once. A preset is copied to a profile of theirs first; a server's lent looks change for the visit only. */
+    public static void edit(Setting setting, String value) { edit(Map.of(setting, value)); }
+
+    public static void edit(Map<Setting, String> values) {
+        values.forEach(Setting::set);
+        keepEdits();
     }
 
-    public static void reset(Setting.Group group) {
-        for (Setting setting : Setting.values()) if (setting.group() == group) reset(setting);
+    /** Folds what a file from before self-saving left unsaved into its profile. */
+    public static void settle() {
+        if (base().kind() == Base.Kind.SAVED) keepEdits();
     }
 
-    /** Every look back to the base's. */
-    public static void revert() { Setting.apply(looks(base())); }
+    private static void keepEdits() {
+        if (Setting.borrowed()) return;
+        Base base = base();
+        if (base.kind() == Base.Kind.SAVED) {
+            save(base.name(), changed());
+            return;
+        }
+        if (changes() == 0) return;
+        String name = unused("My " + (base.name().equals("modern") ? "Modern" : base.name()));
+        if (!save(name, changed())) return;
+        copies.add(name);
+        Setting.base(Base.saved(name).encode());
+    }
+
+    /** The looks and where they started at one moment: what Customize's Revert goes back to. */
+    public record Mark(String base, Map<String, String> looks, List<String> saved) {
+
+        public String value(Setting setting) { return setting.normal(looks.get(setting.id())); }
+
+        public boolean changed(Setting setting) { return setting.look() && !setting.value().equals(value(setting)); }
+
+        public int changes() {
+            int n = 0;
+            for (Setting setting : Setting.values()) if (changed(setting)) n++;
+            return n;
+        }
+
+        /** False once another profile is in use; the copy a first edit made of a preset still counts as the same. */
+        public boolean holds() { return Setting.base().equals(base) || madeSince(this) != null; }
+    }
+
+    public static Mark mark() { return new Mark(Setting.base(), Setting.looks(), saved()); }
+
+    /** Back to the mark; a copy of a preset made since is deleted. */
+    public static void undo(Mark mark) {
+        String copy = madeSince(mark);
+        if (copy != null) {
+            copies.remove(copy);
+            delete(copy);
+        }
+        if (!Setting.borrowed()) Setting.base(mark.base());
+        Setting.apply(mark.looks());
+        keepEdits();
+    }
+
+    private static @Nullable String madeSince(Mark mark) {
+        Base now = Base.decode(Setting.base());
+        if (now == null || now.kind() != Base.Kind.SAVED || !copies.contains(now.name()) || mark.saved().contains(now.name())) return null;
+        return now.name();
+    }
 
     /** Every look back to its default, from modern. */
     public static void factoryReset() { use(Base.era("modern")); }
@@ -123,12 +179,6 @@ public final class Profiles {
         Map<String, String> looks = looks(base);
         Setting.base(base.encode());
         Setting.apply(looks);
-    }
-
-    /** Writes the changes into the base; false when the base is built in or a server's. */
-    public static boolean saveChanges() {
-        Base base = base();
-        return base.kind() == Base.Kind.SAVED && save(base.name(), changed());
     }
 
     /** The looks in use as a new profile, the base from now on. A taken name is overwritten. */
@@ -142,14 +192,18 @@ public final class Profiles {
     public static @Nullable String importCode(String code) {
         ProfileCode.Shared shared = ProfileCode.decode(code);
         if (shared == null) return null;
-        String wanted = fileName(shared.name() == null ? "Imported" : shared.name());
+        String name = unused(fileName(shared.name() == null ? "Imported" : shared.name()));
+        if (!save(name, shared.looks())) return null;
+        use(Base.saved(name));
+        return name;
+    }
+
+    private static String unused(String wanted) {
         String name = wanted;
         for (int n = 2; saved().contains(name); n++) {
             String suffix = " " + n;
             name = wanted.substring(0, Math.min(wanted.length(), 32 - suffix.length())) + suffix;
         }
-        if (!save(name, shared.looks())) return null;
-        use(Base.saved(name));
         return name;
     }
 
@@ -240,12 +294,13 @@ public final class Profiles {
     /** Who lent the looks in use, or empty. */
     public static String lender() { return Setting.borrowed() ? lender : ""; }
 
-    /** Keeps the visit's looks: the server's saved as a profile under its name, the base from now on. */
+    /** Keeps the visit's looks, the player's edits included, as a profile named for the server, the base from now on. */
     public static void keep() {
         if (!Setting.borrowed()) return;
         String name = fileName(lender);
         save(name, lent);
         Setting.keep(Base.saved(name).encode());
+        keepEdits();
     }
 
     public static void giveBack() { Setting.giveBack(); }

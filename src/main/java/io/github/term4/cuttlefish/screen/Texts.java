@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
@@ -21,6 +22,12 @@ public final class Texts {
     public static Component name(Setting setting) { return text(setting.id()); }
 
     public static Component hint(Setting setting) { return text(setting.id() + ".hint"); }
+
+    /** What one choice looks like; the setting's own hint where it has none. */
+    public static Component hint(Setting setting, String option) {
+        String own = key(setting.id() + "." + option);
+        return Language.getInstance().has(own) ? Component.translatable(own) : hint(setting);
+    }
 
     public static Component group(Setting.Group group) { return text("group." + group.name().toLowerCase(java.util.Locale.ROOT)); }
 

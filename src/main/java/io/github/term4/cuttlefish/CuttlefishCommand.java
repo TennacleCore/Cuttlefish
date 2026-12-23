@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish;
 
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Screens;
 import io.github.term4.cuttlefish.screen.ProfilesScreen;
@@ -55,13 +56,13 @@ final class CuttlefishCommand {
             Setting.Range range = setting.range();
             if (range != null) {
                 own.then(argument("value", DoubleArgumentType.doubleArg(range.min(), range.max())).executes(context -> {
-                    setting.set(String.valueOf(DoubleArgumentType.getDouble(context, "value")));
+                    Profiles.edit(setting, String.valueOf(DoubleArgumentType.getDouble(context, "value")));
                     return tell(context.getSource(), setting);
                 }));
             }
             for (String option : setting.options()) {
                 own.then(literal(option).executes(context -> {
-                    setting.set(option);
+                    Profiles.edit(setting, option);
                     return tell(context.getSource(), setting);
                 }));
             }

@@ -62,7 +62,7 @@ public final class ProfilesScreen extends Screen {
             Choice chosen = list.getSelected();
             if (chosen != null) Profiles.use(chosen.base);
         }));
-        first.addChild(Button.builder(Texts.text("profiles.save_as"), b -> SettingsScreen.open(new NameScreen(this))).width(ROW).build());
+        first.addChild(Button.builder(Texts.text("profiles.duplicate"), b -> SettingsScreen.open(new NameScreen(this))).width(ROW).build());
         delete = first.addChild(Button.builder(Texts.text("profiles.delete"), b -> confirmDelete()).width(ROW).build());
 
         LinearLayout second = footer.addChild(LinearLayout.horizontal().spacing(4));

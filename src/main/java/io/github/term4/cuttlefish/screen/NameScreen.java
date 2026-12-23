@@ -20,7 +20,7 @@ final class NameScreen extends Screen {
     private Button save;
 
     NameScreen(Screen before) {
-        super(Texts.text("profiles.save_as.title"));
+        super(Texts.text("profiles.duplicate.title"));
         this.before = before;
     }
 

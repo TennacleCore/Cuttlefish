@@ -32,10 +32,10 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Customize: a rail of categories, and a row per setting with what it does and a reset to the base profile. */
+/** Customize: a rail of categories, and a row per setting with what it does and a reset to how it was when the screen opened. */
 public final class SettingsScreen extends Screen {
 
-    private static final int RAIL = 96, GAP = 6, ROW = 28, RESET = 20, WHITE = 0xFFFFFFFF, CHANGED = 0xFFFFD34D, NOTE = 0xFF9A9A9A;
+    private static final int RAIL = 96, GAP = 6, ROW = 24, RESET = 20, WHITE = 0xFFFFFFFF, CHANGED = 0xFFFFD34D, NOTE = 0xFF9A9A9A;
 
     // kept while the game runs, so reopening lands where the player was
     private static Setting.Group last = Setting.Group.HANDS;
@@ -46,7 +46,8 @@ public final class SettingsScreen extends Screen {
     /** Null lists every changed look. */
     private Setting.@Nullable Group page;
     private final Map<Setting.Group, Button> rail = new EnumMap<>(Setting.Group.class);
-    private Button changed, more, save, revert, profiles;
+    private Button changed, more, revert, profiles;
+    private Profiles.Mark opened = Profiles.mark();
     private Rows rows;
     private int changes = -1;
     private List<String> listed = List.of();
@@ -91,10 +92,7 @@ public final class SettingsScreen extends Screen {
         LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(4));
         profiles = footer.addChild(Button.builder(Component.empty(), b -> open(new ProfilesScreen(this))).width(150)
                 .tooltip(Tooltip.create(Texts.text("profiles.open.hint"))).build());
-        save = footer.addChild(Button.builder(Component.empty(), b -> {
-            if (!Profiles.saveChanges()) open(new NameScreen(this));
-        }).width(74).build());
-        revert = footer.addChild(Button.builder(Texts.text("customize.revert"), b -> Profiles.revert()).width(74)
+        revert = footer.addChild(Button.builder(Texts.text("customize.revert"), b -> Profiles.undo(opened)).width(74)
                 .tooltip(Tooltip.create(Texts.text("customize.revert.hint"))).build());
         footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(74).build());
         layout.visitWidgets(this::addRenderableWidget);
@@ -122,7 +120,8 @@ public final class SettingsScreen extends Screen {
             fill();
             return;
         }
-        int now = Profiles.changes();
+        if (!opened.holds()) opened = Profiles.mark();
+        int now = opened.changes();
         if (now == changes) return;
         changes = now;
         labels();
@@ -149,21 +148,14 @@ public final class SettingsScreen extends Screen {
     }
 
     private void labels() {
-        changes = Profiles.changes();
+        if (!opened.holds()) opened = Profiles.mark();
+        changes = opened.changes();
         rail.forEach((group, button) -> button.active = group != page);
         changed.active = page != null;
         changed.setMessage(Component.translatable(Texts.key("customize.changed"), changes));
         more.setMessage(CommonComponents.optionNameValue(Texts.text("customize.advanced"), advanced ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
         profiles.setMessage(Component.translatable(Texts.key("profiles.current"), current()).append("..."));
         revert.active = changes > 0;
-        save.active = changes > 0;
-        Base.Kind kind = Profiles.base().kind();
-        save.setMessage(Texts.text(kind == Base.Kind.SAVED ? "profiles.save" : "profiles.save_as"));
-        save.setTooltip(Tooltip.create(Component.translatable(Texts.key(switch (kind) {
-            case SAVED -> "customize.save.hint";
-            case ERA -> "customize.save_as.hint";
-            case LENT -> "customize.save_as.lent";
-        }), baseName())));
     }
 
     static Component current() {
@@ -188,16 +180,16 @@ public final class SettingsScreen extends Screen {
                 int listed = 0;
                 for (Setting.Group group : Setting.Group.values())
                     for (Setting setting : group.settings()) {
-                        if (!Profiles.modified(setting)) continue;
+                        if (!opened.changed(setting)) continue;
                         addEntry(new SettingRow(setting));
                         listed++;
                     }
-                if (listed == 0) addEntry(new Note(Component.translatable(Texts.key("customize.changed.none"), baseName())));
+                if (listed == 0) addEntry(new Note(Texts.text("customize.changed.none")));
                 return;
             }
             addEntry(new Heading(Texts.group(page), page));
             for (Setting setting : page.settings())
-                if (!setting.advanced() || advanced || Profiles.modified(setting)) addEntry(new SettingRow(setting));
+                if (!setting.advanced() || advanced || opened.changed(setting)) addEntry(new SettingRow(setting));
             boolean heading = false;
             for (Rule rule : Rule.values()) {
                 if (!listed.contains(rule.id())) continue;
@@ -252,8 +244,8 @@ public final class SettingsScreen extends Screen {
             this.name = name.copy().withStyle(ChatFormatting.BOLD);
             this.group = group;
             reset = Button.builder(Texts.text(group == null ? "customize.revert" : "customize.reset_group"), b -> {
-                if (group == null) Profiles.revert();
-                else Profiles.reset(group);
+                if (group == null) Profiles.undo(opened);
+                else Profiles.edit(group.settings().stream().filter(Setting::look).collect(java.util.stream.Collectors.toMap(s -> s, opened::value)));
             }).size(100, 20).build();
             shown(reset, group != Setting.Group.MECHANICS);
         }
@@ -263,8 +255,8 @@ public final class SettingsScreen extends Screen {
 
         @Override
         void draw(Paint paint, boolean hovered) {
-            reset.active = group == null ? changes > 0 : group.settings().stream().anyMatch(Profiles::modified);
-            paint.text(font, name, getContentX() + 2, getContentY() + 7, WHITE);
+            reset.active = group == null ? changes > 0 : group.settings().stream().anyMatch(opened::changed);
+            paint.text(font, name, getContentX() + 2, getContentY() + 6, WHITE);
             reset.setPosition(getContentRight() - reset.getWidth(), getContentY());
             paint.widget(reset);
         }
@@ -281,7 +273,7 @@ public final class SettingsScreen extends Screen {
         List<AbstractWidget> widgets() { return List.of(); }
 
         @Override
-        void draw(Paint paint, boolean hovered) { paint.text(font, text, getContentX() + 2, getContentY() + 7, NOTE); }
+        void draw(Paint paint, boolean hovered) { paint.text(font, text, getContentX() + 2, getContentY() + 6, NOTE); }
     }
 
     /** What the server turned on, a page away. */
@@ -316,17 +308,17 @@ public final class SettingsScreen extends Screen {
 
         SettingRow(Setting setting) {
             this.setting = setting;
-            Tooltip hint = Tooltip.create(Texts.hint(setting));
             Setting.Range range = setting.range();
             options = range != null ? List.of() : order(setting);
             if (range != null) {
                 Slider slider = new Slider(setting, range);
-                slider.setTooltip(hint);
+                slider.setTooltip(Tooltip.create(Texts.hint(setting)));
                 control.add(slider);
             }
             for (String option : options)
-                control.add(Button.builder(segmentName(setting, option), b -> setting.set(option)).size(20, 20).tooltip(hint).build());
-            reset = Button.builder(Component.literal("\u21BA"), b -> Profiles.reset(setting)).size(RESET, 20).build();
+                control.add(Button.builder(segmentName(setting, option), b -> Profiles.edit(setting, option)).size(20, 20)
+                        .tooltip(Tooltip.create(Texts.hint(setting, option))).build());
+            reset = Button.builder(Component.literal("\u21BA"), b -> Profiles.edit(setting, opened.value(setting))).size(RESET, 20).build();
             widgets.addAll(control);
             widgets.add(reset);
         }
@@ -336,14 +328,14 @@ public final class SettingsScreen extends Screen {
 
         @Override
         void draw(Paint paint, boolean hovered) {
-            boolean modified = Profiles.modified(setting);
+            boolean modified = opened.changed(setting);
             int y = getContentY(), right = getContentRight();
             int controlX = controlX(this);
             if (options.isEmpty()) {
                 AbstractWidget only = control.getFirst();
-                only.setPosition(controlX, y + 1);
+                only.setPosition(controlX, y);
                 only.setWidth(right - RESET - 4 - controlX);
-            } else segments(control, controlX, y + 1, right - RESET - 4 - controlX);
+            } else segments(control, controlX, y, right - RESET - 4 - controlX);
             label(paint, hovered, this, Texts.name(setting), Texts.hint(setting), modified, setting.parent() != null ? 10 : 0, controlX);
             if (control.getFirst() instanceof Slider slider) slider.follow();
             for (AbstractWidget widget : control) paint.widget(widget);
@@ -354,12 +346,12 @@ public final class SettingsScreen extends Screen {
             }
             shown(reset, modified);
             if (modified) {
-                String base = Profiles.baseValue(setting);
-                if (!base.equals(resetTo)) {
-                    resetTo = base;
-                    reset.setTooltip(Tooltip.create(Component.translatable(Texts.key("customize.reset.hint"), Texts.value(base), baseName())));
+                String back = opened.value(setting);
+                if (!back.equals(resetTo)) {
+                    resetTo = back;
+                    reset.setTooltip(Tooltip.create(Component.translatable(Texts.key("customize.reset.hint"), segmentName(setting, back))));
                 }
-                reset.setPosition(right - RESET, y + 1);
+                reset.setPosition(right - RESET, y);
                 paint.widget(reset);
             }
         }
@@ -398,7 +390,7 @@ public final class SettingsScreen extends Screen {
             if (offered == null) control.getFirst().setMessage(key.equals(Picks.ON)
                     ? rule.on() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF
                     : RulesScreen.label(rule.id(), key, rule.get(key)));
-            segments(control, controlX, y + 1, getContentRight() - RESET - 4 - controlX);
+            segments(control, controlX, y, getContentRight() - RESET - 4 - controlX);
             label(paint, hovered, this, Texts.text(text), Texts.text(text + ".hint"), false, 0, controlX);
             for (AbstractWidget widget : control) paint.widget(widget);
             if (offered != null) {
@@ -415,26 +407,22 @@ public final class SettingsScreen extends Screen {
         return row.getContentRight() - RESET - 4 - Math.clamp(row.getContentWidth() - 150, 100, 160);
     }
 
-    /** A row's name, and the first line of what it does under it, in full on hover. */
+    /** A row's name; what it does shows on hover. */
     private void label(Paint paint, boolean hovered, Row row, Component name, Component hint, boolean modified, int indent, int controlX) {
         int x = row.getContentX(), y = row.getContentY();
         int textX = x + 8 + indent, textWidth = controlX - 6 - textX;
-        if (modified) paint.fill(x + 1 + indent, y + 5, x + 5 + indent, y + 9, CHANGED);
-        paint.text(font, Component.literal(fit(name.getString(), textWidth)), textX, y + 3, WHITE);
-        String full = hint.getString(), line = fit(full, textWidth);
-        paint.text(font, Component.literal(line), textX, y + 14, NOTE);
-        boolean overText = paint.mouseX >= textX && paint.mouseX < controlX && paint.mouseY >= y && paint.mouseY < y + 24;
-        if (hovered && overText && !line.equals(full)) paint.tooltip(font, font.split(hint, 220));
+        if (modified) paint.fill(x + 1 + indent, y + 7, x + 5 + indent, y + 11, CHANGED);
+        paint.text(font, Component.literal(fit(name.getString(), textWidth)), textX, y + 6, WHITE);
+        boolean overText = paint.mouseX >= textX && paint.mouseX < controlX && paint.mouseY >= y && paint.mouseY < y + 22;
+        if (hovered && overText) paint.tooltip(font, font.split(hint, 220));
     }
 
-    /** Side by side, each as wide as its words want. */
+    /** Side by side, all as wide. */
     private void segments(List<AbstractWidget> control, int x, int y, int width) {
-        int total = 0;
-        for (AbstractWidget segment : control) total += font.width(segment.getMessage()) + 8;
         int at = x, left = width;
         for (int i = 0; i < control.size(); i++) {
             AbstractWidget segment = control.get(i);
-            int w = i == control.size() - 1 ? left : Math.round((float) (font.width(segment.getMessage()) + 8) * width / total);
+            int w = i == control.size() - 1 ? left : width / control.size();
             segment.setPosition(at, y);
             segment.setWidth(w);
             at += w;
@@ -500,7 +488,7 @@ public final class SettingsScreen extends Screen {
 
         @Override
         protected void applyValue() {
-            setting.set(String.valueOf(range.min() + value * (range.max() - range.min())));
+            Profiles.edit(setting, String.valueOf(range.min() + value * (range.max() - range.min())));
             shown = setting.value();
         }
     }

@@ -1,6 +1,10 @@
 package io.github.term4.cuttlefish.check;
 
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.look.Potions;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -12,7 +16,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Item name colors, the durability bar, a drawn bow in the hotbar, and the player's own hand. */
+/** Item name colors, potion colors, the durability bar, a drawn bow in the hotbar, and the player's own hand. */
 public final class ItemLookChecks extends Checks {
 
     @Override
@@ -27,6 +31,7 @@ public final class ItemLookChecks extends Checks {
         swingSpeed();
         heldItem();
         castRod();
+        potionColors();
         server("clear @a");
         server("gamemode creative @a");
     }
@@ -38,6 +43,26 @@ public final class ItemLookChecks extends Checks {
         equal("1.8 golden apple", Rarity.RARE, rarity(Items.GOLDEN_APPLE));
         equal("1.8 enchanted golden apple", Rarity.EPIC, rarity(Items.ENCHANTED_GOLDEN_APPLE));
         context.runOnClient(client -> Setting.RARITY.set("modern"));
+    }
+
+    private void potionColors() {
+        equal("modern swiftness", 0xFF33EBFF, swiftness());
+        equal("modern splash", 0x33EBFF, context.computeOnClient(client -> Potions.color(0x33EBFF)));
+        context.runOnClient(client -> Setting.POTION_COLORS.set("1.8"));
+        equal("1.8 swiftness", 0xFF7CAFC6, swiftness());
+        equal("a modern-only effect keeps its color", 0xCEFFFF, context.computeOnClient(client -> Potions.color(0xCEFFFF)));
+        equal("speed and jump boost, one cloud of 1.8's colors", 0x264FD789, context.computeOnClient(client -> {
+            ColorParticleOption blend = (ColorParticleOption) Potions.blend(List.of(
+                    ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0x2633EBFF),
+                    ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0x26FDFF84)));
+            return Math.round(blend.getAlpha() * 255) << 24 | Math.round(blend.getRed() * 255) << 16
+                    | Math.round(blend.getGreen() * 255) << 8 | Math.round(blend.getBlue() * 255);
+        }));
+        context.runOnClient(client -> Setting.POTION_COLORS.set("modern"));
+    }
+
+    private int swiftness() {
+        return context.computeOnClient(client -> new PotionContents(net.minecraft.world.item.alchemy.Potions.SWIFTNESS).getColor());
     }
 
     private void swingSpeed() {

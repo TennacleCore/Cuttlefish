@@ -6,6 +6,7 @@ import io.github.term4.cuttlefish.look.Grass;
 import io.github.term4.cuttlefish.look.Light;
 import io.github.term4.cuttlefish.look.Menus;
 import io.github.term4.cuttlefish.look.Rotations;
+import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.screen.SettingsKey;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -23,6 +24,7 @@ public final class Cuttlefish implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Setting.load();
+        Profiles.settle();
         Link.init();
         CuttlefishCommand.register();
         SettingsKey.register();

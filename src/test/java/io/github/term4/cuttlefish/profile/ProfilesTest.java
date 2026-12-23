@@ -55,17 +55,49 @@ class ProfilesTest {
     }
 
     @Test
-    void resetsGoToTheBase() {
-        Profiles.use(Base.era("1.7"));
-        Setting.FOG.set("modern");
-        Setting.GLINT.set("modern");
-        assertEquals(2, Profiles.changes());
-        Profiles.reset(Setting.FOG);
-        assertEquals("1.7", Setting.FOG.value());
-        assertEquals(1, Profiles.changes());
-        Profiles.revert();
+    void editsSaveThemselves() {
+        Profiles.use(Base.era("1.8"));
+        Profiles.edit(Setting.FOG, "1.7");
+        assertEquals(Base.saved("My 1.8"), Profiles.base(), "a preset is copied first");
+        assertEquals("1.7", Profiles.load("My 1.8").get("fog"));
         assertEquals(0, Profiles.changes());
-        assertEquals("1.7", Setting.GLINT.value());
+
+        Profiles.edit(Setting.GLINT, "1.7");
+        assertEquals("1.7", Profiles.load("My 1.8").get("glint"));
+
+        Profiles.use(Base.era("1.8"));
+        Profiles.edit(Setting.FOG, "modern");
+        assertEquals(Base.saved("My 1.8 2"), Profiles.base(), "an earlier copy is never written over");
+
+        Profiles.delete("My 1.8 2");
+        assertEquals(Base.Kind.ERA, Profiles.base().kind(), "a deleted base falls back");
+    }
+
+    @Test
+    void revertUndoesSinceTheMark() {
+        Profiles.use(Base.era("1.7"));
+        Profiles.Mark opened = Profiles.mark();
+        Profiles.edit(Setting.FOG, "modern");
+        Profiles.edit(Setting.GLINT, "modern");
+        assertEquals(2, opened.changes());
+        assertTrue(opened.holds(), "the copy it made is still the same profile");
+        Profiles.edit(Setting.FOG, opened.value(Setting.FOG));
+        assertEquals(1, opened.changes());
+        Profiles.undo(opened);
+        assertEquals(0, opened.changes());
+        assertEquals(Base.era("1.7"), Profiles.base());
+        assertFalse(Profiles.saved().contains("My 1.7"), "the copy goes too");
+
+        assertTrue(Profiles.saveAs("Mine"));
+        opened = Profiles.mark();
+        Profiles.edit(Setting.FOG, "modern");
+        Profiles.undo(opened);
+        assertEquals("1.7", Setting.FOG.value());
+        assertEquals("1.7", Profiles.load("Mine").get("fog"), "written back");
+        assertTrue(Profiles.saved().contains("Mine"), "only copies are deleted");
+
+        Profiles.use(Base.era("modern"));
+        assertFalse(opened.holds(), "another profile");
 
         Profiles.factoryReset();
         assertEquals(Base.era("modern"), Profiles.base());
@@ -73,22 +105,14 @@ class ProfilesTest {
     }
 
     @Test
-    void savingChangesTheBase() {
+    void settleSavesWhatAnOldFileLeft() {
         Profiles.use(Base.era("1.8"));
-        Setting.FOG.set("1.7");
-        assertFalse(Profiles.saveChanges(), "a built-in never changes");
         assertTrue(Profiles.saveAs("Mine"));
-        assertEquals(Base.saved("Mine"), Profiles.base());
-        assertEquals(0, Profiles.changes());
-
-        Setting.GLINT.set("1.7");
+        Setting.GLINT.set("modern");
         assertEquals(1, Profiles.changes());
-        assertTrue(Profiles.saveChanges());
+        Profiles.settle();
         assertEquals(0, Profiles.changes());
-        assertEquals("1.7", Profiles.load("Mine").get("glint"));
-
-        Profiles.delete("Mine");
-        assertEquals(Base.Kind.ERA, Profiles.base().kind(), "a deleted base falls back");
+        assertEquals("modern", Profiles.load("Mine").getOrDefault("glint", "modern"));
     }
 
     @Test
@@ -103,11 +127,12 @@ class ProfilesTest {
         assertEquals("1.8", Setting.FOG.value());
 
         Profiles.lend("Test Network", Map.of("fog", "1.7"));
-        Setting.GLINT.set("1.7");
+        Profiles.edit(Setting.GLINT, "1.7");
+        assertFalse(Files.readString(dir.resolve("cuttlefish.properties")).contains("glint=1.7"), "a visit's edit stays the visit's");
         Profiles.keep();
         assertEquals(Base.saved("Test Network"), Profiles.base());
-        assertEquals(Map.of("fog", "1.7"), Profiles.load("Test Network"), "the server's, not the visit's changes");
-        assertEquals(1, Profiles.changes());
+        assertEquals(Map.of("fog", "1.7", "glint", "1.7"), Profiles.load("Test Network"), "what the player sees");
+        assertEquals(0, Profiles.changes());
     }
 
     @Test

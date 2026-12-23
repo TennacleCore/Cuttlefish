@@ -34,6 +34,8 @@ public final class ScreenChecks extends Checks {
 
     @Override
     protected void run() {
+        String before = Setting.base();
+        List<String> had = Profiles.saved();
         context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish settings"));
         context.waitTicks(5);
         equal("the command opens Customize", true, context.computeOnClient(client -> screen(client) instanceof SettingsScreen));
@@ -59,7 +61,7 @@ public final class ScreenChecks extends Checks {
         click(b -> b.getMessage().getString().equals("\u21BA"), "the reset arrow");
         equal("the reset arrow", was, Setting.SNEAK_CAMERA.value());
         equal("the changed page empties", List.of(), context.computeOnClient(client -> ((SettingsScreen) screen(client)).listed()));
-        save();
+        save(before, had);
 
         context.setScreen(() -> new RulesScreen(null));
         context.waitForScreen(RulesScreen.class);
@@ -82,27 +84,25 @@ public final class ScreenChecks extends Checks {
         context.runOnClient(client -> client.debugEntries.setStatus(entry(), DebugScreenEntryStatus.NEVER));
     }
 
-    // Save As names a profile from a built-in; on a saved one, Save writes over it
-    private void save() {
-        String before = Setting.base();
+    // an edit saves itself, copying a preset first; Revert undoes both
+    private void save(String before, List<String> had) {
+        context.runOnClient(client -> Profiles.use(Base.era("1.8")));
+        List<String> plain = Profiles.saved();
         page(Setting.Group.CAMERA);
         click(b -> b.getMessage().getString().equals("Modern"), "the sneak camera's Modern");
-        click(b -> b.getMessage().getString().equals("Save As..."), "Save As, on a built-in profile");
-        context.getInput().typeChars("Check");
-        click(b -> b.getMessage().getString().equals("Save"), "the name screen's Save");
-        equal("saved as a new profile", Base.saved("Check"), Profiles.base());
-        equal("nothing left to save", 0, Profiles.changes());
-
-        page(Setting.Group.CAMERA);
+        Base copy = Profiles.base();
+        equal("a preset is copied", Base.Kind.SAVED, copy.kind());
+        equal("with the edit in it", "modern", Profiles.load(copy.name()).get("sneak_camera"));
         click(b -> b.getMessage().getString().equals("1.7"), "the sneak camera's 1.7");
-        click(b -> b.getMessage().getString().equals("Save"), "Save, on a saved profile");
-        equal("Save writes over the profile", "1.7", Profiles.load("Check").get("sneak_camera"));
-        equal("and leaves nothing to save", 0, Profiles.changes());
+        equal("each edit saved", "1.7", Profiles.load(copy.name()).get("sneak_camera"));
+        click(b -> b.getMessage().getString().equals("Revert"), "Revert");
+        equal("Revert goes back to the preset", Base.era("1.8"), Profiles.base());
+        equal("and drops the copy", plain, Profiles.saved());
 
         Base was = Base.decode(before);
         context.runOnClient(client -> {
             Profiles.use(was == null ? Base.era("modern") : was);
-            Profiles.delete("Check");
+            for (String name : Profiles.saved()) if (!had.contains(name)) Profiles.delete(name);
         });
     }
 
