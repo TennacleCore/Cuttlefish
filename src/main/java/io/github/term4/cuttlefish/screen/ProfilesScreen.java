@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -32,7 +33,7 @@ public final class ProfilesScreen extends Screen {
     private static final int ROW = 100;
 
     private final @Nullable Screen before;
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 84);
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 60);
     private Choices list;
     private Button use, delete;
 
@@ -47,21 +48,32 @@ public final class ProfilesScreen extends Screen {
         list = layout.addToContents(new Choices());
         LinearLayout footer = layout.addToFooter(LinearLayout.vertical().spacing(4));
         footer.defaultCellSetting().alignHorizontallyCenter();
-
+        int height = 60;
         if (Setting.borrowed()) {
-            layout.setFooterHeight(120);
-            footer.addChild(new StringWidget(visit().withStyle(ChatFormatting.YELLOW), font));
-            LinearLayout lent = footer.addChild(LinearLayout.horizontal().spacing(4));
-            // the banner goes with the visit
-            lent.addChild(Button.builder(Texts.text("profiles.keep"), b -> {
-                Profiles.keep();
-                SettingsScreen.open(new ProfilesScreen(before));
-            }).width(152).build());
-            lent.addChild(Button.builder(Texts.text("profiles.give_back"), b -> {
+            StringWidget banner = new StringWidget(visit().withStyle(ChatFormatting.YELLOW), font);
+            Button back = Button.builder(Texts.text("profiles.give_back"), b -> {
                 Profiles.giveBack();
                 SettingsScreen.open(new ProfilesScreen(before));
-            }).width(152).build());
+            }).width(ROW).build();
+            if (Profiles.lender().isEmpty() && banner.getWidth() + 8 + ROW <= 3 * ROW + 8) {
+                LinearLayout line = footer.addChild(LinearLayout.horizontal().spacing(8));
+                line.defaultCellSetting().alignVerticallyMiddle();
+                line.addChild(banner);
+                line.addChild(back);
+                height += 24;
+            } else {
+                footer.addChild(banner);
+                LinearLayout lent = footer.addChild(LinearLayout.horizontal().spacing(4));
+                // only a loan is the server's to keep; a game's switch is the player's own binding
+                if (!Profiles.lender().isEmpty()) lent.addChild(Button.builder(Texts.text("profiles.keep"), b -> {
+                    Profiles.keep();
+                    SettingsScreen.open(new ProfilesScreen(before));
+                }).width(ROW).build());
+                lent.addChild(back);
+                height += 37;
+            }
         }
+        layout.setFooterHeight(height);
 
         LinearLayout first = footer.addChild(LinearLayout.horizontal().spacing(4));
         use = first.addChild(button("profiles.use", ROW, () -> {
@@ -72,21 +84,11 @@ public final class ProfilesScreen extends Screen {
         delete = first.addChild(Button.builder(Texts.text("profiles.delete"), b -> confirmDelete()).width(ROW).build());
 
         LinearLayout second = footer.addChild(LinearLayout.horizontal().spacing(4));
-        second.addChild(Button.builder(Texts.text("profiles.copy"), b -> {
-            Minecraft.getInstance().keyboardHandler.setClipboard(Profiles.code());
-            b.setMessage(Texts.text("profiles.copied"));
-        }).width(ROW).build());
-        second.addChild(Button.builder(Texts.text("profiles.paste"), b -> {
-            if (Profiles.importCode(Minecraft.getInstance().keyboardHandler.getClipboard()) == null) {
-                b.setMessage(Texts.text("profiles.bad"));
-                return;
-            }
-            refresh();
-            b.setMessage(Texts.text("profiles.pasted"));
-        }).width(ROW).build());
+        second.addChild(Button.builder(Texts.text("profiles.code"), b -> SettingsScreen.open(new CodeScreen(this)))
+                .tooltip(Tooltip.create(Texts.text("profiles.code.hint"))).width(ROW).build());
         second.addChild(Button.builder(Texts.text("profiles.games"), b -> SettingsScreen.open(new BindingsScreen(this)))
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Texts.text("profiles.games.hint"))).width(ROW).build());
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(200).build());
+                .tooltip(Tooltip.create(Texts.text("profiles.games.hint"))).width(ROW).build());
+        second.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(ROW).build());
 
         layout.visitWidgets(this::addRenderableWidget);
         repositionElements();

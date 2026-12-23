@@ -220,6 +220,12 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         equal("the server's own over its era", Profiles.era("1.8").get("glint"), Setting.GLINT.value());
         equal("bound for", "Bridge", Profiles.boundFor());
         equal("the game", "Bridge", context.computeOnClient(client -> Link.context().name()));
+        context.setScreen(() -> new io.github.term4.cuttlefish.screen.ProfilesScreen(null));
+        context.waitForScreen(io.github.term4.cuttlefish.screen.ProfilesScreen.class);
+        context.takeScreenshot("profiles-bound");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Code..."), "code");
+        context.takeScreenshot("profiles-code");
+        context.setScreen(() -> null);
 
         world.getServer().runOnServer(server -> TestServer.wantIn(server, "lobby", "Lobby", "custom"));
         context.waitFor(client -> Setting.FOG.value().equals("modern"), 100);
