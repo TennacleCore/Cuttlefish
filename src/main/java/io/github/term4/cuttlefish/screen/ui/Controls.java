@@ -54,6 +54,13 @@ final class Controls {
             edges[n] = getX() + 1 + width;
         }
 
+        /** Wide enough for every label. */
+        int needed() {
+            int sum = 2;
+            for (Component label : labels) sum += net.minecraft.client.Minecraft.getInstance().font.width(label) + 8;
+            return sum;
+        }
+
         int[] middle(int i) {
             split();
             return new int[] {(edges[i] + edges[i + 1]) / 2, getY() + getHeight() / 2};
@@ -190,66 +197,98 @@ final class Controls {
         void click(double mouseX, double mouseY) { open.run(); }
     }
 
-    /** A selectable card: a name, a line under it, and a tag at the right. */
+    /** A small icon a card shows on its right, for an action on it alone. */
+    record Action(Ui.Icon icon, Component name, Runnable run) {}
+
+    /** A card: a name, a line under it, a tag at the right, and action icons; a click uses it. */
     static final class Card extends Widget {
+
+        private static final int ICON = 12;
 
         final Component name, detail;
         private final @Nullable Component tag;
         private final int tagColor;
         private final boolean dashed;
-        private final Supplier<Boolean> selected;
-        private final Runnable select, use;
+        private final Supplier<Boolean> current;
+        private final Runnable use;
+        private final List<Action> actions;
         @Nullable Component hint;
 
-        Card(Component name, Component detail, @Nullable Component tag, int tagColor, boolean dashed, Supplier<Boolean> selected,
-             Runnable select, Runnable use) {
+        Card(Component name, Component detail, @Nullable Component tag, int tagColor, boolean dashed, Supplier<Boolean> current, Runnable use,
+             List<Action> actions) {
             super(0, 30, name);
             this.name = name;
             this.detail = detail;
             this.tag = tag;
             this.tagColor = tagColor;
             this.dashed = dashed;
-            this.selected = selected;
-            this.select = select;
+            this.current = current;
             this.use = use;
+            this.actions = actions;
+        }
+
+        private int actionAt(double mouseX, double mouseY) {
+            int top = getY() + getHeight() - 3 - ICON;
+            for (int i = 0; i < actions.size(); i++) {
+                int left = getX() + getWidth() - 3 - (actions.size() - i) * (ICON + 1);
+                if (mouseX >= left && mouseX < left + ICON && mouseY >= top && mouseY < top + ICON) return i;
+            }
+            return -1;
+        }
+
+        /** The hovered action's name, else the card's hint. */
+        @Nullable Component hint(double mouseX, double mouseY) {
+            int i = actionAt(mouseX, mouseY);
+            return i >= 0 ? actions.get(i).name() : hint;
         }
 
         @Override
         void draw(Ui ui, boolean hovered) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             if (dashed) {
-                for (int dx = 2; dx < w - 2; dx += 4) {
-                    ui.fill(x + dx, y, x + dx + 2, y + 1, hovered ? Theme.MUTED : Theme.edge());
-                    ui.fill(x + dx, y + h - 1, x + dx + 2, y + h, hovered ? Theme.MUTED : Theme.edge());
+                int line = hovered ? Theme.MUTED : Theme.edge();
+                for (int dx = 4; dx < w - 4; dx += 4) {
+                    ui.fill(x + dx, y, x + dx + 2, y + 1, line);
+                    ui.fill(x + dx, y + h - 1, x + dx + 2, y + h, line);
                 }
-                for (int dy = 2; dy < h - 2; dy += 4) {
-                    ui.fill(x, y + dy, x + 1, y + dy + 2, hovered ? Theme.MUTED : Theme.edge());
-                    ui.fill(x + w - 1, y + dy, x + w, y + dy + 2, hovered ? Theme.MUTED : Theme.edge());
+                for (int dy = 4; dy < h - 4; dy += 4) {
+                    ui.fill(x, y + dy, x + 1, y + dy + 2, line);
+                    ui.fill(x + w - 1, y + dy, x + w, y + dy + 2, line);
                 }
                 ui.centered(name, x + w / 2, y + (h - 8) / 2, hovered ? Theme.TEXT : Theme.FAINT);
                 return;
             }
-            boolean picked = selected.get();
-            ui.box(x, y, w, h, picked ? Theme.tint() : hovered ? Theme.rowHover() : Theme.row());
-            ui.border(x, y, w, h, picked ? Theme.accent() : Theme.edge());
+            boolean on = current.get();
+            ui.box(x, y, w, h, on ? Theme.tint() : hovered ? Theme.rowHover() : Theme.row());
+            ui.border(x, y, w, h, on ? Theme.accent() : Theme.edge());
             int tagWidth = 0;
             if (tag != null) {
-                tagWidth = ui.font.width(tag) + 6;
-                if (tagColor == 0) ui.icon(Ui.Icon.LOCK, x + w - 13, y + 5, Theme.FAINT, 1);
-                else {
-                    ui.box(x + w - 5 - tagWidth, y + 4, tagWidth, 11, tagColor);
+                if (tagColor == 0) {
+                    ui.icon(Ui.Icon.LOCK, x + w - 13, y + 5, Theme.FAINT, 1);
+                    tagWidth = 10;
+                } else {
+                    tagWidth = ui.font.width(tag) + 6;
+                    ui.box(x + w - 5 - tagWidth, y + 4, tagWidth, 11, Math.min(Theme.radius(), 3), tagColor);
                     ui.text(tag, x + w - 2 - tagWidth, y + 6, Theme.ON_ACCENT);
                 }
-                if (tagColor == 0) tagWidth = 10;
             }
             ui.text(ui.fit(name, w - 14 - tagWidth), x + 6, y + 6, Theme.TEXT);
-            ui.text(ui.fit(detail, w - 12), x + 6, y + 18, Theme.MUTED);
+            int icons = hovered && !actions.isEmpty() ? actions.size() * (ICON + 1) + 2 : 0;
+            ui.text(ui.fit(detail, w - 12 - icons), x + 6, y + 18, Theme.MUTED);
+            if (icons == 0) return;
+            int over = actionAt(ui.mouseX, ui.mouseY), top = y + h - 3 - ICON;
+            for (int i = 0; i < actions.size(); i++) {
+                int left = x + w - 3 - (actions.size() - i) * (ICON + 1);
+                if (i == over) ui.box(left, top, ICON, ICON, Theme.rowHover());
+                ui.icon(actions.get(i).icon(), left + 2, top + 2, i == over ? Theme.TEXT : Theme.MUTED, 1);
+            }
         }
 
         @Override
         void click(double mouseX, double mouseY) {
-            if (dashed || doubled) use.run();
-            else select.run();
+            int i = actionAt(mouseX, mouseY);
+            if (i >= 0) actions.get(i).run().run();
+            else use.run();
         }
     }
 }

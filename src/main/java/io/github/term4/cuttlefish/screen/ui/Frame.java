@@ -3,12 +3,14 @@ package io.github.term4.cuttlefish.screen.ui;
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
+import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.screen.Texts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 //? if >=26.1 {
@@ -25,7 +27,7 @@ import java.util.function.Supplier;
 /** The new style's window: a side menu, a header, rows that scroll, and a bar saying what the hovered row does. */
 public abstract class Frame extends Screen {
 
-    static final int SIDE = 116, HEAD = 22, PAD = 6, INFO = 32, GAP = 3;
+    static final int SIDE = 126, HEAD = 22, PAD = 6, INFO = 32, GAP = 3;
 
     // edits since the menus opened from outside, so moving between pages keeps the undo
     static Profiles.Mark session = Profiles.mark();
@@ -38,13 +40,24 @@ public abstract class Frame extends Screen {
     private final List<AbstractWidget> head = new ArrayList<>();
     private final List<AbstractWidget> foot = new ArrayList<>();
     private int navTop, serverCaption;
-    private double scroll;
+    // eased toward target each frame
+    private double scroll, target;
+    private long lastFrame;
     private int total;
+    private @Nullable Dropdown dropdown;
 
     Frame(@Nullable Screen before, Component title) {
         super(title);
         this.before = before;
     }
+
+    /** The middle of the profile chip. */
+    public int[] chip() {
+        AbstractWidget chip = nav.getFirst();
+        return new int[] {chip.getX() + chip.getWidth() / 2, chip.getY() + chip.getHeight() / 2};
+    }
+
+    public boolean dropdownOpen() { return dropdown != null; }
 
     /** Called where the menus open from outside them. */
     public static void begin() { session = Profiles.mark(); }
@@ -82,10 +95,11 @@ public abstract class Frame extends Screen {
         rowWidgets.clear();
         rows.clear();
         build();
-        scroll = Math.min(scroll, Math.max(0, height() - ch));
+        target = Math.min(target, Math.max(0, height() - ch));
+        scroll = Math.min(scroll, target);
     }
 
-    final void top() { scroll = 0; }
+    final void top() { scroll = target = 0; }
 
     final void go(Screen screen) { SettingsScreen.open(screen); }
 
@@ -120,7 +134,8 @@ public abstract class Frame extends Screen {
     }
 
     private void menu() {
-        nav.add(addWidget(new Nav(Ui.Icon.LOGO, () -> Texts.base(Profiles.base()), null, ProfilesPage.KEY, () -> go(new ProfilesPage(before)), true)));
+        nav.add(addWidget(new Nav(Ui.Icon.DOWN, () -> Texts.base(Profiles.base()), null, ProfilesPage.KEY,
+                () -> dropdown = dropdown == null ? new Dropdown() : null, true)));
         for (Setting.Group group : Setting.Group.values()) {
             if (group == Setting.Group.MECHANICS || group == Setting.Group.INTERFACE) continue;
             nav.add(addWidget(new Nav(icon(group), () -> Texts.group(group), null, group, () -> go(new LooksPage(before, group)), false)));
@@ -131,21 +146,22 @@ public abstract class Frame extends Screen {
         nav.add(addWidget(new Nav(Ui.Icon.INTERFACE, () -> Texts.group(Setting.Group.INTERFACE), null, Setting.Group.INTERFACE,
                 () -> go(new LooksPage(before, Setting.Group.INTERFACE)), false)));
 
-        int x = wx + 4, w = SIDE - 8;
-        nav.getFirst().setRectangle(w, 22, x, wy + 20);
-        int items = nav.size() - 1;
-        navTop = wy + 46;
-        int itemHeight = Math.clamp((wh - (navTop - wy) - 10 - 10) / items, 12, 16);
-        int y = navTop + 10;
+        int x = wx + 5, w = SIDE - 10;
+        nav.getFirst().setRectangle(w, 18, x, wy + 32);
+        navTop = wy + 58;
+        int items = nav.size() - 2, start = navTop + 12, room = wy + wh - 6 - 18 - 8 - start - 16;
+        int itemHeight = Math.clamp(room / items, 13, 18);
+        int y = start;
         for (int i = 1; i < nav.size() - 1; i++) {
             if (nav.get(i).key == RulesPage.KEY) {
+                y += 5;
                 serverCaption = y + 1;
-                y += 10;
+                y += 11;
             }
             nav.get(i).setRectangle(w, itemHeight, x, y);
             y += itemHeight;
         }
-        nav.getLast().setRectangle(w, itemHeight, x, wy + wh - 4 - itemHeight);
+        nav.getLast().setRectangle(w, Math.max(itemHeight, 16), x, wy + wh - 6 - Math.max(itemHeight, 16));
     }
 
     private static Ui.Icon icon(Setting.Group group) {
@@ -161,7 +177,13 @@ public abstract class Frame extends Screen {
     }
 
     @Override
-    public void onClose() { go(before); }
+    public final void onClose() {
+        if (dropdown != null) dropdown = null;
+        else leave();
+    }
+
+    /** Where closing goes. */
+    void leave() { go(before); }
 
     @Override
     public void tick() {
@@ -179,7 +201,12 @@ public abstract class Frame extends Screen {
 
     private void layout() {
         total = height();
-        scroll = Math.clamp(scroll, 0, Math.max(0, total - ch));
+        target = Math.clamp(target, 0, Math.max(0, total - ch));
+        long now = System.nanoTime();
+        double dt = lastFrame == 0 ? 1 : Math.min(0.1, (now - lastFrame) / 1e9);
+        lastFrame = now;
+        scroll += (target - scroll) * (1 - Math.exp(-dt * 18));
+        if (Math.abs(target - scroll) < 0.25) scroll = target;
         int y = cy - (int) scroll, w = cw - (total > ch ? 5 : 0);
         for (Row row : rows) {
             row.x = cx;
@@ -210,6 +237,7 @@ public abstract class Frame extends Screen {
 
         ui.icon(Ui.Icon.LOGO, wx + 9, wy + 7, Theme.accent(), 1);
         ui.text(Cuttlefish.NAME, wx + 21, wy + 7, Theme.TEXT);
+        ui.text(caption(Texts.text("ui.profile")), wx + 8, wy + 22, Theme.FAINT);
         ui.text(caption(Texts.text("ui.looks")), wx + 8, navTop + 1, Theme.FAINT);
         ui.text(caption(Texts.text("ui.this_server")), wx + 8, serverCaption, Theme.FAINT);
         for (Nav item : nav) ui.widget(item);
@@ -269,9 +297,20 @@ public abstract class Frame extends Screen {
     static Component caption(Component text) { return Component.literal(text.getString().toUpperCase(Locale.ROOT)); }
 
     @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (dropdown == null) return super.mouseClicked(event, doubled);
+        dropdown.click(event.x(), event.y());
+        return true;
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (dropdown != null) {
+            dropdown.scroll(scrollY);
+            return true;
+        }
         if (mouseX >= cx && mouseX < cx + cw && mouseY >= cy && mouseY < cy + ch) {
-            scroll -= scrollY * 20;
+            target -= scrollY * 24;
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -281,7 +320,9 @@ public abstract class Frame extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-        paint(new Ui(graphics, graphics.mouseX(), graphics.mouseY()));
+        Ui ui = new Ui(graphics, graphics.mouseX(), graphics.mouseY());
+        paint(ui);
+        if (dropdown != null) dropdown.draw(ui);
     }
 
     @Override
@@ -297,7 +338,9 @@ public abstract class Frame extends Screen {
     /*@Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        paint(new Ui(graphics, mouseX, mouseY));
+        Ui ui = new Ui(graphics, mouseX, mouseY);
+        paint(ui);
+        if (dropdown != null) dropdown.draw(ui);
     }
 
     @Override
@@ -313,7 +356,9 @@ public abstract class Frame extends Screen {
     /*@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
-        paint(new Ui(graphics, mouseX, mouseY));
+        Ui ui = new Ui(graphics, mouseX, mouseY);
+        paint(ui);
+        if (dropdown != null) dropdown.draw(ui);
     }
 
     @Override
@@ -423,8 +468,92 @@ public abstract class Frame extends Screen {
 
         @Override
         @Nullable Component hint(Ui ui) {
-            for (Controls.Card card : cards) if (card.isMouseOver(ui.mouseX, ui.mouseY)) return card.hint;
+            for (Controls.Card card : cards) if (card.isMouseOver(ui.mouseX, ui.mouseY)) return card.hint(ui.mouseX, ui.mouseY);
             return null;
+        }
+    }
+
+    /** The profile chip's list: every profile, a click uses one; then the profiles page. */
+    private final class Dropdown {
+
+        private static final int ITEM = 15, CAPTION = 12;
+
+        private record Item(Component label, @Nullable Base base, boolean caption, Runnable run) {}
+
+        private final List<Item> items = new ArrayList<>();
+        private final int x, y, w, h, full;
+        private double offset;
+
+        Dropdown() {
+            section(Texts.source(Base.Kind.SAVED), Profiles.saved().stream().map(Base::saved).toList());
+            section(Texts.source(Base.Kind.SERVER), Profiles.listed().stream().map(listed -> Base.server(listed.name())).toList());
+            section(Texts.source(Base.Kind.ERA), Profiles.ERAS.stream().map(Base::era).toList());
+            items.add(new Item(Texts.text("ui.manage"), null, false, () -> go(new ProfilesPage(before))));
+            AbstractWidget chip = nav.getFirst();
+            x = chip.getX();
+            y = chip.getY() + chip.getHeight() + 2;
+            w = Math.max(chip.getWidth(), 150);
+            int sum = 6;
+            for (Item item : items) sum += item.caption ? CAPTION : ITEM;
+            full = sum + 3;
+            h = Math.min(full, wy + wh - 6 - y);
+        }
+
+        private void section(Component name, List<Base> bases) {
+            if (bases.isEmpty()) return;
+            items.add(new Item(name, null, true, () -> {}));
+            for (Base base : bases) items.add(new Item(Texts.base(base), base, false, () -> {
+                Profiles.use(base);
+                rebuild();
+            }));
+        }
+
+        void scroll(double by) { offset = Math.clamp(offset - by * 15, 0, Math.max(0, full - h)); }
+
+        private @Nullable Item at(double mouseX, double mouseY) {
+            if (mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + h) return null;
+            double at = y + 3 - offset;
+            for (Item item : items) {
+                int size = item.caption ? CAPTION : ITEM;
+                if (item == items.getLast()) at += 3;
+                if (mouseY >= at && mouseY < at + size) return item.caption ? null : item;
+                at += size;
+            }
+            return null;
+        }
+
+        void click(double mouseX, double mouseY) {
+            Item item = at(mouseX, mouseY);
+            if (item == null && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) return;
+            dropdown = null;
+            if (item != null) item.run.run();
+        }
+
+        void draw(Ui ui) {
+            ui.box(x + 1, y + 2, w, h, 0x50000000);
+            ui.box(x, y, w, h, Theme.popup());
+            ui.border(x, y, w, h, Theme.edge());
+            Item over = at(ui.mouseX, ui.mouseY);
+            Base now = Profiles.base();
+            ui.clip(x + 1, y + 1, x + w - 1, y + h - 1);
+            int at = y + 3 - (int) offset;
+            for (Item item : items) {
+                if (item.caption) {
+                    ui.text(caption(item.label), x + 7, at + 3, Theme.FAINT);
+                    at += CAPTION;
+                    continue;
+                }
+                if (item == items.getLast()) {
+                    ui.fill(x + 4, at + 1, x + w - 4, at + 2, Theme.edge());
+                    at += 3;
+                }
+                if (item == over) ui.box(x + 3, at, w - 6, ITEM, Theme.rowHover());
+                boolean current = now.equals(item.base);
+                if (current) ui.icon(Ui.Icon.CHECK, x + w - 15, at + (ITEM - 8) / 2, Theme.accent(), 1);
+                ui.text(ui.fit(item.label, w - 30), x + 9, at + (ITEM - 8) / 2 + 1, current || item == over ? Theme.TEXT : Theme.MUTED);
+                at += ITEM;
+            }
+            ui.unclip();
         }
     }
 
@@ -453,11 +582,11 @@ public abstract class Frame extends Screen {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             boolean on = key.equals(page());
             if (profile) {
-                ui.box(x, y, w, h, on ? Theme.tint() : hovered ? Theme.rowHover() : Theme.row());
-                ui.border(x, y, w, h, on ? Theme.accent() : Theme.edge());
-                ui.text(caption(Texts.text("ui.profile")), x + 5, y + 3, Theme.FAINT);
-                ui.text(ui.fit(label.get(), w - 20), x + 5, y + 12, Theme.TEXT);
-                ui.icon(Ui.Icon.DOWN, x + w - 12, y + 8, Theme.MUTED, 1);
+                boolean open = dropdown != null;
+                ui.box(x, y, w, h, hovered || open ? Theme.rowHover() : Theme.well());
+                ui.border(x, y, w, h, open ? Theme.accent() : hovered ? Theme.MUTED : Theme.edge());
+                ui.text(ui.fit(label.get(), w - 20), x + 6, y + (h - 8) / 2, Theme.TEXT);
+                ui.icon(Ui.Icon.DOWN, x + w - 13, y + (h - 8) / 2, open || hovered ? Theme.TEXT : Theme.MUTED, 1);
                 return;
             }
             if (on || hovered) ui.box(x, y, w, h, on ? Theme.rowHover() : Theme.row());

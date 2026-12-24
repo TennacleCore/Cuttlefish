@@ -444,6 +444,8 @@ public final class SettingsScreen extends Screen {
     public static List<String> order(Setting setting) {
         List<String> options = setting.options();
         if (options.size() == 2 && options.contains("true") && options.contains("false")) return List.of("false", "true");
+        // listed by size; the first option is the default
+        if (setting == Setting.CORNERS) return List.of("square", "small", "medium", "large");
         return options;
     }
 

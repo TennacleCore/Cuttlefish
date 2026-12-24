@@ -80,7 +80,7 @@ public final class GamesPage extends Frame {
     }
 
     @Override
-    public void onClose() { go(back != null ? back : before); }
+    void leave() { go(back != null ? back : before); }
 
     @Override
     void build() {
@@ -273,7 +273,7 @@ public final class GamesPage extends Frame {
         void header() { addHead(new Widget.Pill(Component.translatable("gui.back"), Widget.Pill.Kind.PLAIN, this::onClose)); }
 
         @Override
-        public void onClose() { go(back); }
+        void leave() { go(back); }
 
         @Override
         void build() {
@@ -292,7 +292,7 @@ public final class GamesPage extends Frame {
                     slot.choose(choice.base());
                     go(back);
                 };
-                Controls.Card card = new Controls.Card(choice.name(), choice.hint(), null, 0, false, () -> current, take, take);
+                Controls.Card card = new Controls.Card(choice.name(), choice.hint(), null, 0, false, () -> current, take, List.of());
                 card.hint = choice.hint();
                 cards.add(card);
             }

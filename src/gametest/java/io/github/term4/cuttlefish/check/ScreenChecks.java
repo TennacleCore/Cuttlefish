@@ -154,6 +154,11 @@ public final class ScreenChecks extends Checks {
         context.setScreen(() -> new ProfilesPage(null));
         context.waitTicks(3);
         context.takeScreenshot("ui-profiles");
+        press(screen -> ((io.github.term4.cuttlefish.screen.ui.Frame) screen).chip(), "the profile chip");
+        equal("the profile chip opens its list", true, context.computeOnClient(client -> ((io.github.term4.cuttlefish.screen.ui.Frame) screen(client)).dropdownOpen()));
+        context.takeScreenshot("ui-dropdown");
+        press(screen -> ((io.github.term4.cuttlefish.screen.ui.Frame) screen).chip(), "the profile chip again");
+        equal("and closes it", false, context.computeOnClient(client -> ((io.github.term4.cuttlefish.screen.ui.Frame) screen(client)).dropdownOpen()));
         games();
 
         context.runOnClient(client -> {

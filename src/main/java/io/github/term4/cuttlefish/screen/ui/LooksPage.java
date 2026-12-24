@@ -142,7 +142,7 @@ public final class LooksPage extends Frame {
 
     private static final int RESET = 14;
 
-    private static int controlWidth(int w) { return Math.clamp(w - 150, 96, 170); }
+    private static int controlWidth(int w) { return Math.clamp(w - 170, 96, 210); }
 
     /** One setting: its name, its choices, and a way back to how it was. */
     private final class Line extends Row {
@@ -160,7 +160,8 @@ public final class LooksPage extends Frame {
             options = range != null ? List.of() : SettingsScreen.order(setting);
             if (range != null) {
                 control = new Controls.Slider(Texts.name(setting), () -> (setting.number() - range.min()) / (range.max() - range.min()),
-                        v -> Profiles.edit(setting, String.valueOf(range.min() + v * (range.max() - range.min()))), setting::value);
+                        v -> Profiles.edit(setting, String.valueOf(range.min() + v * (range.max() - range.min()))),
+                        setting == Setting.OPACITY ? () -> Math.round(setting.number() * 100) + "%" : setting::value);
             } else if (options.equals(List.of("false", "true"))) {
                 control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
             } else {
@@ -178,9 +179,20 @@ public final class LooksPage extends Frame {
         @Override
         List<? extends AbstractWidget> widgets() { return List.of(control, reset); }
 
+        private int cw;
+
+        /** The usual width, or what the choices need, short of squeezing the name. */
+        private int width() {
+            int base = controlWidth(w);
+            if (!(control instanceof Controls.Choices choices) || choices.colors != null) return base;
+            int room = w - 4 - RESET - 2 - 6 - 10 - (setting.parent() != null ? 10 : 0) - net.minecraft.client.Minecraft.getInstance().font.width(Texts.name(setting));
+            return Math.max(base, Math.min(choices.needed(), room));
+        }
+
         @Override
         void place() {
-            int right = x + w - 4 - RESET - 2, cw = controlWidth(w);
+            cw = width();
+            int right = x + w - 4 - RESET - 2;
             if (control instanceof Controls.Switch) control.setPosition(right - control.getWidth(), y + 4);
             else {
                 control.setWidth(cw);
@@ -195,7 +207,7 @@ public final class LooksPage extends Frame {
             reset.shown(changed);
             if (changed) ui.box(x + 3, y + 8, 4, 4, Theme.CHANGED);
             int indent = setting.parent() != null ? 10 : 0, textX = x + 10 + indent;
-            int limit = x + w - 4 - RESET - 2 - controlWidth(w) - 6 - textX;
+            int limit = x + w - 4 - RESET - 2 - cw - 6 - textX;
             ui.text(ui.fit(Texts.name(setting), limit), textX, y + 6, overlap == null ? Theme.TEXT : Theme.CHANGED);
         }
 

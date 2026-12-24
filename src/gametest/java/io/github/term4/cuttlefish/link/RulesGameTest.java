@@ -236,7 +236,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new io.github.term4.cuttlefish.screen.ProfilesScreen(null));
         context.waitForScreen(io.github.term4.cuttlefish.screen.ProfilesScreen.class);
         context.takeScreenshot("profiles-bound");
-        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Code..."), "code");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Import / Export..."), "code");
         context.takeScreenshot("profiles-code");
         context.setScreen(() -> null);
 

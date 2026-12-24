@@ -24,7 +24,6 @@ public final class Ui {
     final int mouseX, mouseY;
     final Font font = Minecraft.getInstance().font;
     private final int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
-    private static final float RADIUS = 3;
 
     //? if >=26.1 {
     Ui(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -38,17 +37,28 @@ public final class Ui {
 
     void fill(int x0, int y0, int x1, int y1, int color) { graphics.fill(x0, y0, x1, y1, color); }
 
-    void box(int x, int y, int w, int h, int color) { rounded(x, y, w, h, color, 0); }
+    void box(int x, int y, int w, int h, int color) { box(x, y, w, h, Theme.radius(), color); }
 
-    void border(int x, int y, int w, int h, int color) { rounded(x, y, w, h, color, Math.max(1, scale / 2)); }
+    void box(int x, int y, int w, int h, int radius, int color) {
+        inPixels(() -> rounded(x * scale, y * scale, w * scale, h * scale, radius * scale, color, 0));
+    }
 
-    /** Drawn in screen pixels, so corners stay round and edges soft at any GUI scale; {@code ring} 0 fills. No pixel is drawn twice. */
-    private void rounded(int gx, int gy, int gw, int gh, int color, int ring) {
-        int x = gx * scale, y = gy * scale, w = gw * scale, h = gh * scale;
-        if (w <= 0 || h <= 0) return;
-        int r = Math.min(Math.round(RADIUS * scale), Math.min(w, h) / 2);
+    void border(int x, int y, int w, int h, int color) {
+        inPixels(() -> rounded(x * scale, y * scale, w * scale, h * scale, Theme.radius() * scale, color, Math.max(1, scale / 2)));
+    }
+
+    /** Drawn in screen pixels, so corners stay round and edges soft at any GUI scale. */
+    private void inPixels(Runnable draw) {
         graphics.pose().pushMatrix();
         graphics.pose().scale(1f / scale, 1f / scale);
+        draw.run();
+        graphics.pose().popMatrix();
+    }
+
+    /** {@code ring} 0 fills. No pixel is drawn twice, so translucent colors stay even. */
+    private void rounded(int x, int y, int w, int h, int radius, int color, int ring) {
+        if (w <= 0 || h <= 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
         int band = ring == 0 ? r : Math.min(Math.max(r, ring), h / 2);
         for (int i = 0; i < band; i++) {
             double out = i < r ? inset(i, r) : 0;
@@ -62,7 +72,6 @@ public final class Ui {
             fill(x, y + band, x + ring, y + h - band, color);
             fill(x + w - ring, y + band, x + w, y + h - band, color);
         }
-        graphics.pose().popMatrix();
     }
 
     private static double inset(int row, int r) {
@@ -75,8 +84,7 @@ public final class Ui {
         int full = (int) Math.ceil(out);
         if (solid) {
             if (w > 2 * full) fill(x + full, y, x + w - full, y + 1, color);
-        }
-        else {
+        } else {
             int stop = Math.min(w / 2, (int) Math.round(in));
             if (stop > full) {
                 fill(x + full, y, x + stop, y + 1, color);
@@ -85,7 +93,7 @@ public final class Ui {
         }
         double covered = full - out;
         if (full > 0 && covered > 0.05 && w >= 2 * full) {
-            int faded = (int) ((color >>> 24) * covered) << 24 | color & 0xFFFFFF;
+            int faded = Theme.fade(color, covered);
             fill(x + full - 1, y, x + full, y + 1, faded);
             fill(x + w - full, y, x + w - full + 1, y + 1, faded);
         }
@@ -149,42 +157,156 @@ public final class Ui {
 
     boolean over(int x, int y, int w, int h) { return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h; }
 
-    /** An 8x8 picture: {@code #} in {@code color}, {@code b} in the server's color, {@code k} dark. */
-    void icon(Icon icon, int x, int y, int color, int scale) {
-        for (int row = 0; row < icon.rows.length; row++) {
-            String line = icon.rows[row];
-            for (int col = 0; col < line.length(); col++) {
-                int c = switch (line.charAt(col)) {
-                    case '#' -> color;
-                    case 'b' -> Theme.server();
-                    case 'k' -> Theme.ON_ACCENT;
-                    default -> 0;
-                };
-                if (c != 0) fill(x + col * scale, y + row * scale, x + (col + 1) * scale, y + (row + 1) * scale, c);
+    /** {@code size} 1 is 8 GUI units across. Drawn from shapes on a 16-unit grid, in screen pixels. */
+    void icon(Icon icon, int x, int y, int color, int size) {
+        inPixels(() -> icon.draw.accept(new Pen(x * scale, y * scale, 8f * size * scale / 16, color)));
+    }
+
+    /** Draws on an icon's 16-unit grid. */
+    final class Pen {
+
+        private final int x, y, color;
+        private final float unit;
+
+        Pen(int x, int y, float unit, int color) {
+            this.x = x;
+            this.y = y;
+            this.unit = unit;
+            this.color = color;
+        }
+
+        private int at(float v) { return Math.round(v * unit); }
+
+        void rect(float x0, float y0, float w, float h, float r) { rect(x0, y0, w, h, r, color); }
+
+        void rect(float x0, float y0, float w, float h, float r, int color) {
+            int px = x + at(x0), py = y + at(y0);
+            rounded(px, py, x + at(x0 + w) - px, y + at(y0 + h) - py, at(r), color, 0);
+        }
+
+        void ring(float x0, float y0, float w, float h, float r, float t) {
+            int px = x + at(x0), py = y + at(y0);
+            rounded(px, py, x + at(x0 + w) - px, y + at(y0 + h) - py, at(r), color, Math.max(1, at(t)));
+        }
+
+        void dot(float cx, float cy, float d) { dot(cx, cy, d, color); }
+
+        void dot(float cx, float cy, float d, int color) { rect(cx - d / 2, cy - d / 2, d, d, d / 2, color); }
+
+        /** A stroke of round dabs, one per screen pixel along it. */
+        void line(float x0, float y0, float x1, float y1, float t) {
+            float dx = x1 - x0, dy = y1 - y0;
+            int steps = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy)) * unit));
+            int d = Math.max(1, at(t)), r = d / 2;
+            for (int i = 0; i <= steps; i++) {
+                float f = (float) i / steps;
+                int px = x + Math.round((x0 + dx * f) * unit) - r, py = y + Math.round((y0 + dy * f) * unit) - r;
+                fill(px, py, px + d, py + d, color);
             }
         }
+
+        int dark() { return Theme.ON_ACCENT; }
     }
 
     public enum Icon {
-        LOGO(".######.", "########", "#k####k#", "########", ".######.", "b.b..b.b", "b.b..b.b", "..b..b.."),
-        HANDS("......##", ".....###", "....###.", "#..###..", ".####...", "..##....", ".#.#....", "#......."),
-        CAMERA("........", ".##.....", "######..", "#....###", "#....###", "#....###", "######..", "........"),
-        PLAYERS("..####..", "..####..", "..####..", "........", ".######.", ".######.", ".######.", ".##..##."),
-        WORLD("........", "...##...", "..####..", ".######.", "########", "########", "########", "........"),
-        HUD("........", ".##..##.", ".##..##.", "........", "########", "#.#.#.##", "########", "........"),
-        MENUS("........", "########", "........", "########", "........", "########", "........", "........"),
-        RULES("########", "#......#", "########", "........", "########", "#......#", "########", "........"),
-        GAMES("........", ".######.", "#.####.#", "###..###", "#.####.#", ".##..##.", "........", "........"),
-        INTERFACE("...##...", ".######.", ".##..##.", "###..###", "###..###", ".##..##.", ".######.", "...##..."),
-        SEARCH(".####...", "#....#..", "#....#..", "#....#..", ".####...", "....##..", ".....##.", "......##"),
-        CLOSE("#.....#.", ".#...#..", "..#.#...", "...#....", "..#.#...", ".#...#..", "#.....#.", "........"),
-        RESET("..#.....", ".##.....", "#######.", ".##....#", "..#....#", ".......#", "..#####.", "........"),
-        LOCK("..####..", ".#....#.", ".#....#.", "########", "########", "###..###", "########", "########"),
-        DOWN("........", "........", "#.....#.", ".#...#..", "..#.#...", "...#....", "........", "........"),
-        RIGHT("..#.....", "...#....", "....#...", ".....#..", "....#...", "...#....", "..#.....", "........");
+        LOGO(p -> {
+            p.rect(2, 1, 12, 9, 4.5f);
+            p.dot(5.5f, 5.5f, 2.2f, p.dark());
+            p.dot(10.5f, 5.5f, 2.2f, p.dark());
+            for (float tx : new float[] {3.5f, 6.5f, 9.5f, 12.5f}) p.rect(tx - 0.9f, 9, 1.8f, tx == 3.5f || tx == 12.5f ? 5 : 6.5f, 0.9f, Theme.server());
+        }),
+        HANDS(p -> {
+            p.line(4, 12, 13, 3, 2);
+            p.line(2.5f, 8.5f, 7.5f, 13.5f, 2);
+            p.line(2.5f, 14, 4, 12.5f, 2);
+        }),
+        CAMERA(p -> {
+            p.rect(1, 4, 10, 8, 2);
+            p.rect(11.5f, 5.5f, 3.5f, 5, 1);
+        }),
+        PLAYERS(p -> {
+            p.dot(8, 4.5f, 6);
+            p.rect(3, 9, 10, 6, 3);
+        }),
+        WORLD(p -> {
+            p.ring(1.5f, 1.5f, 13, 13, 6.5f, 1.5f);
+            p.ring(5, 1.5f, 6, 13, 3, 1.3f);
+            p.rect(1.5f, 7.35f, 13, 1.3f, 0.6f);
+        }),
+        HUD(p -> {
+            p.dot(4.5f, 5, 4.5f);
+            p.dot(11.5f, 5, 4.5f);
+            p.rect(1, 10, 14, 4, 1.5f);
+        }),
+        MENUS(p -> {
+            for (float ly : new float[] {3, 7, 11}) p.rect(1.5f, ly, 13, 2, 1);
+        }),
+        RULES(p -> {
+            p.ring(2.5f, 1, 11, 14, 2, 1.5f);
+            p.rect(5, 4.5f, 6, 1.5f, 0.7f);
+            p.rect(5, 7.5f, 6, 1.5f, 0.7f);
+            p.rect(5, 10.5f, 4, 1.5f, 0.7f);
+        }),
+        GAMES(p -> {
+            p.rect(1, 4, 14, 8.5f, 4);
+            p.rect(3.3f, 7.5f, 4.4f, 1.5f, 0.5f, p.dark());
+            p.rect(4.75f, 6.05f, 1.5f, 4.4f, 0.5f, p.dark());
+            p.dot(11, 7, 1.8f, p.dark());
+            p.dot(12.6f, 9.2f, 1.8f, p.dark());
+        }),
+        INTERFACE(p -> {
+            p.rect(1, 4, 14, 1.6f, 0.8f);
+            p.rect(1, 10.4f, 14, 1.6f, 0.8f);
+            p.dot(5, 4.8f, 4.5f);
+            p.dot(11, 11.2f, 4.5f);
+        }),
+        SEARCH(p -> {
+            p.ring(1.5f, 1.5f, 9, 9, 4.5f, 1.6f);
+            p.line(9.5f, 9.5f, 13.5f, 13.5f, 2);
+        }),
+        CLOSE(p -> {
+            p.line(3.5f, 3.5f, 12.5f, 12.5f, 1.8f);
+            p.line(12.5f, 3.5f, 3.5f, 12.5f, 1.8f);
+        }),
+        RESET(p -> {
+            // an arc open at the top left, its arrow turning back to the left
+            float cx = 8, cy = 8.5f, r = 5;
+            for (int a = 100; a > -200; a -= 15) {
+                double a0 = Math.toRadians(a), a1 = Math.toRadians(a - 15);
+                p.line(cx + r * (float) Math.cos(a0), cy - r * (float) Math.sin(a0), cx + r * (float) Math.cos(a1), cy - r * (float) Math.sin(a1), 1.6f);
+            }
+            float ex = cx + r * (float) Math.cos(Math.toRadians(100)), ey = cy - r * (float) Math.sin(Math.toRadians(100));
+            p.line(ex - 2.5f, ey, ex + 0.5f, ey - 2.5f, 1.6f);
+            p.line(ex - 2.5f, ey, ex + 0.5f, ey + 2.5f, 1.6f);
+        }),
+        LOCK(p -> {
+            p.ring(4.5f, 1, 7, 9, 3.5f, 1.6f);
+            p.rect(2.5f, 7, 11, 8, 2);
+        }),
+        DOWN(p -> {
+            p.line(3.5f, 6, 8, 10.5f, 1.8f);
+            p.line(8, 10.5f, 12.5f, 6, 1.8f);
+        }),
+        RIGHT(p -> {
+            p.line(6, 3.5f, 10.5f, 8, 1.8f);
+            p.line(10.5f, 8, 6, 12.5f, 1.8f);
+        }),
+        CHECK(p -> {
+            p.line(2.5f, 8.5f, 6, 12, 1.8f);
+            p.line(6, 12, 13.5f, 4.5f, 1.8f);
+        }),
+        PENCIL(p -> {
+            p.line(4, 12, 12, 4, 2.6f);
+            p.line(2.5f, 13.5f, 3.5f, 12.5f, 1.6f);
+        }),
+        TRASH(p -> {
+            p.rect(2, 3, 12, 1.8f, 0.9f);
+            p.rect(6, 1, 4, 2.5f, 0.8f);
+            p.rect(3.5f, 5.5f, 9, 9.5f, 1.5f);
+        });
 
-        final String[] rows;
+        final java.util.function.Consumer<Pen> draw;
 
-        Icon(String... rows) { this.rows = rows; }
+        Icon(java.util.function.Consumer<Pen> draw) { this.draw = draw; }
     }
 }

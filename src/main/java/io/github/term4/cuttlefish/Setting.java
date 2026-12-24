@@ -33,6 +33,9 @@ public enum Setting {
     /** Cuttlefish's own menus, or vanilla's buttons and lists. */
     MENU_STYLE("cuttlefish", "vanilla"),
     ACCENT("teal", "blue", "purple", "pink", "orange", "green"),
+    CORNERS("medium", "square", "small", "large"),
+    /** Of the new style's panels; text stays solid. */
+    OPACITY(0.3, 1, 0.05, 1),
     /** The world blurred behind Cuttlefish's menus. */
     GLASS("false", "true"),
     /** A particle's picture follows the frame, not the tick. */
@@ -218,7 +221,7 @@ public enum Setting {
         HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, COMMAND_HINTS, TEXT, DEBUG_SCREEN),
         MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, TOASTS, WIDGETS),
         MECHANICS(SERVER_RULES, SERVER_LOOKS),
-        INTERFACE(MENU_STYLE, ACCENT, GLASS, SWITCH_TOASTS);
+        INTERFACE(MENU_STYLE, ACCENT, CORNERS, OPACITY, GLASS, SWITCH_TOASTS);
 
         private static final Map<Setting, Group> OF = new EnumMap<>(Setting.class);
 
@@ -291,7 +294,7 @@ public enum Setting {
     /** Whether profiles carry it: every look, not the switches about the server. */
     public boolean look() {
         return switch (this) {
-            case SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS, MENU_STYLE, ACCENT, GLASS -> false;
+            case SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS, MENU_STYLE, ACCENT, CORNERS, OPACITY, GLASS -> false;
             default -> true;
         };
     }
