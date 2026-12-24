@@ -47,8 +47,7 @@ public final class Texts {
         return switch (value) {
             case "true" -> CommonComponents.OPTION_ON;
             case "false" -> CommonComponents.OPTION_OFF;
-            case "server", "modern" -> text("value." + value);
-            default -> Component.literal(value);
+            default -> Language.getInstance().has(key("value." + value)) ? text("value." + value) : Component.literal(value);
         };
     }
 
@@ -96,8 +95,7 @@ public final class Texts {
         return switch (value) {
             case "true" -> "On";
             case "false" -> "Off";
-            case "server", "modern" -> english("value." + value);
-            default -> value;
+            default -> english("value." + value).equals("value." + value) ? value : english("value." + value);
         };
     }
 }

@@ -170,7 +170,7 @@ public final class ProfilesScreen extends Screen {
                 add(new Choice("server:" + listed.name(), Component.literal(listed.name()), Texts.text("profiles.listed.detail"), null), selected);
             addEntry(new Heading(Base.Kind.ERA));
             for (String era : Profiles.ERAS)
-                add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), null), selected);
+                add(new Choice("era:" + era, Texts.value(era), Texts.text("profiles.era." + era + ".detail"), null), selected);
         }
 
         private void add(Choice choice, @Nullable String selected) {

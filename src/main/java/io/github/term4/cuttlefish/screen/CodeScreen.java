@@ -11,12 +11,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 
 /** Shares the current looks as text, or adds a profile from someone's. */
-final class CodeScreen extends Screen {
+public final class CodeScreen extends Screen {
 
     private final Screen before;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
 
-    CodeScreen(Screen before) {
+    public CodeScreen(Screen before) {
         super(Texts.text("profiles.code.title"));
         this.before = before;
     }

@@ -49,16 +49,28 @@ public final class RulesScreen extends OptionsSubScreen {
         }
         if (!picks.isEmpty()) {
             list.addHeader(Texts.text(Link.local() ? "rules.local" : "rules.picks"));
-            list.addSmall(picks);
+            addAll(picks);
         }
         if (Link.held() && !(mechanics.isEmpty() && visuals.isEmpty())) list.addHeader(Texts.text("rules.held"));
         if (!mechanics.isEmpty()) {
             list.addHeader(Texts.text("rules.mechanics"));
-            list.addSmall(mechanics);
+            addAll(mechanics);
         }
         if (!visuals.isEmpty()) {
             list.addHeader(Texts.text("rules.visuals"));
-            list.addSmall(visuals);
+            addAll(visuals);
+        }
+    }
+
+    // two columns cut long names short: then one full-width row each
+    private void addAll(List<AbstractWidget> widgets) {
+        if (widgets.stream().noneMatch(widget -> font.width(widget.getMessage()) > widget.getWidth() - 8)) {
+            list.addSmall(widgets);
+            return;
+        }
+        for (AbstractWidget widget : widgets) {
+            widget.setWidth(310);
+            list.addSmall(widget, null);
         }
     }
 
@@ -93,7 +105,7 @@ public final class RulesScreen extends OptionsSubScreen {
         return rule == null ? hint : Why.hint(hint, Why.rule(rule));
     }
 
-    static Component label(String id, String key, double value) {
+    public static Component label(String id, String key, double value) {
         if (key.equals(Picks.ON)) return Texts.ruleState(id, value != 0);
         String number = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
         return Component.translatableWithFallback(Texts.key("rule." + id + "." + key + "." + number), number);

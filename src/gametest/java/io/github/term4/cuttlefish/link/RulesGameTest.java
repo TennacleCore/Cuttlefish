@@ -51,6 +51,11 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
     public void runTest(ClientGameTestContext context) {
         this.context = context;
         if (!Checks.runs("Rules")) return;
+        // these steps drive the vanilla screens; a run that stopped early can leave the toasts off
+        context.runOnClient(client -> {
+            Setting.MENU_STYLE.set("vanilla");
+            Setting.SWITCH_TOASTS.set("true");
+        });
         TestServer.listen();
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             this.world = world;

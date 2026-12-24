@@ -27,8 +27,8 @@ public final class OneConfig implements ConfigEntrypoint {
             Tree tree = Tree.tree("cuttlefish");
             String page = "Cuttlefish", part = Texts.english("settings");
             button(tree, "open_settings", Texts.english("customize.open"), page, part, () -> Screens.settings(null));
-            button(tree, "open_profiles", Texts.english("profiles.tab"), page, part, () -> new ProfilesScreen(null));
-            button(tree, "open_rules", Texts.english("rules.tab"), page, part, () -> new RulesScreen(null));
+            button(tree, "open_profiles", Texts.english("profiles.tab"), page, part, () -> Screens.profiles(null));
+            button(tree, "open_rules", Texts.english("rules.tab"), page, part, () -> Screens.rules(null));
             return tree;
         }
 

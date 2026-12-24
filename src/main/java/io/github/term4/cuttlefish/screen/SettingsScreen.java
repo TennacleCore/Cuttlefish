@@ -57,7 +57,7 @@ public final class SettingsScreen extends Screen {
     public SettingsScreen(@Nullable Screen before) { this(before, last); }
 
     public SettingsScreen(@Nullable Screen before, Setting.@Nullable Group page) {
-        super(Component.literal("Cuttlefish"));
+        super(Component.literal(io.github.term4.cuttlefish.Cuttlefish.NAME));
         this.before = before;
         this.page = page == null ? last : page;
     }
@@ -117,6 +117,10 @@ public final class SettingsScreen extends Screen {
     // rows read their state as they draw; only the counts, and the changed list's rows, need redoing
     @Override
     public void tick() {
+        if (!Setting.MENU_STYLE.value().equals("vanilla")) {
+            open(new io.github.term4.cuttlefish.screen.ui.LooksPage(before, Setting.Group.INTERFACE));
+            return;
+        }
         if (!listed.equals(Link.listed()) || !choices.equals(Link.choices())) {
             fill();
             return;
@@ -234,7 +238,7 @@ public final class SettingsScreen extends Screen {
                 if (group == null) Profiles.undo(opened);
                 else Profiles.edit(group.settings().stream().filter(Setting::look).collect(java.util.stream.Collectors.toMap(s -> s, opened::value)));
             }).size(100, 20).build();
-            shown(reset, group != Setting.Group.MECHANICS);
+            shown(reset, group != Setting.Group.MECHANICS && group != Setting.Group.INTERFACE);
         }
 
         @Override
@@ -406,7 +410,8 @@ public final class SettingsScreen extends Screen {
         int textX = x + 8 + indent, textWidth = controlX - 6 - textX;
         paint.text(font, Component.literal(fit(name.getString(), textWidth)), textX, y + 6, color);
         boolean overText = paint.mouseX >= textX && paint.mouseX < controlX && paint.mouseY >= y && paint.mouseY < y + 22;
-        if (hovered && overText) paint.tooltip(font, font.split(hint, 220));
+        // wrapped to fit right of the cursor, or vanilla flips it left over the rail
+        if (hovered && overText) paint.tooltip(font, font.split(hint, Math.clamp(width - paint.mouseX - 28, 120, 220)));
     }
 
     /** Side by side, all as wide; when one's words wouldn't fit, each fits its words and shares what is left. */
@@ -431,14 +436,14 @@ public final class SettingsScreen extends Screen {
     }
 
     /** Off before on; else the setting's own order, the default first. */
-    static List<String> order(Setting setting) {
+    public static List<String> order(Setting setting) {
         List<String> options = setting.options();
         if (options.size() == 2 && options.contains("true") && options.contains("false")) return List.of("false", "true");
         return options;
     }
 
     /** "1.8 & 1.7" where 1.7 looked as 1.8 did, "Modern & 1.8" where 1.8 looked as modern does. */
-    static Component segmentName(Setting setting, String option) {
+    public static Component segmentName(Setting setting, String option) {
         Component name = Texts.value(option);
         if (setting.options().contains("true") || !setting.look()) return name;
         if (option.equals("1.8") && !setting.options().contains("1.7") && setting.era("1.7").equals("1.8")) return Component.literal("1.8 & 1.7");

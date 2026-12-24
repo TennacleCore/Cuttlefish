@@ -20,7 +20,7 @@ import java.nio.file.Path;
 
 public final class Cuttlefish implements ClientModInitializer {
 
-    public static final String ID = "cuttlefish";
+    public static final String ID = "cuttlefish", NAME = "Cuttlefish";
     public static final Logger LOGGER = LoggerFactory.getLogger("Cuttlefish");
 
     @Override

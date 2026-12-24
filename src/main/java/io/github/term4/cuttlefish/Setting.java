@@ -30,6 +30,11 @@ public enum Setting {
     SERVER_LOOKS("true", "false"),
     /** A toast when a game switches the profile, and when it switches back. */
     SWITCH_TOASTS("true", "false"),
+    /** Cuttlefish's own menus, or vanilla's buttons and lists. */
+    MENU_STYLE("cuttlefish", "vanilla"),
+    ACCENT("teal", "blue", "purple", "pink", "orange", "green"),
+    /** The world blurred behind Cuttlefish's menus. */
+    GLASS("false", "true"),
     /** A particle's picture follows the frame, not the tick. */
     SMOOTH_PARTICLES("true", "false"),
     /** How the camera sneaks. The aim is the server's alone. */
@@ -201,7 +206,7 @@ public enum Setting {
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
-    /** The screen's category, in its rail's order. MECHANICS holds the switches about the server, which aren't looks. */
+    /** The screen's category, in its rail's order. MECHANICS and INTERFACE hold the switches that aren't looks. */
     public enum Group {
         HANDS(HELD_ITEM, ITEM_DIP, COOLDOWN_DIP, USE_SWING, DIG_USE, ARM_ANGLE, HAND_BOB, GLINT, ROD_LINE, THIN_ROD_LINE, CAST_ROD,
                 HIDE_ROD_BOBBER, SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z),
@@ -212,7 +217,8 @@ public enum Setting {
                 ROTATIONS, FAST_GRASS, SMOOTH_PARTICLES),
         HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, COMMAND_HINTS, TEXT, DEBUG_SCREEN),
         MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, TOASTS, WIDGETS),
-        MECHANICS(SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS);
+        MECHANICS(SERVER_RULES, SERVER_LOOKS),
+        INTERFACE(MENU_STYLE, ACCENT, GLASS, SWITCH_TOASTS);
 
         private static final Map<Setting, Group> OF = new EnumMap<>(Setting.class);
 
@@ -283,7 +289,12 @@ public enum Setting {
     }
 
     /** Whether profiles carry it: every look, not the switches about the server. */
-    public boolean look() { return this != SERVER_RULES && this != SERVER_LOOKS && this != SWITCH_TOASTS; }
+    public boolean look() {
+        return switch (this) {
+            case SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS, MENU_STYLE, ACCENT, GLASS -> false;
+            default -> true;
+        };
+    }
 
     /** This look as {@code era} had it: the era's own option, 1.8's for 1.7 where they match, else the default. */
     public String era(String era) {

@@ -7,6 +7,12 @@ import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.RulesEntry;
 import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
+import io.github.term4.cuttlefish.screen.SwitchToasts;
+import io.github.term4.cuttlefish.screen.ui.LooksPage;
+import io.github.term4.cuttlefish.screen.ui.ProfilesPage;
+import io.github.term4.cuttlefish.screen.ui.RulesPage;
+import io.github.term4.cuttlefish.screen.ui.Toast;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.AbstractSelectionList;
@@ -39,6 +45,7 @@ public final class ScreenChecks extends Checks {
     protected void run() {
         String before = Setting.base();
         List<String> had = Profiles.saved();
+        context.runOnClient(client -> Setting.MENU_STYLE.set("vanilla"));
         context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish settings"));
         context.waitTicks(5);
         equal("the command opens Customize", true, context.computeOnClient(client -> screen(client) instanceof SettingsScreen));
@@ -77,6 +84,8 @@ public final class ScreenChecks extends Checks {
         equal("a visual rule opens its look's page", Setting.CRIT_PARTICLES.group(),
                 context.computeOnClient(client -> screen(client) instanceof SettingsScreen s ? s.page() : null));
 
+        cuttlefishStyle();
+
         context.setScreen(() -> null);
         context.runOnClient(client -> client.debugEntries.setStatus(entry(), DebugScreenEntryStatus.ALWAYS_ON));
         context.waitTicks(3);
@@ -104,6 +113,76 @@ public final class ScreenChecks extends Checks {
             Profiles.use(was == null ? Base.era("modern") : was);
             for (String name : Profiles.saved()) if (!had.contains(name)) Profiles.delete(name);
         });
+    }
+
+    // the rules are still all on from the vanilla checks
+    private void cuttlefishStyle() {
+        context.runOnClient(client -> Setting.MENU_STYLE.set("cuttlefish"));
+        context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish settings"));
+        context.waitTicks(5);
+        equal("the command opens the Cuttlefish style", true, context.computeOnClient(client -> screen(client) instanceof LooksPage));
+        for (Setting.Group group : Setting.Group.values()) {
+            if (group == Setting.Group.MECHANICS) continue;
+            looks(group);
+            context.takeScreenshot("ui-" + group.id());
+            equal(group + " page in the Cuttlefish style", plain(group), context.computeOnClient(client -> ((LooksPage) screen(client)).listed()));
+        }
+
+        looks(Setting.Group.CAMERA);
+        String was = Setting.SNEAK_CAMERA.value();
+        press(Setting.SNEAK_CAMERA, "1.7");
+        equal("a click on a choice", "1.7", Setting.SNEAK_CAMERA.value());
+        context.takeScreenshot("ui-edited");
+        press(Setting.SNEAK_CAMERA, null);
+        equal("the reset arrow in the Cuttlefish style", was, Setting.SNEAK_CAMERA.value());
+
+        search(context, "fog");
+        equal("a search finds by name", true, context.computeOnClient(client -> ((LooksPage) screen(client)).listed().contains(Setting.FOG)));
+        context.takeScreenshot("ui-search");
+        search(context, "");
+
+        context.setScreen(() -> new RulesPage(null));
+        context.waitTicks(3);
+        context.takeScreenshot("ui-rules");
+        context.setScreen(() -> new ProfilesPage(null));
+        context.waitTicks(3);
+        context.takeScreenshot("ui-profiles");
+
+        context.runOnClient(client -> {
+            Setting.GLASS.set("true");
+            Setting.ACCENT.set("purple");
+        });
+        looks(Setting.Group.HANDS);
+        context.takeScreenshot("ui-glass");
+        context.runOnClient(client -> {
+            Setting.GLASS.set(Setting.GLASS.initial());
+            Setting.ACCENT.set(Setting.ACCENT.initial());
+        });
+
+        context.setScreen(() -> null);
+        context.runOnClient(client -> Toast.show(SwitchToasts.toasts(), new Object(), Component.literal("Profile: My 1.8"), Component.literal("While playing Bed Wars")));
+        context.waitTicks(20);
+        context.takeScreenshot("ui-toast");
+    }
+
+    private void looks(Setting.Group group) {
+        context.setScreen(() -> new LooksPage(null, group));
+        context.waitForScreen(LooksPage.class);
+        context.waitTicks(2);
+    }
+
+    /** A real click on one of a setting's choices, or on its reset arrow for null. */
+    private void press(Setting setting, @org.jspecify.annotations.Nullable String option) {
+        context.waitTicks(1);
+        double[] at = context.computeOnClient(client -> {
+            int[] spot = ((LooksPage) screen(client)).spot(setting, option);
+            if (spot == null) throw new AssertionError("no " + setting + " " + option);
+            double scale = (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth();
+            return new double[] {spot[0] * scale, spot[1] * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
     }
 
     //? if >=26.4 {

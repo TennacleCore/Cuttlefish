@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Other mods changing the same look as a setting, read from their own config. */
-final class Overlaps {
+public final class Overlaps {
 
     private static final String OVERFLOW = "overflowanimations";
     // its enums with no vanilla choice count whatever they hold
@@ -77,7 +77,7 @@ final class Overlaps {
     private Overlaps() {}
 
     /** The mod also changing this look as it is set now, or null. */
-    static @Nullable String by(Setting setting) {
+    public static @Nullable String by(Setting setting) {
         List<String> keys = OVERFLOW_KEYS.get(setting);
         if (keys == null) return null;
         JsonObject config = overflow();

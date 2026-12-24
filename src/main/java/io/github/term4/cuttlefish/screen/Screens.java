@@ -1,5 +1,10 @@
 package io.github.term4.cuttlefish.screen;
 
+import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.screen.ui.Frame;
+import io.github.term4.cuttlefish.screen.ui.LooksPage;
+import io.github.term4.cuttlefish.screen.ui.ProfilesPage;
+import io.github.term4.cuttlefish.screen.ui.RulesPage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jspecify.annotations.Nullable;
@@ -11,7 +16,22 @@ public final class Screens {
 
     private Screens() {}
 
-    public static Screen settings(@Nullable Screen before) { return new SettingsScreen(before); }
+    public static Screen settings(@Nullable Screen before) {
+        Frame.begin();
+        return vanilla() ? new SettingsScreen(before) : new LooksPage(before);
+    }
+
+    public static Screen profiles(@Nullable Screen before) {
+        Frame.begin();
+        return vanilla() ? new ProfilesScreen(before) : new ProfilesPage(before);
+    }
+
+    public static Screen rules(@Nullable Screen before) {
+        Frame.begin();
+        return vanilla() ? new RulesScreen(before) : new RulesPage(before);
+    }
+
+    private static boolean vanilla() { return Setting.MENU_STYLE.value().equals("vanilla"); }
 
     private static @Nullable Screen afterChat;
 

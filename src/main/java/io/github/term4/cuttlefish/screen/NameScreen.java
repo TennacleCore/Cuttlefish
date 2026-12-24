@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Predicate;
 
 /** Asks for a profile name; the screen stays while {@code save} refuses it. */
-final class NameScreen extends Screen {
+public final class NameScreen extends Screen {
 
     private final Screen before;
     private final String start;
@@ -25,7 +25,7 @@ final class NameScreen extends Screen {
     private Button save;
     private StringWidget rule;
 
-    NameScreen(Screen before, Component title, String start, Predicate<String> taken, Predicate<String> named) {
+    public NameScreen(Screen before, Component title, String start, Predicate<String> taken, Predicate<String> named) {
         super(title);
         this.before = before;
         this.start = start;

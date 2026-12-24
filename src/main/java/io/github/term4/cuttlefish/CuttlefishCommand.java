@@ -10,7 +10,6 @@ import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.link.Why;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Screens;
-import io.github.term4.cuttlefish.screen.ProfilesScreen;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
@@ -57,7 +56,7 @@ final class CuttlefishCommand {
             return 1;
         }));
         root.then(literal("profiles").executes(context -> {
-            Screens.afterChat(() -> new ProfilesScreen(null));
+            Screens.afterChat(() -> Screens.profiles(null));
             return 1;
         }));
         LiteralArgumentBuilder<FabricClientCommandSource> set = literal("set");
