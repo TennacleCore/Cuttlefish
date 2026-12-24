@@ -28,6 +28,8 @@ To see a server's rules on the F3 screen, press F3 + F6 and turn on `cuttlefish:
 | `./gradlew :26.4.1:runClient` | starts one version |
 | `./gradlew --parallel --max-workers=6 gameTests` | checks each rule and walks the recorded courses in real clients, three per version, which open windows |
 | `./gradlew :26.4.1:runClientGameTest` | the same in one window, for one version |
+| `python tests.py` | only the suites the uncommitted changes can affect, one client at a time. `--since <ref>` compares against a commit, `--versions 26.4.1` picks versions, `--all` runs everything |
+| `./gradlew :26.4.1:runClientChecks -Pchecks=Block,Screen` | only those parts of the checks |
 
 All versions share `src/`. Where they differ, [Stonecutter](https://stonecutter.kikugie.dev) comments pick the lines.
 

@@ -41,6 +41,12 @@ public abstract class Checks {
 
     protected void run() {}
 
+    /** {@code -Dcuttlefish.checks=Block,Screen}: those parts only. */
+    static boolean picked(Checks checks) {
+        String picked = System.getProperty("cuttlefish.checks");
+        return picked == null || List.of(picked.split(",")).contains(checks.getClass().getSimpleName().replace("Checks", ""));
+    }
+
     /** Whether this client is the one for that part; without a part it does them all. */
     public static boolean runs(String part) { return part.equals(System.getProperty("cuttlefish.gametest", part)); }
 

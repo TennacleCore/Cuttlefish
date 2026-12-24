@@ -34,6 +34,7 @@ public final class ScreenLookChecks extends Checks {
 
     @Override
     protected void run() {
+        server("fill -3 99 -3 3 99 6 stone");
         server("tp @a 0.5 100 0.5 0 0");
         server("time set noon");
         context.waitTicks(5);

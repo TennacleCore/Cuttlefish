@@ -70,6 +70,8 @@ val gameTests = listOf("Rules", "Checks", "Courses").map { part ->
         inherit(loom.runConfigs["clientGameTest"])
         runDirectory = layout.buildDirectory.dir("run/client$part")
         vmArg("-Dcuttlefish.gametest=$part")
+        // -Pchecks=Block,Screen runs those parts of Checks only
+        providers.gradleProperty("checks").orNull?.let { vmArg("-Dcuttlefish.checks=$it") }
         // clients starting at once would unpack these over each other
         vmArg("-Dorg.lwjgl.system.SharedLibraryExtractPath=${layout.buildDirectory.dir("run/client$part/natives").get()}")
     }
