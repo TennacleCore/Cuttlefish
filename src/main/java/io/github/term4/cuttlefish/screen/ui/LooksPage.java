@@ -61,6 +61,12 @@ public final class LooksPage extends Frame {
         return null;
     }
 
+    /** The middle of the Advanced fold, or null without one. */
+    public int @Nullable [] fold() {
+        for (Row row : rows) if (row instanceof Fold fold) return middle(fold.toggle);
+        return null;
+    }
+
     private static int[] middle(AbstractWidget widget) { return new int[] {widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2}; }
 
     @Override
@@ -82,15 +88,7 @@ public final class LooksPage extends Frame {
         });
         addHead(search);
         undo = addHead(new Widget.Pill(Texts.text("customize.revert"), Widget.Pill.Kind.PLAIN, () -> Profiles.undo(session)));
-        Widget.Pill[] more = new Widget.Pill[1];
-        more[0] = addHead(new Widget.Pill(Texts.text("customize.advanced"), kind(), () -> {
-            advanced = !advanced;
-            more[0].kind = kind();
-            rebuild();
-        }));
     }
-
-    private static Widget.Pill.Kind kind() { return advanced ? Widget.Pill.Kind.ON : Widget.Pill.Kind.PLAIN; }
 
     @Override
     void build() {
@@ -100,18 +98,82 @@ public final class LooksPage extends Frame {
             search();
             return;
         }
-        for (Setting setting : group.settings())
-            if (!setting.advanced() || advanced || session.changed(setting)) add(new Line(setting));
+        List<Setting> more = new ArrayList<>();
+        for (Setting setting : group.settings()) {
+            if (setting.advanced()) more.add(setting);
+            else add(new Line(setting));
+        }
+        List<Map.Entry<Rule, String>> moreRules = new ArrayList<>();
         boolean heading = false;
         for (Rule rule : Rule.values()) {
             if (!listed.contains(rule.id())) continue;
             for (String key : rule.keysOn(group)) {
-                if (rule.advanced(key) && !advanced) continue;
-                if (!heading) add(new Caption(Texts.text(Link.local() ? "rules.local" : "customize.server")));
+                if (rule.advanced(key)) {
+                    moreRules.add(Map.entry(rule, key));
+                    continue;
+                }
+                if (!heading) add(new Caption(serverCaption()));
                 heading = true;
                 add(new ServerLine(rule, key));
             }
         }
+        if (more.isEmpty() && moreRules.isEmpty()) return;
+        add(new Fold(more));
+        if (!advanced) return;
+        for (Setting setting : more) add(new Line(setting));
+        if (!moreRules.isEmpty()) add(new Caption(serverCaption()));
+        for (Map.Entry<Rule, String> entry : moreRules) add(new ServerLine(entry.getKey(), entry.getValue()));
+    }
+
+    private static Component serverCaption() { return Texts.text(Link.local() ? "rules.local" : "customize.server"); }
+
+    /** Opens and closes the page's fine tuning; marked when one of it differs from the profile. */
+    private final class Fold extends Row {
+
+        private final List<Setting> settings;
+        private final Widget toggle;
+
+        Fold(List<Setting> settings) {
+            this.settings = settings;
+            toggle = new Widget(0, 16, Texts.text("customize.advanced")) {
+                @Override
+                void draw(Ui ui, boolean hovered) {}
+
+                @Override
+                void click(double mouseX, double mouseY) {
+                    advanced = !advanced;
+                    rebuild();
+                }
+            };
+        }
+
+        @Override
+        int height() { return 16; }
+
+        @Override
+        boolean card() { return false; }
+
+        @Override
+        List<? extends AbstractWidget> widgets() { return List.of(toggle); }
+
+        @Override
+        void place() {
+            toggle.setWidth(w);
+            toggle.setPosition(x, y);
+        }
+
+        @Override
+        void draw(Ui ui, boolean hovered) {
+            int color = hovered ? Theme.TEXT : Theme.MUTED;
+            if (hovered) ui.box(x, y, w, 16, Theme.row());
+            ui.icon(advanced ? Ui.Icon.DOWN : Ui.Icon.RIGHT, x + 4, y + 4, color, 1);
+            Component name = Texts.text("customize.advanced");
+            ui.text(name, x + 16, y + 4, color);
+            if (settings.stream().anyMatch(Profiles::modified)) ui.box(x + 20 + ui.font.width(name), y + 6, 4, 4, Theme.CHANGED);
+        }
+
+        @Override
+        @Nullable Component hint(Ui ui) { return Texts.text("customize.advanced.fold.hint"); }
     }
 
     private void search() {
@@ -141,6 +203,7 @@ public final class LooksPage extends Frame {
     // ---- rows
 
     private static final int RESET = 14;
+    private static final String CUSTOM = "custom";
 
     private static int controlWidth(int w) { return Math.clamp(w - 170, 96, 210); }
 
@@ -157,7 +220,12 @@ public final class LooksPage extends Frame {
             this.setting = setting;
             overlap = Overlaps.by(setting);
             Setting.Range range = setting.range();
-            options = range != null ? List.of() : SettingsScreen.order(setting);
+            List<String> order = range != null ? List.of() : SettingsScreen.order(setting);
+            if (setting.colors()) {
+                order = new ArrayList<>(order);
+                order.add(CUSTOM);
+            }
+            options = order;
             if (range != null) {
                 control = new Controls.Slider(Texts.name(setting), () -> (setting.number() - range.min()) / (range.max() - range.min()),
                         v -> Profiles.edit(setting, String.valueOf(range.min() + v * (range.max() - range.min()))),
@@ -166,11 +234,24 @@ public final class LooksPage extends Frame {
                 control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
             } else {
                 Controls.Choices choices = new Controls.Choices(options.stream().map(o -> SettingsScreen.segmentName(setting, o)).toList(),
-                        () -> options.indexOf(setting.value()), i -> Profiles.edit(setting, options.get(i)));
-                if (setting == Setting.ACCENT) choices.colors = options.stream().mapToInt(Theme::accent).toArray();
+                        this::chosen, this::choose);
+                if (setting.colors()) {
+                    choices.colors = new int[options.size()];
+                    choices.custom = true;
+                }
                 control = choices;
             }
             reset = new Widget.IconButton(Ui.Icon.RESET, Texts.text("customize.revert"), () -> Profiles.edit(setting, session.value(setting)));
+        }
+
+        private int chosen() {
+            int i = options.indexOf(setting.value());
+            return i < 0 && setting.colors() ? options.size() - 1 : i;
+        }
+
+        private void choose(int i) {
+            if (options.get(i).equals(CUSTOM)) openOverlay(new ColorPicker(setting, control));
+            else Profiles.edit(setting, options.get(i));
         }
 
         @Override
@@ -203,6 +284,8 @@ public final class LooksPage extends Frame {
 
         @Override
         void draw(Ui ui, boolean hovered) {
+            if (control instanceof Controls.Choices choices && choices.colors != null)
+                for (int i = 0; i < options.size(); i++) choices.colors[i] = Theme.color(setting, options.get(i).equals(CUSTOM) ? setting.value() : options.get(i));
             boolean changed = session.changed(setting);
             reset.shown(changed);
             if (changed) ui.box(x + 3, y + 8, 4, 4, Theme.CHANGED);
@@ -216,7 +299,7 @@ public final class LooksPage extends Frame {
             Component hint = Texts.hint(setting);
             if (control instanceof Controls.Choices choices && choices.isMouseOver(ui.mouseX, ui.mouseY)) {
                 int i = choices.at(ui.mouseX);
-                if (i >= 0) hint = Texts.hint(setting, options.get(i));
+                if (i >= 0) hint = options.get(i).equals(CUSTOM) ? Texts.text("ui.custom.hint") : Texts.hint(setting, options.get(i));
             }
             if (overlap != null) hint = hint.copy().append(" ").append(Component.translatable(Texts.key("customize.overlap"), overlap));
             return Why.hint(hint, Why.look(setting));

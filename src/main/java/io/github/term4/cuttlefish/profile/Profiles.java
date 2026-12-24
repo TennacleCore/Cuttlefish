@@ -358,17 +358,27 @@ public final class Profiles {
     /** The game a binding picked the looks in use for, or empty. */
     public static String boundFor() { return Setting.borrowed() ? boundFor : ""; }
 
+    private static final List<java.util.function.Consumer<String>> switches = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Told when a game's binding switches the looks: the game, or empty when they switch back. Never for the player's own picks. */
+    public static void onSwitch(java.util.function.Consumer<String> listener) { switches.add(listener); }
+
     /** Uses the profile bound to {@code game} for the visit; null brings the player's own back. Nothing changes while pinned. */
     public static void follow(@Nullable Base bound, String game) {
         if (Bindings.pinned()) return;
         if (bound == null) {
+            boolean was = !boundFor().isEmpty();
             if (Setting.borrowed()) Setting.giveBack();
             boundFor = "";
             forget();
+            if (was) switches.forEach(listener -> listener.accept(""));
             return;
         }
         boundFor = game;
-        if (!Setting.borrowed() || !Setting.base().equals(bound.encode())) borrow(bound, game);
+        if (!Setting.borrowed() || !Setting.base().equals(bound.encode())) {
+            borrow(bound, game);
+            switches.forEach(listener -> listener.accept(game));
+        }
     }
 
     private static void borrow(Base base, String game) {

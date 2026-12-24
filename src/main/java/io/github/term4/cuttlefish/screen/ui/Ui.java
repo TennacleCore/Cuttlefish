@@ -43,8 +43,50 @@ public final class Ui {
         inPixels(() -> rounded(x * scale, y * scale, w * scale, h * scale, radius * scale, color, 0));
     }
 
-    void border(int x, int y, int w, int h, int color) {
-        inPixels(() -> rounded(x * scale, y * scale, w * scale, h * scale, Theme.radius() * scale, color, Math.max(1, scale / 2)));
+    void border(int x, int y, int w, int h, int color) { border(x, y, w, h, Theme.radius(), color); }
+
+    void border(int x, int y, int w, int h, int radius, int color) {
+        inPixels(() -> rounded(x * scale, y * scale, w * scale, h * scale, radius * scale, color, Math.max(1, scale / 2)));
+    }
+
+    /** Saturation left to right, brightness top to bottom, for one hue. */
+    void shades(int x, int y, int w, int h, float hue) {
+        inPixels(() -> {
+            int pw = w * scale, ph = h * scale;
+            for (int c = 0; c < pw; c++)
+                graphics.fillGradient(x * scale + c, y * scale, x * scale + c + 1, y * scale + ph, rgb(hue, c / (float) (pw - 1), 1), 0xFF000000);
+        });
+    }
+
+    /** Every hue, top to bottom. */
+    void hues(int x, int y, int w, int h) {
+        inPixels(() -> {
+            int ph = h * scale;
+            for (int r = 0; r < ph; r++) graphics.fill(x * scale, y * scale + r, (x + w) * scale, y * scale + r + 1, rgb(r / (float) (ph - 1), 1, 1));
+        });
+    }
+
+    static int rgb(float hue, float sat, float val) {
+        float h = (hue - (float) Math.floor(hue)) * 6, f = h - (int) h;
+        float p = val * (1 - sat), q = val * (1 - sat * f), t = val * (1 - sat * (1 - f));
+        float r, g, b;
+        switch ((int) h) {
+            case 0 -> { r = val; g = t; b = p; }
+            case 1 -> { r = q; g = val; b = p; }
+            case 2 -> { r = p; g = val; b = t; }
+            case 3 -> { r = p; g = q; b = val; }
+            case 4 -> { r = t; g = p; b = val; }
+            default -> { r = val; g = p; b = q; }
+        }
+        return 0xFF000000 | Math.round(r * 255) << 16 | Math.round(g * 255) << 8 | Math.round(b * 255);
+    }
+
+    static float[] hsv(int color) {
+        float r = (color >> 16 & 0xFF) / 255f, g = (color >> 8 & 0xFF) / 255f, b = (color & 0xFF) / 255f;
+        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
+        float hue = d == 0 ? 0 : max == r ? ((g - b) / d) / 6 : max == g ? ((b - r) / d + 2) / 6 : ((r - g) / d + 4) / 6;
+        if (hue < 0) hue += 1;
+        return new float[] {hue, max == 0 ? 0 : d / max, max};
     }
 
     /** Drawn in screen pixels, so corners stay round and edges soft at any GUI scale. */

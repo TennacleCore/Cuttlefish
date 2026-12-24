@@ -9,6 +9,7 @@
     "block.HardnessMixin",
     "block.ScreenDigMixin",
     "screen.ChatHandoffMixin",
+    "screen.MenuFramerateMixin",
     "block.ShapesMixin",
     "block.TeleportDigMixin",
     "block.ToolMixin",

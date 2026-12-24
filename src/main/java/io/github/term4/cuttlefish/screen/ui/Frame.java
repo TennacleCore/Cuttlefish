@@ -44,7 +44,7 @@ public abstract class Frame extends Screen {
     private double scroll, target;
     private long lastFrame;
     private int total;
-    private @Nullable Dropdown dropdown;
+    private @Nullable Overlay overlay;
 
     Frame(@Nullable Screen before, Component title) {
         super(title);
@@ -57,7 +57,9 @@ public abstract class Frame extends Screen {
         return new int[] {chip.getX() + chip.getWidth() / 2, chip.getY() + chip.getHeight() / 2};
     }
 
-    public boolean dropdownOpen() { return dropdown != null; }
+    public boolean dropdownOpen() { return overlay instanceof Dropdown; }
+
+    public boolean pickerOpen() { return overlay instanceof ColorPicker; }
 
     /** Called where the menus open from outside them. */
     public static void begin() { session = Profiles.mark(); }
@@ -135,7 +137,11 @@ public abstract class Frame extends Screen {
 
     private void menu() {
         nav.add(addWidget(new Nav(Ui.Icon.DOWN, () -> Texts.base(Profiles.base()), null, ProfilesPage.KEY,
-                () -> dropdown = dropdown == null ? new Dropdown() : null, true)));
+                () -> {
+                    boolean open = overlay instanceof Dropdown;
+                    closeOverlay();
+                    if (!open) overlay = new Dropdown();
+                }, true)));
         for (Setting.Group group : Setting.Group.values()) {
             if (group == Setting.Group.MECHANICS || group == Setting.Group.INTERFACE) continue;
             nav.add(addWidget(new Nav(icon(group), () -> Texts.group(group), null, group, () -> go(new LooksPage(before, group)), false)));
@@ -178,7 +184,7 @@ public abstract class Frame extends Screen {
 
     @Override
     public final void onClose() {
-        if (dropdown != null) dropdown = null;
+        if (overlay != null) closeOverlay();
         else leave();
     }
 
@@ -205,9 +211,10 @@ public abstract class Frame extends Screen {
         long now = System.nanoTime();
         double dt = lastFrame == 0 ? 1 : Math.min(0.1, (now - lastFrame) / 1e9);
         lastFrame = now;
-        scroll += (target - scroll) * (1 - Math.exp(-dt * 18));
-        if (Math.abs(target - scroll) < 0.25) scroll = target;
-        int y = cy - (int) scroll, w = cw - (total > ch ? 5 : 0);
+        scroll += (target - scroll) * (1 - Math.exp(-dt * 16));
+        if (!Setting.SMOOTH_SCROLL.on() || Math.abs(target - scroll) < 0.05) scroll = target;
+        // whole units here; paint shifts the rows by the rest
+        int y = cy - (int) Math.floor(scroll), w = cw - (total > ch ? 5 : 0);
         for (Row row : rows) {
             row.x = cx;
             row.y = y;
@@ -228,12 +235,16 @@ public abstract class Frame extends Screen {
     private void paint(Ui ui) {
         layout();
         boolean glass = Theme.glass();
-        ui.box(wx, wy, ww, wh, Theme.window());
-        if (glass) ui.graphics.fillGradient(wx + 3, wy + 3, wx + ww - 3, wy + wh / 3, 0x24FFFFFF, 0x00FFFFFF);
-        ui.box(wx + 1, wy + 1, SIDE - 1, wh - 2, Theme.sidebar());
-        ui.fill(wx + SIDE, wy + 2, wx + SIDE + 1, wy + wh - 2, Theme.edge());
-        ui.border(wx, wy, ww, wh, Theme.edge());
-        if (glass) ui.fill(wx + 3, wy + 1, wx + ww - 3, wy + 2, 0x50FFFFFF);
+        int round = Theme.windowRadius();
+        ui.box(wx, wy, ww, wh, round, Theme.window());
+        if (glass) ui.graphics.fillGradient(wx + round, wy + 2, wx + ww - round, wy + wh / 3, 0x24FFFFFF, 0x00FFFFFF);
+        // rounded on the window's side only: drawn wider and cut at the divider
+        ui.clip(wx, wy, wx + SIDE, wy + wh);
+        ui.box(wx + 1, wy + 1, SIDE + round, wh - 2, Math.max(0, round - 1), Theme.sidebar());
+        ui.unclip();
+        ui.fill(wx + SIDE, wy + 1, wx + SIDE + 1, wy + wh - 1, Theme.edge());
+        ui.border(wx, wy, ww, wh, round, Theme.edge());
+        if (glass) ui.fill(wx + round + 1, wy + 1, wx + ww - round - 1, wy + 2, 0x50FFFFFF);
 
         ui.icon(Ui.Icon.LOGO, wx + 9, wy + 7, Theme.accent(), 1);
         ui.text(Cuttlefish.NAME, wx + 21, wy + 7, Theme.TEXT);
@@ -250,6 +261,8 @@ public abstract class Frame extends Screen {
 
         ui.clip(cx, cy, cx + cw, cy + ch);
         Row hovered = null;
+        ui.graphics.pose().pushMatrix();
+        ui.graphics.pose().translate(0, (float) -(scroll - Math.floor(scroll)));
         for (Row row : rows) {
             if (row.y + row.height() <= cy || row.y >= cy + ch) continue;
             boolean over = ui.over(row.x, row.y, row.w, row.height()) && ui.mouseY >= cy && ui.mouseY < cy + ch;
@@ -258,6 +271,7 @@ public abstract class Frame extends Screen {
             row.draw(ui, over);
             for (AbstractWidget widget : row.widgets()) ui.widget(widget);
         }
+        ui.graphics.pose().popMatrix();
         ui.unclip();
         if (total > ch) {
             int bar = Math.max(16, ch * ch / total), at = cy + (int) ((ch - bar) * scroll / (total - ch));
@@ -298,15 +312,40 @@ public abstract class Frame extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (dropdown == null) return super.mouseClicked(event, doubled);
-        dropdown.click(event.x(), event.y());
+        if (overlay == null) return super.mouseClicked(event, doubled);
+        if (overlay.inside(event.x(), event.y())) overlay.click(event, doubled);
+        else closeOverlay();
         return true;
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (overlay == null) return super.mouseDragged(event, dx, dy);
+        overlay.drag(event.x(), event.y());
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (overlay != null) overlay.release();
+        return super.mouseReleased(event);
+    }
+
+    final void openOverlay(Overlay opened) {
+        closeOverlay();
+        overlay = opened;
+    }
+
+    final void closeOverlay() {
+        Overlay was = overlay;
+        overlay = null;
+        if (was != null) was.closed();
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (dropdown != null) {
-            dropdown.scroll(scrollY);
+        if (overlay != null) {
+            overlay.scroll(scrollY);
             return true;
         }
         if (mouseX >= cx && mouseX < cx + cw && mouseY >= cy && mouseY < cy + ch) {
@@ -322,7 +361,7 @@ public abstract class Frame extends Screen {
         super.extractRenderState(graphics);
         Ui ui = new Ui(graphics, graphics.mouseX(), graphics.mouseY());
         paint(ui);
-        if (dropdown != null) dropdown.draw(ui);
+        if (overlay != null) overlay.draw(ui);
     }
 
     @Override
@@ -340,7 +379,7 @@ public abstract class Frame extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         Ui ui = new Ui(graphics, mouseX, mouseY);
         paint(ui);
-        if (dropdown != null) dropdown.draw(ui);
+        if (overlay != null) overlay.draw(ui);
     }
 
     @Override
@@ -358,7 +397,7 @@ public abstract class Frame extends Screen {
         super.render(graphics, mouseX, mouseY, delta);
         Ui ui = new Ui(graphics, mouseX, mouseY);
         paint(ui);
-        if (dropdown != null) dropdown.draw(ui);
+        if (overlay != null) overlay.draw(ui);
     }
 
     @Override
@@ -473,8 +512,146 @@ public abstract class Frame extends Screen {
         }
     }
 
+    /** Drawn over the page; takes every click, and one outside closes it. */
+    abstract static class Overlay {
+
+        abstract boolean inside(double mouseX, double mouseY);
+
+        abstract void click(MouseButtonEvent event, boolean doubled);
+
+        void drag(double mouseX, double mouseY) {}
+
+        void release() {}
+
+        void scroll(double by) {}
+
+        void closed() {}
+
+        abstract void draw(Ui ui);
+    }
+
+    /** Any color: saturation and brightness in the square, hue on the bar, or typed as hex. */
+    final class ColorPicker extends Overlay {
+
+        private static final int SQUARE = 104, TALL = 58, BAR = 9;
+
+        private final Setting setting;
+        private final int x, y, w, h;
+        private final net.minecraft.client.gui.components.EditBox hex;
+        private float hue, sat, val;
+        private int dragging; // 1 square, 2 bar
+        private long applied;
+        private boolean syncing;
+
+        ColorPicker(Setting setting, AbstractWidget under) {
+            this.setting = setting;
+            w = 6 + SQUARE + 5 + BAR + 6;
+            h = 6 + TALL + 6 + 14 + 6;
+            x = Math.min(under.getX() + under.getWidth() - w, wx + ww - 6 - w);
+            int below = under.getY() + under.getHeight() + 3;
+            y = below + h <= wy + wh - 4 ? below : under.getY() - 3 - h;
+            float[] hsv = Ui.hsv(Theme.color(setting, setting.value()));
+            hue = hsv[0];
+            sat = hsv[1];
+            val = hsv[2];
+            hex = new net.minecraft.client.gui.components.EditBox(font, x + 28, y + 6 + TALL + 6 + 3, w - 34, 9, Texts.text("ui.hex"));
+            hex.setBordered(false);
+            hex.setMaxLength(7);
+            sync();
+            hex.setResponder(text -> {
+                if (syncing) return;
+                int color = Theme.hex(text.startsWith("#") ? text : "#" + text);
+                if (color == -1) return;
+                float[] typed = Ui.hsv(color);
+                hue = typed[0];
+                sat = typed[1];
+                val = typed[2];
+                setting.set(Theme.hex(color));
+            });
+            addWidget(hex);
+        }
+
+        private int color() { return Ui.rgb(hue, sat, val); }
+
+        private void sync() {
+            syncing = true;
+            hex.setValue(Theme.hex(color()));
+            syncing = false;
+        }
+
+        private void apply(boolean now) {
+            sync();
+            long time = System.currentTimeMillis();
+            if (!now && time - applied < 80) return;
+            applied = time;
+            String value = Theme.hex(color());
+            if (!value.equals(setting.value())) setting.set(value);
+        }
+
+        @Override
+        boolean inside(double mouseX, double mouseY) { return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h; }
+
+        @Override
+        void click(MouseButtonEvent event, boolean doubled) {
+            double mx = event.x(), my = event.y();
+            if (hex.isMouseOver(mx, my)) {
+                setFocused(hex);
+                hex.mouseClicked(event, doubled);
+                return;
+            }
+            if (mx >= x + 6 && mx < x + 6 + SQUARE && my >= y + 6 && my < y + 6 + TALL) dragging = 1;
+            else if (mx >= x + w - 6 - BAR && mx < x + w - 6 && my >= y + 6 && my < y + 6 + TALL) dragging = 2;
+            else return;
+            drag(mx, my);
+        }
+
+        @Override
+        void drag(double mouseX, double mouseY) {
+            if (dragging == 0) return;
+            float down = (float) Math.clamp((mouseY - y - 6) / (TALL - 1), 0.0, 1.0);
+            if (dragging == 1) {
+                sat = (float) Math.clamp((mouseX - x - 6) / (SQUARE - 1), 0.0, 1.0);
+                val = 1 - down;
+            } else hue = down;
+            apply(false);
+        }
+
+        @Override
+        void release() {
+            if (dragging != 0) apply(true);
+            dragging = 0;
+        }
+
+        @Override
+        void closed() {
+            if (getFocused() == hex) setFocused(null);
+            removeWidget(hex);
+        }
+
+        @Override
+        void draw(Ui ui) {
+            ui.box(x + 1, y + 2, w, h, 0x50000000);
+            ui.box(x, y, w, h, Theme.popup());
+            ui.border(x, y, w, h, Theme.edge());
+            int sx = x + 6, sy = y + 6, bx = x + w - 6 - BAR;
+            ui.shades(sx, sy, SQUARE, TALL, hue);
+            ui.hues(bx, sy, BAR, TALL);
+            int px = sx + Math.round(sat * (SQUARE - 1)), py = sy + Math.round((1 - val) * (TALL - 1));
+            ui.border(px - 3, py - 3, 7, 7, 3, 0xFF000000);
+            ui.border(px - 2, py - 2, 5, 5, 2, 0xFFFFFFFF);
+            int hy = sy + Math.round(hue * (TALL - 1));
+            ui.border(bx - 1, hy - 2, BAR + 2, 5, 1, 0xFF000000);
+            ui.border(bx, hy - 1, BAR, 3, 0, 0xFFFFFFFF);
+            int fy = sy + TALL + 6;
+            ui.box(x + 6, fy, 16, 14, color());
+            ui.box(x + 25, fy, w - 31, 14, Theme.well());
+            ui.border(x + 25, fy, w - 31, 14, getFocused() == hex ? Theme.accent() : Theme.edge());
+            ui.widget(hex);
+        }
+    }
+
     /** The profile chip's list: every profile, a click uses one; then the profiles page. */
-    private final class Dropdown {
+    private final class Dropdown extends Overlay {
 
         private static final int ITEM = 15, CAPTION = 12;
 
@@ -508,7 +685,11 @@ public abstract class Frame extends Screen {
             }));
         }
 
+        @Override
         void scroll(double by) { offset = Math.clamp(offset - by * 15, 0, Math.max(0, full - h)); }
+
+        @Override
+        boolean inside(double mouseX, double mouseY) { return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h; }
 
         private @Nullable Item at(double mouseX, double mouseY) {
             if (mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + h) return null;
@@ -522,13 +703,15 @@ public abstract class Frame extends Screen {
             return null;
         }
 
-        void click(double mouseX, double mouseY) {
-            Item item = at(mouseX, mouseY);
-            if (item == null && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) return;
-            dropdown = null;
-            if (item != null) item.run.run();
+        @Override
+        void click(MouseButtonEvent event, boolean doubled) {
+            Item item = at(event.x(), event.y());
+            if (item == null) return;
+            closeOverlay();
+            item.run.run();
         }
 
+        @Override
         void draw(Ui ui) {
             ui.box(x + 1, y + 2, w, h, 0x50000000);
             ui.box(x, y, w, h, Theme.popup());
@@ -582,7 +765,7 @@ public abstract class Frame extends Screen {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             boolean on = key.equals(page());
             if (profile) {
-                boolean open = dropdown != null;
+                boolean open = overlay instanceof Dropdown;
                 ui.box(x, y, w, h, hovered || open ? Theme.rowHover() : Theme.well());
                 ui.border(x, y, w, h, open ? Theme.accent() : hovered ? Theme.MUTED : Theme.edge());
                 ui.text(ui.fit(label.get(), w - 20), x + 6, y + (h - 8) / 2, Theme.TEXT);

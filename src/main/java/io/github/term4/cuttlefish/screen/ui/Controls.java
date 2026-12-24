@@ -27,6 +27,8 @@ final class Controls {
         boolean locked;
         /** Drawn as color boxes instead of words. */
         int @Nullable [] colors;
+        /** The last box opens a color picker: drawn as every hue, or as the picked color once chosen. */
+        boolean custom;
 
         Choices(List<Component> labels, IntSupplier chosen, IntConsumer choose) {
             super(0, 14, labels.isEmpty() ? Component.empty() : labels.getFirst());
@@ -84,7 +86,8 @@ final class Controls {
                     int mid = (x0 + x1) / 2;
                     if (picked) ui.box(mid - 6, y + 1, 12, h - 2, Theme.TEXT);
                     else if (i == over) ui.box(mid - 6, y + 1, 12, h - 2, Theme.rowHover());
-                    ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
+                    if (custom && i == labels.size() - 1 && !picked) ui.hues(mid - 4, y + 3, 8, h - 6);
+                    else ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
                     continue;
                 }
                 if (picked) ui.box(x0, y + 1, x1 - x0, h - 2, locked ? Theme.FAINT : Theme.accent());

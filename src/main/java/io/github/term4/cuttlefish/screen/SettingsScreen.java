@@ -310,8 +310,8 @@ public final class SettingsScreen extends Screen {
             }
             for (String option : options) {
                 // color names don't fit six to a row
-                boolean swatch = setting == Setting.ACCENT;
-                Component label = swatch ? Component.literal("\u25A0").withColor(io.github.term4.cuttlefish.screen.ui.Theme.accent(option) & 0xFFFFFF)
+                boolean swatch = setting.colors();
+                Component label = swatch ? Component.literal("\u25A0").withColor(io.github.term4.cuttlefish.screen.ui.Theme.color(setting, option) & 0xFFFFFF)
                         : segmentName(setting, option);
                 control.add(Button.builder(label, b -> Profiles.edit(setting, option)).size(20, 20)
                         .tooltip(Tooltip.create(swatch ? Texts.value(option) : Texts.hint(setting, option))).build());
@@ -452,7 +452,7 @@ public final class SettingsScreen extends Screen {
     /** "1.8 & 1.7" where 1.7 looked as 1.8 did, "Modern & 1.8" where 1.8 looked as modern does. */
     public static Component segmentName(Setting setting, String option) {
         Component name = Texts.value(option);
-        if (setting.options().contains("true") || !setting.look()) return name;
+        if (setting.options().contains("true")) return name;
         if (option.equals("1.8") && !setting.options().contains("1.7") && setting.era("1.7").equals("1.8")) return Component.literal("1.8 & 1.7");
         if (option.equals("modern") && !setting.options().contains("1.8") && setting.era("1.8").equals("modern"))
             return name.copy().append(" & 1.8");

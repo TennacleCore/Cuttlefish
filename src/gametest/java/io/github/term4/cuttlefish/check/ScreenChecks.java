@@ -172,6 +172,27 @@ public final class ScreenChecks extends Checks {
             Setting.ACCENT.set(Setting.ACCENT.initial());
         });
 
+        looks(Setting.Group.INTERFACE);
+        press(Setting.ACCENT, "custom");
+        equal("the custom swatch opens the picker", true, context.computeOnClient(client -> ((LooksPage) screen(client)).pickerOpen()));
+        context.runOnClient(client -> Setting.ACCENT.set("#e0457b"));
+        context.waitTicks(2);
+        context.takeScreenshot("ui-picker");
+        context.runOnClient(client -> {
+            Setting.ACCENT.set(Setting.ACCENT.initial());
+            Setting.BACKGROUND.set("navy");
+        });
+        press(screen -> new int[] {2, 2}, "outside the picker");
+        equal("a click outside closes it", false, context.computeOnClient(client -> ((LooksPage) screen(client)).pickerOpen()));
+        looks(Setting.Group.HANDS);
+        context.runOnClient(client -> screen(client).mouseScrolled(screen(client).width / 2.0, screen(client).height / 2.0, 0, -40));
+        context.waitTicks(10);
+        press(screen -> ((LooksPage) screen).fold(), "the Advanced fold");
+        equal("the fold shows the fine tuning", Setting.Group.HANDS.settings(), context.computeOnClient(client -> ((LooksPage) screen(client)).listed()));
+        context.takeScreenshot("ui-advanced");
+        press(screen -> ((LooksPage) screen).fold(), "the Advanced fold again");
+        context.runOnClient(client -> Setting.BACKGROUND.set(Setting.BACKGROUND.initial()));
+
         context.setScreen(() -> null);
         context.runOnClient(client -> Toast.show(SwitchToasts.toasts(), new Object(), Component.literal("Profile: My 1.8"), Component.literal("While playing Bed Wars")));
         context.waitTicks(20);
