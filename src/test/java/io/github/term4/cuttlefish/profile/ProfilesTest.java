@@ -64,18 +64,18 @@ class ProfilesTest {
     void editsSaveThemselves() {
         Profiles.use(Base.era("1.8"));
         Profiles.edit(Setting.FOG, "1.7");
-        assertEquals(Base.saved("My 1.8"), Profiles.base(), "a preset is copied first");
-        assertEquals("1.7", Profiles.load("My 1.8").get("fog"));
+        assertEquals(Base.saved("Custom 1.8"), Profiles.base(), "a preset is copied first");
+        assertEquals("1.7", Profiles.load("Custom 1.8").get("fog"));
         assertEquals(0, Profiles.changes());
 
         Profiles.edit(Setting.GLINT, "1.7");
-        assertEquals("1.7", Profiles.load("My 1.8").get("glint"));
+        assertEquals("1.7", Profiles.load("Custom 1.8").get("glint"));
 
         Profiles.use(Base.era("1.8"));
         Profiles.edit(Setting.FOG, "modern");
-        assertEquals(Base.saved("My 1.8 2"), Profiles.base(), "an earlier copy is never written over");
+        assertEquals(Base.saved("Custom 1.8 2"), Profiles.base(), "an earlier copy is never written over");
 
-        Profiles.delete("My 1.8 2");
+        Profiles.delete("Custom 1.8 2");
         assertEquals(Base.Kind.ERA, Profiles.base().kind(), "a deleted base falls back");
     }
 
@@ -83,11 +83,11 @@ class ProfilesTest {
     void renameCarriesBaseAndBindings() {
         Profiles.use(Base.era("1.8"));
         Profiles.edit(Setting.FOG, "1.7");
-        Bindings.set(Bindings.everywhere("1.8"), Base.saved("My 1.8"));
+        Bindings.set(Bindings.everywhere("1.8"), Base.saved("Custom 1.8"));
         Profiles.save("Other", Map.of());
 
-        assertFalse(Profiles.rename("My 1.8", "other"), "another profile's name, in any case");
-        assertTrue(Profiles.rename("My 1.8", "Bridge"));
+        assertFalse(Profiles.rename("Custom 1.8", "other"), "another profile's name, in any case");
+        assertTrue(Profiles.rename("Custom 1.8", "Bridge"));
         assertEquals(List.of("Bridge", "Other"), Profiles.saved());
         assertEquals(Base.saved("Bridge"), Profiles.base());
         assertEquals(Base.saved("Bridge"), Bindings.get(Bindings.everywhere("1.8")));
@@ -121,7 +121,7 @@ class ProfilesTest {
         Profiles.undo(opened);
         assertEquals(0, opened.changes());
         assertEquals(Base.era("1.7"), Profiles.base());
-        assertFalse(Profiles.saved().contains("My 1.7"), "the copy goes too");
+        assertFalse(Profiles.saved().contains("Custom 1.7"), "the copy goes too");
 
         assertTrue(Profiles.saveAs("Mine"));
         opened = Profiles.mark();
@@ -277,13 +277,13 @@ class ProfilesTest {
         assertEquals("Bridge", Profiles.boundFor());
 
         Profiles.edit(Setting.FOG, "1.7");
-        assertEquals(Base.saved("My 1.8"), Profiles.base());
-        assertEquals(Base.saved("My 1.8"), Bindings.get(Bindings.everywhere("1.8")), "the binding follows the copy");
+        assertEquals(Base.saved("Custom 1.8"), Profiles.base());
+        assertEquals(Base.saved("Custom 1.8"), Bindings.get(Bindings.everywhere("1.8")), "the binding follows the copy");
 
         Profiles.follow(null, "");
         assertEquals("modern", Setting.FOG.value(), "the player's own come back");
         assertEquals("", Profiles.boundFor());
-        assertEquals("1.7", Profiles.load("My 1.8").get("fog"));
+        assertEquals("1.7", Profiles.load("Custom 1.8").get("fog"));
 
         Profiles.follow(Bindings.resolve("net", BRIDGE), "Bridge");
         assertEquals("1.7", Setting.FOG.value());

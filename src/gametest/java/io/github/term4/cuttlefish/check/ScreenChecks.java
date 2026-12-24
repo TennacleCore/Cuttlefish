@@ -73,7 +73,7 @@ public final class ScreenChecks extends Checks {
         atLeast("every rule but those on a Customize page or the player's look, grayed out", Rule.values().length - paged, context.computeOnClient(client -> (int) locked(screen(client)).count()));
         context.takeScreenshot("rules-all");
         scrollDown(context);
-        click(b -> b.getMessage().getString().startsWith("1.8 critical hits"), "the crits rule");
+        click(b -> b.getMessage().getString().startsWith("1.8 Critical Hits"), "the crits rule");
         equal("a visual rule opens its look's page", Setting.CRIT_PARTICLES.group(),
                 context.computeOnClient(client -> screen(client) instanceof SettingsScreen s ? s.page() : null));
 

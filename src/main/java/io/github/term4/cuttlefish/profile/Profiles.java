@@ -144,7 +144,7 @@ public final class Profiles {
             return;
         }
         if (changes() == 0) return;
-        String name = unused("My " + (base.name().equals("modern") ? "Modern" : base.name()));
+        String name = unused("Custom " + (base.name().equals("modern") ? "Modern" : base.name()));
         if (!save(name, changed())) return;
         copies.add(name);
         Base copy = Base.saved(name);

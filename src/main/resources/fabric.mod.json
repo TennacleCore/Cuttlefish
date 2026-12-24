@@ -3,7 +3,7 @@
   "id": "cuttlefish",
   "version": "${version}",
   "name": "Cuttlefish",
-  "description": "Plays like 1.8.9 on servers that ask for it.",
+  "description": "1.8 gameplay and visuals for modern Minecraft.",
   "authors": ["Term4"],
   "license": "MIT",
   "environment": "client",
