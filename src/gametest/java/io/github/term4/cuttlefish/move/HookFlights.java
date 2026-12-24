@@ -61,6 +61,8 @@ final class HookFlights {
         //?} else {
         /*FishingHook hook = new FishingHook(EntityType.FISHING_BOBBER, client.level);
         *///?}
+        // never added to the level; mods that hook removal (LambDynamicLights) hash it by id
+        hook.setId(-1);
         hook.setOwner(client.player);
         hook.setPos(course.start[0], course.start[1], course.start[2]);
         int line = first;

@@ -417,12 +417,20 @@ public final class SettingsScreen extends Screen {
         if (hovered && overText) paint.tooltip(font, font.split(hint, 220));
     }
 
-    /** Side by side, all as wide. */
+    /** Side by side, all as wide; when one's words wouldn't fit, each fits its words and shares what is left. */
     private void segments(List<AbstractWidget> control, int x, int y, int width) {
+        int[] needs = new int[control.size()];
+        int needed = 0, widest = 0;
+        for (int i = 0; i < needs.length; i++) {
+            needed += needs[i] = font.width(control.get(i).getMessage()) + 8;
+            widest = Math.max(widest, needs[i]);
+        }
+        int spare = width - needed;
+        boolean even = widest <= width / control.size() || spare < 0;
         int at = x, left = width;
         for (int i = 0; i < control.size(); i++) {
             AbstractWidget segment = control.get(i);
-            int w = i == control.size() - 1 ? left : width / control.size();
+            int w = i == control.size() - 1 ? left : even ? width / control.size() : needs[i] + spare / control.size();
             segment.setPosition(at, y);
             segment.setWidth(w);
             at += w;
