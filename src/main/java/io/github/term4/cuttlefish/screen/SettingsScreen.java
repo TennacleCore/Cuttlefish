@@ -195,6 +195,7 @@ public final class SettingsScreen extends Screen {
             for (Rule rule : Rule.values()) {
                 if (!listed.contains(rule.id())) continue;
                 for (String key : rule.keysOn(page)) {
+                    if (rule.advanced(key) && !advanced) continue;
                     if (!heading) addEntry(new Note(Texts.text(Link.local() ? "rules.local" : "customize.server")));
                     heading = true;
                     addEntry(new ServerRow(rule, key));
@@ -394,7 +395,7 @@ public final class SettingsScreen extends Screen {
         void draw(Paint paint, boolean hovered) {
             int controlX = controlX(this), y = getContentY();
             if (offered == null) control.getFirst().setMessage(key.equals(Picks.ON)
-                    ? rule.on() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF
+                    ? Texts.ruleState(rule.id(), rule.on())
                     : RulesScreen.label(rule.id(), key, rule.get(key)));
             segments(control, controlX, y, getContentRight() - RESET - 4 - controlX);
             Component hint = Texts.text(text + ".hint");

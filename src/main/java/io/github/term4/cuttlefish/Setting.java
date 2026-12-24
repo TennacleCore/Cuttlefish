@@ -232,7 +232,7 @@ public enum Setting {
     /** Shown with the screen's Advanced switch on, or once changed. */
     public boolean advanced() {
         return switch (this) {
-            case SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z, MINIMAL_BOB, ALWAYS_SHARP, FAST_GRASS, SMOOTH_PARTICLES -> true;
+            case SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z, FAST_GRASS -> true;
             default -> false;
         };
     }

@@ -8,7 +8,6 @@ import io.github.term4.cuttlefish.protocol.Want;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Texts;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -72,7 +71,7 @@ public final class Why {
         Reason why = rule(rule);
         boolean on = rule.visual() && rule.look() != null ? rule.shown() : rule.on();
         Component from = why != null ? why.text() : Reason.of(on || Link.choices().containsKey(rule.id()) ? "choice" : "unused").text();
-        return chat(Texts.text("rule." + rule.id()), on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF, from);
+        return chat(Texts.text("rule." + rule.id()), Texts.ruleState(rule.id(), on), from);
     }
 
     private static Component chat(Component name, Component value, Component from) {

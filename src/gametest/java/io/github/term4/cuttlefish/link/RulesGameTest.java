@@ -379,13 +379,18 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new SettingsScreen(null, Setting.Group.CAMERA));
         context.waitForScreen(SettingsScreen.class);
         context.waitTicks(2);
+        // the sneak camera row has the only other 1.8
+        equal("the eye drop only under Advanced", 1L, context.computeOnClient(client -> ScreenChecks.labels(client).stream().filter("1.8"::equals).count()));
+        ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("Advanced"), "the Advanced switch");
         ScreenChecks.scrollDown(context);
+        equal("then shown", 2L, context.computeOnClient(client -> ScreenChecks.labels(client).stream().filter("1.8"::equals).count()));
         context.takeScreenshot("customize-camera-picks");
         // the sneak camera row above has a 1.8 too
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8"), "the offered 1.8 eye drop", true);
         near("picked on the Camera page", 0.0, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.7"), "the offered 1.7 eye drop", true);
         near("picked back", 0.4, Rule.LEGACY_SNEAK_HEIGHT.get("ease"));
+        ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("Advanced"), "the Advanced switch");
         context.setScreen(() -> null);
 
         offer(rules, Map.of("legacy_sneak_height", Map.of("ease", List.of(0.0))));

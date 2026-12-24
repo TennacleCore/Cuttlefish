@@ -147,6 +147,9 @@ public enum Rule {
         return null;
     }
 
+    /** Shown on its page only with Advanced on. */
+    public boolean advanced(String key) { return this == LEGACY_SNEAK_HEIGHT && key.equals("ease"); }
+
     /** Its keys that {@code page} shows. */
     public List<String> keysOn(Setting.Group page) {
         List<String> keys = new java.util.ArrayList<>();

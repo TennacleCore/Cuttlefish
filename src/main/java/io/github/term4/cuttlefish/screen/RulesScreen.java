@@ -63,7 +63,7 @@ public final class RulesScreen extends OptionsSubScreen {
     }
 
     private static AbstractWidget locked(String id) {
-        Button button = Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + id), CommonComponents.OPTION_ON), b -> {})
+        Button button = Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + id), Texts.ruleState(id, true)), b -> {})
                 .width(150).tooltip(Tooltip.create(why(id, Texts.text("rule." + id + ".hint")))).build();
         button.active = false;
         return button;
@@ -74,7 +74,7 @@ public final class RulesScreen extends OptionsSubScreen {
         Setting look = java.util.Objects.requireNonNull(rule.look());
         Component hint = Texts.text("rule." + rule.id() + ".hint").copy().append("\n\n")
                 .append(Component.translatable(Texts.key("rules.look"), Texts.text(look.id()), Texts.group(look.group())));
-        return Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + rule.id()), rule.shown() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF),
+        return Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + rule.id()), Texts.ruleState(rule.id(), rule.shown())),
                 b -> SettingsScreen.open(new SettingsScreen(this, look.group()))).width(150).tooltip(Tooltip.create(Why.hint(hint, Why.rule(rule)))).build();
     }
 
@@ -94,7 +94,7 @@ public final class RulesScreen extends OptionsSubScreen {
     }
 
     static Component label(String id, String key, double value) {
-        if (key.equals(Picks.ON)) return value == 0 ? CommonComponents.OPTION_OFF : CommonComponents.OPTION_ON;
+        if (key.equals(Picks.ON)) return Texts.ruleState(id, value != 0);
         String number = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
         return Component.translatableWithFallback(Texts.key("rule." + id + "." + key + "." + number), number);
     }

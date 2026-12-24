@@ -59,6 +59,11 @@ public final class Texts {
         };
     }
 
+    /** A rule's ON or OFF; a {@code *_off} rule is named for the feature it turns off, so its state reads flipped. */
+    public static Component ruleState(String id, boolean on) {
+        return on != id.endsWith("_off") ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
+    }
+
     public static Component text(String key) { return Component.translatable(key(key)); }
 
     public static String key(String key) { return Cuttlefish.ID + "." + key; }
