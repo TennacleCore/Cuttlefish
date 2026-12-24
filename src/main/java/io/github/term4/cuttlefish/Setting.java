@@ -41,6 +41,7 @@ public enum Setting {
     /** The world blurred behind Cuttlefish's menus. */
     GLASS("false", "true"),
     SMOOTH_SCROLL("true", "false"),
+    FONT("smooth", "minecraft"),
     /** A particle's picture follows the frame, not the tick. */
     SMOOTH_PARTICLES("true", "false"),
     /** How the camera sneaks. The aim is the server's alone. */
@@ -224,7 +225,7 @@ public enum Setting {
         HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, COMMAND_HINTS, TEXT, DEBUG_SCREEN),
         MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, TOASTS, WIDGETS),
         MECHANICS(SERVER_RULES, SERVER_LOOKS),
-        INTERFACE(MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, GLASS, SMOOTH_SCROLL, SWITCH_TOASTS);
+        INTERFACE(MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, FONT, GLASS, SMOOTH_SCROLL, SWITCH_TOASTS);
 
         private static final Map<Setting, Group> OF = new EnumMap<>(Setting.class);
 
@@ -297,7 +298,7 @@ public enum Setting {
     /** Whether profiles carry it: every look, not the switches about the server. */
     public boolean look() {
         return switch (this) {
-            case SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS, MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, GLASS, SMOOTH_SCROLL -> false;
+            case SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS, MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, GLASS, SMOOTH_SCROLL, FONT -> false;
             // the title screen and the rest stay the player's own, whatever profile a game switches to
             default -> group() != Group.MENUS;
         };

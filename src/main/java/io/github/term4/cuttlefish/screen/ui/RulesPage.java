@@ -197,7 +197,7 @@ public final class RulesPage extends Frame {
         @Override
         void draw(Ui ui, boolean hovered) {
             Component state = Texts.ruleState(id, true);
-            int stateX = x + w - 18 - ui.font.width(state);
+            int stateX = x + w - 18 - Ui.width(state);
             ui.fill(x, y + 3, x + 2, y + 13, Theme.server());
             ui.text(ui.fit(Texts.rule(id, Picks.ON), stateX - x - 16), x + 10, y + 4, Theme.TEXT);
             ui.text(state, stateX, y + 4, Theme.MUTED);
@@ -233,7 +233,7 @@ public final class RulesPage extends Frame {
         @Override
         void draw(Ui ui, boolean hovered) {
             Component state = Texts.ruleState(rule.id(), rule.shown());
-            int stateX = open.getX() - 8 - ui.font.width(state);
+            int stateX = open.getX() - 8 - Ui.width(state);
             ui.text(ui.fit(Texts.rule(rule.id(), Picks.ON), stateX - x - 16), x + 10, y + 6, Theme.TEXT);
             ui.text(state, stateX, y + 6, Theme.MUTED);
         }

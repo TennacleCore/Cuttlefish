@@ -169,7 +169,7 @@ public final class LooksPage extends Frame {
             ui.icon(advanced ? Ui.Icon.DOWN : Ui.Icon.RIGHT, x + 4, y + 4, color, 1);
             Component name = Texts.text("customize.advanced");
             ui.text(name, x + 16, y + 4, color);
-            if (settings.stream().anyMatch(Profiles::modified)) ui.box(x + 20 + ui.font.width(name), y + 6, 4, 4, Theme.CHANGED);
+            if (settings.stream().anyMatch(Profiles::modified)) ui.box(x + 20 + Ui.width(name), y + 6, 4, 4, Theme.CHANGED);
         }
 
         @Override
@@ -252,6 +252,8 @@ public final class LooksPage extends Frame {
         private void choose(int i) {
             if (options.get(i).equals(CUSTOM)) openOverlay(new ColorPicker(setting, control));
             else Profiles.edit(setting, options.get(i));
+            // pills and choices are sized for the font
+            if (setting == Setting.FONT) rebuildWidgets();
         }
 
         @Override
@@ -266,7 +268,7 @@ public final class LooksPage extends Frame {
         private int width() {
             int base = controlWidth(w);
             if (!(control instanceof Controls.Choices choices) || choices.colors != null) return base;
-            int room = w - 4 - RESET - 2 - 6 - 10 - (setting.parent() != null ? 10 : 0) - net.minecraft.client.Minecraft.getInstance().font.width(Texts.name(setting));
+            int room = w - 4 - RESET - 2 - 6 - 10 - (setting.parent() != null ? 10 : 0) - Ui.width(Texts.name(setting));
             return Math.max(base, Math.min(choices.needed(), room));
         }
 

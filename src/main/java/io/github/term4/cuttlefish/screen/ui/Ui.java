@@ -77,10 +77,15 @@ public final class Ui {
     }
 
     /** Every hue, top to bottom. */
-    void hues(int x, int y, int w, int h) {
+    void hues(int x, int y, int w, int h) { hues(x, y, w, h, 0); }
+
+    void hues(int x, int y, int w, int h, int radius) {
         inPixels(() -> {
-            int ph = h * scale;
-            for (int r = 0; r < ph; r++) graphics.fill(x * scale, y * scale + r, (x + w) * scale, y * scale + r + 1, rgb(r / (float) (ph - 1), 1, 1));
+            int px = x * scale, py = y * scale, pw = w * scale, ph = h * scale, r = Math.min(radius * scale, Math.min(pw, ph) / 2);
+            for (int i = 0; i < ph; i++) {
+                int band = i < r ? i : ph - 1 - i;
+                row(px, py + i, pw, band < r ? inset(band, r) : 0, 0, true, rgb(i / (float) (ph - 1), 1, 1));
+            }
         });
     }
 
@@ -159,7 +164,21 @@ public final class Ui {
         }
     }
 
+    /** In the font the player picked: Inter, rasterized at this GUI scale so each texel is one screen pixel. */
+    static Component styled(Component text) {
+        if (!io.github.term4.cuttlefish.Setting.FONT.value().equals("smooth")) return text;
+        int scale = Math.clamp(Math.round(Minecraft.getInstance().getWindow().getGuiScale()), 1, 8);
+        net.minecraft.network.chat.FontDescription smooth = new net.minecraft.network.chat.FontDescription.Resource(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(io.github.term4.cuttlefish.Cuttlefish.ID, "smooth_" + scale));
+        return text.copy().withStyle(style -> style.withFont(smooth));
+    }
+
+    static int width(Component text) { return Minecraft.getInstance().font.width(styled(text)); }
+
+    static int width(String text) { return width(Component.literal(text)); }
+
     void text(Component text, int x, int y, int color) {
+        text = styled(text);
         //? if >=26.1 {
         graphics.text(font, text, x, y, color, false);
         //?} else {
@@ -177,18 +196,20 @@ public final class Ui {
 
     void text(String text, int x, int y, int color) { text(Component.literal(text), x, y, color); }
 
-    void centered(Component text, int centerX, int y, int color) { text(text, centerX - font.width(text) / 2, y, color); }
+    void centered(Component text, int centerX, int y, int color) { text(text, centerX - width(text) / 2, y, color); }
 
     /** The text cut to {@code width} with "..." when it doesn't fit. */
     Component fit(Component text, int width) {
-        if (font.width(text) <= width) return text;
-        String cut = font.plainSubstrByWidth(text.getString(), Math.max(0, width - font.width("..."))).stripTrailing();
-        return Component.literal(cut + "...").withStyle(text.getStyle());
+        if (width(text) <= width) return text;
+        String whole = text.getString();
+        int end = whole.length();
+        while (end > 0 && width(Component.literal(whole.substring(0, end).stripTrailing() + "...").withStyle(text.getStyle())) > width) end--;
+        return Component.literal(whole.substring(0, end).stripTrailing() + "...").withStyle(text.getStyle());
     }
 
     /** Up to {@code lines} lines, the last cut with "...". */
     void wrapped(Component text, int x, int y, int width, int lines, int color) {
-        List<FormattedCharSequence> split = font.split(text, width);
+        List<FormattedCharSequence> split = font.split(styled(text), width);
         for (int i = 0; i < Math.min(lines, split.size()); i++) {
             if (i == lines - 1 && split.size() > lines) {
                 StringBuilder rest = new StringBuilder();
@@ -346,6 +367,10 @@ public final class Ui {
         DOWN(p -> {
             p.line(3.5f, 6, 8, 10.5f, 1.8f);
             p.line(8, 10.5f, 12.5f, 6, 1.8f);
+        }),
+        LEFT(p -> {
+            p.line(10, 3.5f, 5.5f, 8, 1.8f);
+            p.line(5.5f, 8, 10, 12.5f, 1.8f);
         }),
         RIGHT(p -> {
             p.line(6, 3.5f, 10.5f, 8, 1.8f);

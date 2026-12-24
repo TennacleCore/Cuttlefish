@@ -44,7 +44,7 @@ final class Controls {
             int[] needs = new int[n];
             int needed = 0, widest = 0;
             for (int i = 0; i < n; i++) {
-                needed += needs[i] = net.minecraft.client.Minecraft.getInstance().font.width(labels.get(i)) + 8;
+                needed += needs[i] = Ui.width(labels.get(i)) + 8;
                 widest = Math.max(widest, needs[i]);
             }
             boolean even = widest <= width / n || needed > width;
@@ -59,7 +59,7 @@ final class Controls {
         /** Wide enough for every label. */
         int needed() {
             int sum = 2;
-            for (Component label : labels) sum += net.minecraft.client.Minecraft.getInstance().font.width(label) + 8;
+            for (Component label : labels) sum += Ui.width(label) + 8;
             return sum;
         }
 
@@ -86,8 +86,12 @@ final class Controls {
                     int mid = (x0 + x1) / 2;
                     if (picked) ui.box(mid - 6, y + 1, 12, h - 2, Theme.TEXT);
                     else if (i == over) ui.box(mid - 6, y + 1, 12, h - 2, Theme.rowHover());
-                    if (custom && i == labels.size() - 1 && !picked) ui.hues(mid - 4, y + 3, 8, h - 6);
-                    else ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
+                    if (custom && i == labels.size() - 1 && !picked) ui.hues(mid - 4, y + 3, 8, h - 6, Theme.radius());
+                    else {
+                        ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
+                        // dark backgrounds vanish on the well without it
+                        ui.border(mid - 4, y + 3, 8, h - 6, 0x40FFFFFF);
+                    }
                     continue;
                 }
                 if (picked) ui.box(x0, y + 1, x1 - x0, h - 2, locked ? Theme.FAINT : Theme.accent());
@@ -158,7 +162,7 @@ final class Controls {
             ui.box(x, y + 5, filled + 4, 4, Theme.accent());
             ui.box(x + filled, y + 1, 8, 12, hovered ? Theme.TEXT : Theme.MUTED);
             String text = shown.get();
-            ui.text(text, x + getWidth() - ui.font.width(text), y + 3, Theme.TEXT);
+            ui.text(text, x + getWidth() - Ui.width(text), y + 3, Theme.TEXT);
         }
 
         private void to(double mouseX) {
@@ -270,7 +274,7 @@ final class Controls {
                     ui.icon(Ui.Icon.LOCK, x + w - 13, y + 5, Theme.FAINT, 1);
                     tagWidth = 10;
                 } else {
-                    tagWidth = ui.font.width(tag) + 6;
+                    tagWidth = Ui.width(tag) + 6;
                     ui.box(x + w - 5 - tagWidth, y + 4, tagWidth, 11, Math.min(Theme.radius(), 3), tagColor);
                     ui.text(tag, x + w - 2 - tagWidth, y + 6, Theme.ON_ACCENT);
                 }

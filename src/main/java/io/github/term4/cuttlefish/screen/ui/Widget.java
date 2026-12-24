@@ -75,7 +75,7 @@ public abstract class Widget extends AbstractWidget {
             setWidth(width(text));
         }
 
-        static int width(Component text) { return net.minecraft.client.Minecraft.getInstance().font.width(text) + 12; }
+        static int width(Component text) { return Ui.width(text) + 12; }
 
         @Override
         void draw(Ui ui, boolean hovered) {

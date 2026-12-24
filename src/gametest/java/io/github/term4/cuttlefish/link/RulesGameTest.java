@@ -292,6 +292,18 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.7"), "1.7");
         equal("every mode follows", true, context.computeOnClient(client -> shows(client, "Solo: Use 1.7")));
         context.takeScreenshot("bindings-family");
+        context.runOnClient(client -> Setting.MENU_STYLE.set("cuttlefish"));
+        context.setScreen(() -> io.github.term4.cuttlefish.screen.ui.GamesPage.all(null));
+        context.waitTicks(3);
+        equal("tagged and grouped", true, context.computeOnClient(client -> ((io.github.term4.cuttlefish.screen.ui.GamesPage) ScreenChecks.screen(client)).listed().containsAll(List.of("Bed Wars", "Sumo"))));
+        context.takeScreenshot("ui-games-all");
+        ScreenChecks.press(context, screen -> ((io.github.term4.cuttlefish.screen.ui.GamesPage) screen).fold("Bed Wars"), "the family");
+        equal("its modes fold out", true, context.computeOnClient(client -> ((io.github.term4.cuttlefish.screen.ui.GamesPage) ScreenChecks.screen(client)).listed().containsAll(List.of("Solo", "Doubles"))));
+        context.takeScreenshot("ui-games-family");
+        ScreenChecks.press(context, screen -> ((io.github.term4.cuttlefish.screen.ui.GamesPage) screen).spot("Solo"), "solo");
+        equal("a mode drops its choices down", true, context.computeOnClient(client -> ((io.github.term4.cuttlefish.screen.ui.GamesPage) ScreenChecks.screen(client)).menuOpen()));
+        context.takeScreenshot("ui-games-mode");
+        context.runOnClient(client -> Setting.MENU_STYLE.set(Setting.MENU_STYLE.initial()));
         equal("a mode resolves by its family", Base.era("1.7"), context.computeOnClient(client -> Bindings.resolve("local", new GameContext("bw_solo", "Bed Wars Solo", "1.8"))));
         context.runOnClient(client -> Bindings.set(Bindings.family("local", "bed_wars"), null));
         context.setScreen(() -> new BindingsScreen(null));

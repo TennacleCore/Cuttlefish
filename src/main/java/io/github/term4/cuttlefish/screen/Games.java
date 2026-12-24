@@ -66,6 +66,11 @@ public final class Games {
 
     public static Component base(String era) { return Texts.text(era.isEmpty() ? "bindings.filter.all" : "bindings.era." + era); }
 
+    /** As short as a filter's choices need. */
+    public static Component shortBase(String era) {
+        return era.isEmpty() ? Texts.text("bindings.filter.any") : era.equals("custom") ? Texts.text("bindings.era.custom") : Texts.value(era);
+    }
+
     public static List<Slot> eras(String server) {
         List<Slot> slots = new ArrayList<>();
         for (String era : Profiles.ERAS) {

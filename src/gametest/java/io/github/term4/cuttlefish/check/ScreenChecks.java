@@ -215,10 +215,10 @@ public final class ScreenChecks extends Checks {
         equal("a row per base", true, context.computeOnClient(client -> ((GamesPage) screen(client)).listed().containsAll(List.of("1.8 Based", "1.7 Based", "Modern Based"))));
         context.takeScreenshot("ui-games");
         press(screen -> ((GamesPage) screen).spot("1.8 Based"), "the 1.8 row");
-        equal("its choices", true, context.computeOnClient(client -> screen(client) instanceof GamesPage.Pick));
+        equal("its choices drop down", true, context.computeOnClient(client -> ((GamesPage) screen(client)).menuOpen()));
         context.takeScreenshot("ui-games-pick");
-        press(screen -> ((GamesPage.Pick) screen).spot("Modern"), "modern");
-        equal("back on the list", true, context.computeOnClient(client -> screen(client) instanceof GamesPage));
+        press(screen -> ((GamesPage) screen).menuSpot("Modern"), "modern");
+        equal("and close on a pick", false, context.computeOnClient(client -> ((GamesPage) screen(client)).menuOpen()));
         equal("picked", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
         context.runOnClient(client -> Bindings.set(Bindings.everywhere("1.8"), null));
     }
@@ -228,7 +228,10 @@ public final class ScreenChecks extends Checks {
         press(screen -> ((LooksPage) screen).spot(setting, option), setting + " " + option);
     }
 
-    private void press(java.util.function.Function<Screen, int @org.jspecify.annotations.Nullable []> where, String what) {
+    private void press(java.util.function.Function<Screen, int @org.jspecify.annotations.Nullable []> where, String what) { press(context, where, what); }
+
+    /** Clicks a spot a new-style screen gives in GUI units. */
+    public static void press(ClientGameTestContext context, java.util.function.Function<Screen, int @org.jspecify.annotations.Nullable []> where, String what) {
         context.waitTicks(1);
         double[] at = context.computeOnClient(client -> {
             int[] spot = where.apply(screen(client));

@@ -45,6 +45,7 @@ public abstract class Frame extends Screen {
     private long lastFrame;
     private int total;
     private @Nullable Overlay overlay;
+    private Widget.@Nullable IconButton backButton;
 
     Frame(@Nullable Screen before, Component title) {
         super(title);
@@ -57,7 +58,7 @@ public abstract class Frame extends Screen {
         return new int[] {chip.getX() + chip.getWidth() / 2, chip.getY() + chip.getHeight() / 2};
     }
 
-    public boolean dropdownOpen() { return overlay instanceof Dropdown; }
+    public boolean dropdownOpen() { return overlay instanceof Menu; }
 
     public boolean pickerOpen() { return overlay instanceof ColorPicker; }
 
@@ -74,6 +75,12 @@ public abstract class Frame extends Screen {
     @Nullable Component hint() { return null; }
 
     Component heading() { return title; }
+
+    /** Where the arrow left of the heading goes; null shows none. */
+    @Nullable Runnable back() { return null; }
+
+    /** A small label after the heading. */
+    @Nullable Component headingTag() { return null; }
 
     // ---- building
 
@@ -121,6 +128,9 @@ public abstract class Frame extends Screen {
         menu();
         header();
         addHead(new Widget.IconButton(Ui.Icon.CLOSE, Component.translatable("gui.done"), this::onClose));
+        Runnable back = back();
+        backButton = back == null ? null : addWidget(new Widget.IconButton(Ui.Icon.LEFT, Component.translatable("gui.back"), back));
+        if (backButton != null) backButton.setPosition(cx - 3, wy + 4);
         int x = wx + ww - PAD + 2;
         for (int i = head.size() - 1; i >= 0; i--) {
             AbstractWidget widget = head.get(i);
@@ -138,9 +148,9 @@ public abstract class Frame extends Screen {
     private void menu() {
         nav.add(addWidget(new Nav(Ui.Icon.DOWN, () -> Texts.base(Profiles.base()), null, ProfilesPage.KEY,
                 () -> {
-                    boolean open = overlay instanceof Dropdown;
+                    boolean open = overlay instanceof Menu;
                     closeOverlay();
-                    if (!open) overlay = new Dropdown();
+                    if (!open) overlay = profiles();
                 }, true)));
         for (Setting.Group group : Setting.Group.values()) {
             if (group == Setting.Group.MECHANICS || group == Setting.Group.INTERFACE) continue;
@@ -244,7 +254,6 @@ public abstract class Frame extends Screen {
         ui.unclip();
         ui.fill(wx + SIDE, wy + 1, wx + SIDE + 1, wy + wh - 1, Theme.edge());
         ui.border(wx, wy, ww, wh, round, Theme.edge());
-        if (glass) ui.fill(wx + round + 1, wy + 1, wx + ww - round - 1, wy + 2, 0x50FFFFFF);
 
         ui.icon(Ui.Icon.LOGO, wx + 9, wy + 7, Theme.accent(), 1);
         ui.text(Cuttlefish.NAME, wx + 21, wy + 7, Theme.TEXT);
@@ -253,7 +262,17 @@ public abstract class Frame extends Screen {
         ui.text(caption(Texts.text("ui.this_server")), wx + 8, serverCaption, Theme.FAINT);
         for (Nav item : nav) ui.widget(item);
 
-        ui.text(ui.fit(heading(), Math.max(20, (head.isEmpty() ? cx + cw : head.getFirst().getX()) - cx - 4)), cx, wy + 8, Theme.TEXT);
+        int headX = cx + (backButton != null ? 14 : 0), headRoom = Math.max(20, (head.isEmpty() ? cx + cw : head.getFirst().getX()) - headX - 4);
+        if (backButton != null) ui.widget(backButton);
+        Component tag = headingTag();
+        int tagWidth = tag == null ? 0 : Ui.width(tag) + 10;
+        Component heading = ui.fit(heading(), headRoom - tagWidth);
+        ui.text(heading, headX, wy + 8, Theme.TEXT);
+        if (tag != null) {
+            int tx = headX + Ui.width(heading) + 6;
+            ui.box(tx, wy + 6, tagWidth - 4, 12, Theme.well());
+            ui.text(tag, tx + 3, wy + 8, Theme.MUTED);
+        }
         for (AbstractWidget widget : head) {
             if (widget instanceof net.minecraft.client.gui.components.EditBox) drawSearch(ui, widget);
             ui.widget(widget);
@@ -293,7 +312,7 @@ public abstract class Frame extends Screen {
             if (note != null) ui.wrapped(note, cx + 6, iy + 6, x - cx - 10, 2, Theme.MUTED);
             return;
         }
-        Component hint = hovered == null ? null : hovered.hint(ui);
+        Component hint = overlay instanceof Menu menu ? menu.hint(ui.mouseX, ui.mouseY) : hovered == null ? null : hovered.hint(ui);
         if (hint == null) hint = hint();
         ui.box(cx, iy, cw, INFO, Theme.well());
         if (hint != null) ui.wrapped(hint, cx + 6, iy + 2, cw - 12, 3, Theme.MUTED);
@@ -650,39 +669,39 @@ public abstract class Frame extends Screen {
         }
     }
 
-    /** The profile chip's list: every profile, a click uses one; then the profiles page. */
-    private final class Dropdown extends Overlay {
+    /** A list under a control: captions, then items with a check on the current one; a click runs one and closes the list. */
+    final class Menu extends Overlay {
 
-        private static final int ITEM = 15, CAPTION = 12;
+        private static final int ITEM = 15, CAPTION = 12, APART = 3;
 
-        private record Item(Component label, @Nullable Base base, boolean caption, Runnable run) {}
+        record Item(Component label, boolean caption, boolean current, boolean apart, @Nullable Component hint, Runnable run) {
 
-        private final List<Item> items = new ArrayList<>();
+            static Item caption(Component label) { return new Item(label, true, false, false, null, () -> {}); }
+
+            static Item of(Component label, boolean current, @Nullable Component hint, Runnable run) { return new Item(label, false, current, false, hint, run); }
+
+            Item separated() { return new Item(label, caption, current, true, hint, run); }
+        }
+
+        private final List<Item> items;
         private final int x, y, w, h, full;
         private double offset;
 
-        Dropdown() {
-            section(Texts.source(Base.Kind.SAVED), Profiles.saved().stream().map(Base::saved).toList());
-            section(Texts.source(Base.Kind.SERVER), Profiles.listed().stream().map(listed -> Base.server(listed.name())).toList());
-            section(Texts.source(Base.Kind.ERA), Profiles.ERAS.stream().map(Base::era).toList());
-            items.add(new Item(Texts.text("ui.manage"), null, false, () -> go(new ProfilesPage(before))));
-            AbstractWidget chip = nav.getFirst();
-            x = chip.getX();
-            y = chip.getY() + chip.getHeight() + 2;
-            w = Math.max(chip.getWidth(), 150);
+        Menu(AbstractWidget under, List<Item> items) {
+            this.items = items;
+            w = Math.max(under.getWidth(), 150);
+            x = Math.min(under.getX(), wx + ww - 6 - w);
             int sum = 6;
-            for (Item item : items) sum += item.caption ? CAPTION : ITEM;
-            full = sum + 3;
-            h = Math.min(full, wy + wh - 6 - y);
-        }
-
-        private void section(Component name, List<Base> bases) {
-            if (bases.isEmpty()) return;
-            items.add(new Item(name, null, true, () -> {}));
-            for (Base base : bases) items.add(new Item(Texts.base(base), base, false, () -> {
-                Profiles.use(base);
-                rebuild();
-            }));
+            for (Item item : items) sum += (item.caption ? CAPTION : ITEM) + (item.apart ? APART : 0);
+            full = sum;
+            int below = under.getY() + under.getHeight() + 2, roomBelow = wy + wh - 6 - below, roomAbove = under.getY() - 2 - (wy + 6);
+            if (full <= roomBelow || roomBelow >= roomAbove) {
+                y = below;
+                h = Math.min(full, roomBelow);
+            } else {
+                h = Math.min(full, roomAbove);
+                y = under.getY() - 2 - h;
+            }
         }
 
         @Override
@@ -691,16 +710,34 @@ public abstract class Frame extends Screen {
         @Override
         boolean inside(double mouseX, double mouseY) { return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h; }
 
-        private @Nullable Item at(double mouseX, double mouseY) {
-            if (mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + h) return null;
+        private int top(Item wanted) {
             double at = y + 3 - offset;
             for (Item item : items) {
-                int size = item.caption ? CAPTION : ITEM;
-                if (item == items.getLast()) at += 3;
-                if (mouseY >= at && mouseY < at + size) return item.caption ? null : item;
-                at += size;
+                if (item.apart) at += APART;
+                if (item == wanted) return (int) at;
+                at += item.caption ? CAPTION : ITEM;
+            }
+            return Integer.MIN_VALUE;
+        }
+
+        private @Nullable Item at(double mouseX, double mouseY) {
+            if (!inside(mouseX, mouseY)) return null;
+            for (Item item : items) {
+                int top = top(item);
+                if (!item.caption && mouseY >= top && mouseY < top + ITEM) return item;
             }
             return null;
+        }
+
+        /** The middle of an item by its words; null when there is none. */
+        int @Nullable [] spot(String label) {
+            for (Item item : items) if (!item.caption && item.label.getString().equals(label)) return new int[] {x + w / 2, top(item) + ITEM / 2};
+            return null;
+        }
+
+        @Nullable Component hint(double mouseX, double mouseY) {
+            Item item = at(mouseX, mouseY);
+            return item == null ? null : item.hint;
         }
 
         @Override
@@ -717,28 +754,44 @@ public abstract class Frame extends Screen {
             ui.box(x, y, w, h, Theme.popup());
             ui.border(x, y, w, h, Theme.edge());
             Item over = at(ui.mouseX, ui.mouseY);
-            Base now = Profiles.base();
             ui.clip(x + 1, y + 1, x + w - 1, y + h - 1);
-            int at = y + 3 - (int) offset;
             for (Item item : items) {
+                int at = top(item);
+                if (item.apart) ui.fill(x + 4, at - 2, x + w - 4, at - 1, Theme.edge());
                 if (item.caption) {
                     ui.text(caption(item.label), x + 7, at + 3, Theme.FAINT);
-                    at += CAPTION;
                     continue;
                 }
-                if (item == items.getLast()) {
-                    ui.fill(x + 4, at + 1, x + w - 4, at + 2, Theme.edge());
-                    at += 3;
-                }
                 if (item == over) ui.box(x + 3, at, w - 6, ITEM, Theme.rowHover());
-                boolean current = now.equals(item.base);
-                if (current) ui.icon(Ui.Icon.CHECK, x + w - 15, at + (ITEM - 8) / 2, Theme.accent(), 1);
-                ui.text(ui.fit(item.label, w - 30), x + 9, at + (ITEM - 8) / 2 + 1, current || item == over ? Theme.TEXT : Theme.MUTED);
-                at += ITEM;
+                if (item.current) ui.icon(Ui.Icon.CHECK, x + w - 15, at + (ITEM - 8) / 2, Theme.accent(), 1);
+                ui.text(ui.fit(item.label, w - 30), x + 9, at + (ITEM - 8) / 2 + 1, item.current || item == over ? Theme.TEXT : Theme.MUTED);
             }
             ui.unclip();
         }
     }
+
+    /** The profile chip's list: every profile, a click uses one; then the profiles page. */
+    private Menu profiles() {
+        List<Menu.Item> items = new ArrayList<>();
+        Base now = Profiles.base();
+        section(items, Texts.source(Base.Kind.SAVED), Profiles.saved().stream().map(Base::saved).toList(), now);
+        section(items, Texts.source(Base.Kind.SERVER), Profiles.listed().stream().map(listed -> Base.server(listed.name())).toList(), now);
+        section(items, Texts.source(Base.Kind.ERA), Profiles.ERAS.stream().map(Base::era).toList(), now);
+        items.add(Menu.Item.of(Texts.text("ui.manage"), false, null, () -> go(new ProfilesPage(before))).separated());
+        return new Menu(nav.getFirst(), items);
+    }
+
+    private void section(List<Menu.Item> items, Component name, List<Base> bases, Base now) {
+        if (bases.isEmpty()) return;
+        items.add(Menu.Item.caption(name));
+        for (Base base : bases) items.add(Menu.Item.of(Texts.base(base), now.equals(base), null, () -> {
+            Profiles.use(base);
+            rebuild();
+        }));
+    }
+
+    /** The middle of an item in the open list, by its words; null when none is open or it has none. */
+    public int @Nullable [] menuSpot(String label) { return overlay instanceof Menu menu ? menu.spot(label) : null; }
 
     /** A side menu item: the profile on top, then the pages. */
     final class Nav extends Widget {
@@ -765,7 +818,7 @@ public abstract class Frame extends Screen {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             boolean on = key.equals(page());
             if (profile) {
-                boolean open = overlay instanceof Dropdown;
+                boolean open = overlay instanceof Menu;
                 ui.box(x, y, w, h, hovered || open ? Theme.rowHover() : Theme.well());
                 ui.border(x, y, w, h, open ? Theme.accent() : hovered ? Theme.MUTED : Theme.edge());
                 ui.text(ui.fit(label.get(), w - 20), x + 6, y + (h - 8) / 2, Theme.TEXT);
@@ -779,7 +832,7 @@ public abstract class Frame extends Screen {
             int count = badge == null ? 0 : badge.get(), badgeWidth = 0;
             if (count > 0) {
                 String n = String.valueOf(count);
-                badgeWidth = ui.font.width(n) + 6;
+                badgeWidth = Ui.width(n) + 6;
                 ui.box(x + w - 3 - badgeWidth, y + (h - 10) / 2, badgeWidth, 10, Theme.server());
                 ui.text(n, x + w - badgeWidth, y + (h - 8) / 2 + 1, Theme.ON_ACCENT);
             }
