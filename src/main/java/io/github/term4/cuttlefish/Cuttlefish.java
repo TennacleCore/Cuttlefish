@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish;
 
+import io.github.term4.cuttlefish.api.CuttlefishApi;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.look.Fog;
 import io.github.term4.cuttlefish.look.Grass;
@@ -33,6 +34,7 @@ public final class Cuttlefish implements ClientModInitializer {
         Rotations.register();
         Grass.register();
         Menus.register();
+        CuttlefishApi.register();
     }
 
     private static volatile @Nullable Path config;

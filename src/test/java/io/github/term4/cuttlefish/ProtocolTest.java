@@ -120,9 +120,9 @@ class ProtocolTest {
 
     @Test
     void serverGames() {
-        byte[] data = new Wire.Writer().varInt(2).string("sumo").string("Sumo").string("1.8").string("")
-                .string("cts").string("Combat Test").string("custom").string("CTS").bytes();
-        assertEquals(List.of(new GameContext("sumo", "Sumo", "1.8"), new GameContext("cts", "Combat Test", "custom", "CTS")),
+        byte[] data = new Wire.Writer().varInt(2).string("sumo").string("Sumo").string("1.8").string("").string("").string("")
+                .string("bw_solo").string("Bed Wars Solo").string("1.8").string("").string("bed_wars").string("Bed Wars").bytes();
+        assertEquals(List.of(new GameContext("sumo", "Sumo", "1.8"), new GameContext("bw_solo", "Bed Wars Solo", "1.8", null, new GameContext.Family("bed_wars", "Bed Wars"))),
                 ServerGames.decode(data));
     }
 

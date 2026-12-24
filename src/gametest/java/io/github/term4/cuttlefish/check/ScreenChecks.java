@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
@@ -185,6 +186,12 @@ public final class ScreenChecks extends Checks {
         //?} else {
         /*return button.visible;
         *///?}
+    }
+
+    /** Types into the screen's search box. */
+    public static void search(ClientGameTestContext context, String text) {
+        context.runOnClient(client -> widgets(screen(client)).filter(EditBox.class::isInstance).map(EditBox.class::cast).findFirst().orElseThrow().setValue(text));
+        context.waitTicks(2);
     }
 
     private static Stream<GuiEventListener> widgets(GuiEventListener from) {

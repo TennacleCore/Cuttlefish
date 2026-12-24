@@ -6,6 +6,7 @@ import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.check.ScreenChecks;
+import io.github.term4.cuttlefish.api.CuttlefishApi;
 import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Bindings;
 import io.github.term4.cuttlefish.profile.Profiles;
@@ -255,7 +256,9 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         world.getServer().runOnServer(server -> {
             TestServer.profiles(server, NET, new ServerProfiles.Listed("CTS", "custom", Map.of("fog", "1.8")));
             TestServer.wantIn(server, "cts", "Combat Test", "custom", "CTS");
-            TestServer.games(server, new GameContext("cts", "Combat Test", "custom", "CTS"), new GameContext("sumo", "Sumo", "1.8"));
+            GameContext.Family bedWars = new GameContext.Family("bed_wars", "Bed Wars");
+            TestServer.games(server, new GameContext("cts", "Combat Test", "custom", "CTS"), new GameContext("sumo", "Sumo", "1.8"),
+                    new GameContext("bw_solo", "Bed Wars Solo", "1.8", null, bedWars), new GameContext("bw_duos", "Bed Wars Doubles", "1.8", null, bedWars));
         });
         context.waitFor(client -> "cts".equals(Link.context() == null ? null : Link.context().id()), 100);
         context.waitTicks(5);
@@ -267,7 +270,21 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         equal("only the game in progress", false, context.computeOnClient(client -> shows(client, "Sumo")));
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("All Games..."), "all games");
         equal("a listed game not yet played", true, context.computeOnClient(client -> shows(client, "Sumo: Use 1.8 Based")));
+        equal("modes under their family", List.of(true, false), context.computeOnClient(client -> List.of(shows(client, "Bed Wars: Use 1.8 Based"), shows(client, "Solo"))));
         context.takeScreenshot("bindings-all");
+        ScreenChecks.search(context, "sum");
+        equal("searched", List.of(true, false), context.computeOnClient(client -> List.of(shows(client, "Sumo"), shows(client, "Bed Wars"))));
+        ScreenChecks.search(context, "solo");
+        equal("a mode finds its family", true, context.computeOnClient(client -> shows(client, "Bed Wars: ")));
+        ScreenChecks.search(context, "");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Bed Wars: Use 1.8 Based"), "the family");
+        equal("its modes", List.of(true, true), context.computeOnClient(client -> List.of(shows(client, "Solo: Use 1.8 Based"), shows(client, "Doubles: Use 1.8 Based"))));
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Every Mode: Use 1.8 Based"), "every mode");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.7"), "1.7");
+        equal("every mode follows", true, context.computeOnClient(client -> shows(client, "Solo: Use 1.7")));
+        context.takeScreenshot("bindings-family");
+        equal("a mode resolves by its family", Base.era("1.7"), context.computeOnClient(client -> Bindings.resolve("local", new GameContext("bw_solo", "Bed Wars Solo", "1.8"))));
+        context.runOnClient(client -> Bindings.set(Bindings.family("local", "bed_wars"), null));
         context.setScreen(() -> new BindingsScreen(null));
         context.waitForScreen(BindingsScreen.class);
         ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("1.8 Based: "), "the 1.8 row");
@@ -275,8 +292,14 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         equal("only 1.8 profiles under 1.8", false, context.computeOnClient(client -> shows(client, "CTS")));
         context.setScreen(() -> new BindingsScreen(null));
         context.waitForScreen(BindingsScreen.class);
+        List<CuttlefishApi.State> changes = new CopyOnWriteArrayList<>();
+        context.runOnClient(client -> CuttlefishApi.CHANGED.register((before, now) -> changes.add(now)));
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Server Choices: Off"), "the server's picks");
         context.waitFor(client -> Setting.FOG.value().equals("1.8"), 100);
+        context.waitTicks(2);
+        equal("the API heard the switch", new CuttlefishApi.Profile("CTS", CuttlefishApi.Source.SERVER, java.util.Optional.of("Combat Test")),
+                changes.isEmpty() ? null : changes.getLast().profile());
+        equal("and the game", "cts", context.computeOnClient(client -> CuttlefishApi.state().game().map(CuttlefishApi.Game::id).orElse(null)));
         equal("following", true, context.computeOnClient(client -> Bindings.followsServer("local")));
         equal("bound for", "Combat Test", Profiles.boundFor());
         equal("why", "Fog: 1.8\nFrom CTS (Server) while playing Combat Test", context.computeOnClient(client -> Why.line(Setting.FOG).getString()));

@@ -48,4 +48,15 @@ sh recorder/record.sh ../MCP-919
 
 ## Servers
 
-The protocol is three plugin channels, documented with [Polyp](https://github.com/TennacleCore/Polyp), which speaks it.
+The protocol is a few plugin channels, documented with [Polyp](https://github.com/TennacleCore/Polyp), which speaks it.
+
+## Other mods
+
+`io.github.term4.cuttlefish.api.CuttlefishApi` reads what Cuttlefish is doing, on the client thread, and changes nothing:
+
+- `state()`: the game the server says the player is in (with its family, such as Bed Wars over Solo), the profile in use
+  and where it came from, every look's value, and every server rule that is on with its numbers.
+- `look(id)`, `ruleOn(id)`: one value. A look set to `server` is decided by a rule.
+- `why(id)`: where a look's or rule's value comes from, as `/cf why` says it.
+- `CHANGED`: a Fabric event, fired after a tick in which any of that changed, with the state before and after. A profile
+  that the game switched in names the game in `switchedFor`.

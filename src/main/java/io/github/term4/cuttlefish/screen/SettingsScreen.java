@@ -47,7 +47,7 @@ public final class SettingsScreen extends Screen {
     /** Null lists every changed look. */
     private Setting.@Nullable Group page;
     private final Map<Setting.Group, Button> rail = new EnumMap<>(Setting.Group.class);
-    private Button more, revert, profiles;
+    private Button games, more, revert, profiles;
     private Profiles.Mark opened = Profiles.mark();
     private Rows rows;
     private int changes = -1;
@@ -83,6 +83,8 @@ public final class SettingsScreen extends Screen {
         rows = addRenderableWidget(new Rows());
         for (Setting.Group group : Setting.Group.values())
             rail.put(group, addRenderableWidget(Button.builder(Texts.group(group), b -> show(group)).size(RAIL, 16).build()));
+        games = addRenderableWidget(Button.builder(Texts.text("profiles.games"), b -> open(new BindingsScreen(this))).size(RAIL, 16)
+                .tooltip(Tooltip.create(Texts.text("profiles.games.hint"))).build());
         more = addRenderableWidget(Button.builder(Component.empty(), b -> {
             advanced = !advanced;
             fill();
@@ -107,7 +109,8 @@ public final class SettingsScreen extends Screen {
             button.setPosition(GAP, y);
             y += 18;
         }
-        more.setPosition(GAP, y);
+        games.setPosition(GAP, y);
+        more.setPosition(GAP, y + 18);
         if (rows != null) rows.updateSizeAndPosition(width - RAIL - 2 * GAP, layout.getContentHeight(), RAIL + 2 * GAP, top);
     }
 

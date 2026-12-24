@@ -136,7 +136,8 @@ public final class TestServer {
 
     static void games(MinecraftServer server, GameContext... games) {
         Wire.Writer out = new Wire.Writer().varInt(games.length);
-        for (GameContext game : games) out.string(game.id()).string(game.name()).string(game.era()).string(game.profile() == null ? "" : game.profile());
+        for (GameContext game : games) out.string(game.id()).string(game.name()).string(game.era()).string(game.profile() == null ? "" : game.profile())
+                .string(game.family() == null ? "" : game.family().id()).string(game.family() == null ? "" : game.family().name());
         send(server, GAMES, out.bytes());
     }
 

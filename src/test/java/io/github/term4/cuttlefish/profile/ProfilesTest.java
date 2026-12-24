@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.profile;
 
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.api.CuttlefishApi;
 import io.github.term4.cuttlefish.link.Why;
 import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.protocol.ServerProfiles;
@@ -17,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -112,6 +114,30 @@ class ProfilesTest {
         assertEquals(List.of(new GameContext("sumo", "Sumo", "1.8")), Bindings.known("net"), "a game the server dropped goes");
         Bindings.load(dir.resolve("bindings.properties"));
         assertEquals(List.of(new GameContext("sumo", "Sumo", "1.8")), Bindings.known("net"), "saved");
+    }
+
+    @Test
+    void apiReadsTheProfile() {
+        Profiles.use(Base.era("1.8"));
+        CuttlefishApi.State state = CuttlefishApi.state();
+        assertEquals(new CuttlefishApi.Profile("1.8", CuttlefishApi.Source.BUILT_IN, Optional.empty()), state.profile());
+        assertEquals(Optional.of(Setting.FOG.value()), CuttlefishApi.look("fog"));
+        assertEquals(Setting.FOG.value(), state.looks().get("fog"));
+        assertEquals(Optional.empty(), CuttlefishApi.look("server_rules"), "a switch, not a look");
+        assertFalse(state.looks().containsKey("server_rules"));
+        assertEquals(Optional.empty(), state.game());
+    }
+
+    @Test
+    void familyBelowItsModes() {
+        GameContext solo = new GameContext("bw_solo", "Bed Wars Solo", "1.8", null, new GameContext.Family("bed_wars", "Bed Wars"));
+        Bindings.know("net", "Net", List.of(solo));
+        assertEquals(List.of(solo), Bindings.known("net"));
+        GameContext playing = new GameContext("bw_solo", "Bed Wars Solo", "1.8");
+        Bindings.set(Bindings.family("net", "bed_wars"), Base.era("1.7"));
+        assertEquals(Base.era("1.7"), Bindings.resolve("net", playing), "the family, looked up from the list");
+        Bindings.set(Bindings.game("net", "bw_solo"), Base.era("modern"));
+        assertEquals(Base.era("modern"), Bindings.resolve("net", playing), "the mode's own pick first");
     }
 
     @Test

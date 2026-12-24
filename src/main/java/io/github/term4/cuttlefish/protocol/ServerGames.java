@@ -14,8 +14,8 @@ public final class ServerGames {
         Wire.Reader in = new Wire.Reader(data);
         List<GameContext> out = new ArrayList<>();
         for (int n = in.count(); n > 0; n--) {
-            String id = in.string(), name = in.string(), era = in.string(), profile = in.string();
-            out.add(new GameContext(id, name, era, profile.isEmpty() ? null : profile));
+            String id = in.string(), name = in.string(), era = in.string(), profile = in.string(), family = in.string(), familyName = in.string();
+            out.add(new GameContext(id, name, era, profile.isEmpty() ? null : profile, family.isEmpty() ? null : new GameContext.Family(family, familyName)));
         }
         return out;
     }
