@@ -2,9 +2,11 @@ package io.github.term4.cuttlefish.profile;
 
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.link.Why;
 import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.rule.Rule;
+import io.github.term4.cuttlefish.screen.Texts;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,6 +79,17 @@ class ProfilesTest {
 
         Profiles.delete("Custom 1.8 2");
         assertEquals(Base.Kind.ERA, Profiles.base().kind(), "a deleted base falls back");
+    }
+
+    @Test
+    void whyNamesTheSource() {
+        assertNull(Why.look(Setting.FOG), "the player's own");
+        Profiles.follow(Base.era("1.8"), "Bridge");
+        assertEquals(new Why.Reason("bound", List.of(Texts.base(Base.era("1.8")), "Bridge")), Why.look(Setting.FOG));
+        Profiles.follow(null, "");
+        assertNull(Why.look(Setting.FOG));
+        Profiles.lend("Test Network", Map.of("fog", "1.7"));
+        assertEquals(new Why.Reason("lent", List.of()), Why.look(Setting.FOG));
     }
 
     @Test

@@ -89,8 +89,12 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
     private void refuses() {
         want(List.of("sprint_off"), "sprint_off", "pick_margin");
         equal("on", List.of("pick_margin", "sprint_off"), Rule.active());
+        equal("why required", "required.any", context.computeOnClient(client -> Why.rule(Rule.SPRINT_OFF).key()));
+        equal("why the server's", "server", context.computeOnClient(client -> Why.rule(Rule.PICK_MARGIN).key()));
         choose("false");
         equal("refused, but required", List.of("sprint_off"), Rule.active());
+        equal("why held", "held.any", context.computeOnClient(client -> Why.rule(Rule.SPRINT_OFF).key()));
+        equal("why off", "switched_off", context.computeOnClient(client -> Why.rule(Rule.PICK_MARGIN).key()));
         equal("the server is told", List.of("sprint_off"), TestServer.acked);
         equal("of the refusal", true, TestServer.refused);
         want(List.of("sprint_off"), "sprint_off", "pick_margin");
@@ -270,6 +274,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.waitFor(client -> Setting.FOG.value().equals("1.8"), 100);
         equal("following", true, context.computeOnClient(client -> Bindings.followsServer("local")));
         equal("bound for", "Combat Test", Profiles.boundFor());
+        equal("why", "Fog: 1.8\nFrom CTS (Server) while playing Combat Test", context.computeOnClient(client -> Why.line(Setting.FOG).getString()));
         context.takeScreenshot("bindings-followed");
 
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Combat Test: CTS (Server)"), "the game row");

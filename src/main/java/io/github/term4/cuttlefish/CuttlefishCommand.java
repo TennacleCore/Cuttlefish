@@ -7,6 +7,7 @@ import io.github.term4.cuttlefish.screen.BindingsScreen;
 import io.github.term4.cuttlefish.screen.Texts;
 import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.link.Link;
+import io.github.term4.cuttlefish.link.Why;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Screens;
 import io.github.term4.cuttlefish.screen.ProfilesScreen;
@@ -22,9 +23,10 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
 *///?}
 
+import java.util.Arrays;
 import java.util.List;
 
-/** {@code /cuttlefish} or {@code /cf}: what this server has on; {@code settings}, {@code profiles}: the screens; {@code set <setting> [value]}: one of the player's own. */
+/** {@code /cuttlefish} or {@code /cf}: what this server has on; {@code settings}, {@code profiles}: the screens; {@code set <setting> [value]}: one of the player's own; {@code why <id>}: where a value comes from. */
 final class CuttlefishCommand {
 
     private CuttlefishCommand() {}
@@ -78,7 +80,20 @@ final class CuttlefishCommand {
             }
             set.then(own);
         }
-        return root.then(set);
+        LiteralArgumentBuilder<FabricClientCommandSource> why = literal("why");
+        for (Setting setting : Setting.values()) {
+            if (setting.look()) why.then(literal(setting.id()).executes(context -> explain(context.getSource(), Why.line(setting))));
+        }
+        for (Rule rule : Rule.values()) {
+            if (Arrays.stream(Setting.values()).noneMatch(setting -> setting.id().equals(rule.id())))
+                why.then(literal(rule.id()).executes(context -> explain(context.getSource(), Why.line(rule))));
+        }
+        return root.then(set).then(why);
+    }
+
+    private static int explain(FabricClientCommandSource source, Component line) {
+        source.sendFeedback(line);
+        return 1;
     }
 
     private static int tell(FabricClientCommandSource source, Setting setting) {

@@ -202,6 +202,8 @@ public final class Link {
         send(ACK, new Ack(want.seq(), applied, refuses(), running).encode());
     }
 
+    static @Nullable Want want() { return last; }
+
     /** Singleplayer with no server of ours speaking: every rule is the player's. */
     public static boolean local() { return last == null && Minecraft.getInstance().hasSingleplayerServer(); }
 

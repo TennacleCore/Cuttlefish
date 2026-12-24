@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
+import io.github.term4.cuttlefish.link.Why;
 import io.github.term4.cuttlefish.rule.Picks;
 import io.github.term4.cuttlefish.rule.Rule;
 import net.minecraft.client.Minecraft;
@@ -63,7 +64,7 @@ public final class RulesScreen extends OptionsSubScreen {
 
     private static AbstractWidget locked(String id) {
         Button button = Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + id), CommonComponents.OPTION_ON), b -> {})
-                .width(150).tooltip(Tooltip.create(Texts.text("rule." + id + ".hint"))).build();
+                .width(150).tooltip(Tooltip.create(why(id, Texts.text("rule." + id + ".hint")))).build();
         button.active = false;
         return button;
     }
@@ -74,17 +75,22 @@ public final class RulesScreen extends OptionsSubScreen {
         Component hint = Texts.text("rule." + rule.id() + ".hint").copy().append("\n\n")
                 .append(Component.translatable(Texts.key("rules.look"), Texts.text(look.id()), Texts.group(look.group())));
         return Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + rule.id()), rule.shown() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF),
-                b -> SettingsScreen.open(new SettingsScreen(this, look.group()))).width(150).tooltip(Tooltip.create(hint)).build();
+                b -> SettingsScreen.open(new SettingsScreen(this, look.group()))).width(150).tooltip(Tooltip.create(Why.hint(hint, Why.rule(rule)))).build();
     }
 
     private static AbstractWidget pick(String id, String key, List<Double> offered) {
         String text = key.equals(Picks.ON) ? "rule." + id : "rule." + id + "." + key;
         Component name = Texts.text(text);
-        Component hint = Texts.text(text + ".hint");
+        Component hint = key.equals(Picks.ON) ? why(id, Texts.text(text + ".hint")) : Texts.text(text + ".hint");
         return CycleButton.<Double>builder(value -> label(id, key, value), Link.picked(id, key))
                 .withValues(offered)
                 .withTooltip(value -> Tooltip.create(hint))
                 .create(0, 0, 150, 20, name, (button, value) -> Link.pick(id, key, value));
+    }
+
+    private static Component why(String id, Component hint) {
+        Rule rule = Rule.byId(id);
+        return rule == null ? hint : Why.hint(hint, Why.rule(rule));
     }
 
     static Component label(String id, String key, double value) {

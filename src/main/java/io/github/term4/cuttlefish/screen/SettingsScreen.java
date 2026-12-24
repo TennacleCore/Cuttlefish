@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.screen;
 
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
+import io.github.term4.cuttlefish.link.Why;
 import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.rule.Picks;
@@ -340,6 +341,7 @@ public final class SettingsScreen extends Screen {
             } else segments(control, controlX, y, right - RESET - 4 - controlX);
             Component hint = overlap == null ? Texts.hint(setting)
                     : Texts.hint(setting).copy().append("\n\n").append(Component.translatable(Texts.key("customize.overlap"), overlap));
+            hint = Why.hint(hint, Why.look(setting));
             label(paint, hovered, this, Texts.name(setting), hint, modified, setting.parent() != null ? 10 : 0, controlX, overlap == null ? WHITE : OVERLAP);
             if (control.getFirst() instanceof Slider slider) slider.follow();
             for (AbstractWidget widget : control) paint.widget(widget);
@@ -395,7 +397,8 @@ public final class SettingsScreen extends Screen {
                     ? rule.on() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF
                     : RulesScreen.label(rule.id(), key, rule.get(key)));
             segments(control, controlX, y, getContentRight() - RESET - 4 - controlX);
-            label(paint, hovered, this, Texts.text(text), Texts.text(text + ".hint"), false, 0, controlX, WHITE);
+            Component hint = Texts.text(text + ".hint");
+            label(paint, hovered, this, Texts.text(text), key.equals(Picks.ON) ? Why.hint(hint, Why.rule(rule)) : hint, false, 0, controlX, WHITE);
             for (AbstractWidget widget : control) paint.widget(widget);
             if (offered != null) {
                 int index = offered.indexOf(Link.picked(rule.id(), key));
