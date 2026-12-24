@@ -82,6 +82,15 @@ class ProfilesTest {
     }
 
     @Test
+    void newProfileCopiesItsSource() {
+        assertTrue(Profiles.create("Mine", Base.era("1.8")));
+        assertEquals(Base.saved("Mine"), Profiles.base());
+        assertEquals(Profiles.era("1.8").get("fog"), Setting.FOG.value());
+        assertFalse(Profiles.create("MINE", Base.era("modern")), "a taken name, in any case");
+        assertFalse(Profiles.create(".hidden", Base.era("modern")));
+    }
+
+    @Test
     void whyNamesTheSource() {
         assertNull(Why.look(Setting.FOG), "the player's own");
         Profiles.follow(Base.era("1.8"), "Bridge");

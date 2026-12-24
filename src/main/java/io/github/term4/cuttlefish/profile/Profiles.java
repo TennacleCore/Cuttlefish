@@ -217,6 +217,14 @@ public final class Profiles {
         return true;
     }
 
+    /** A new profile of the player's, a copy of {@code from}, in use from now on; false for a bad or taken name. */
+    public static boolean create(String name, Base from) {
+        if (!valid(name) || saved().stream().anyMatch(name::equalsIgnoreCase)) return false;
+        if (!save(name, looks(from))) return false;
+        use(Base.saved(name));
+        return true;
+    }
+
     /** Saves a code's looks under its name, or "Imported", made unique, and starts from them. Null when it isn't one. */
     public static @Nullable String importCode(String code) {
         ProfileCode.Shared shared = ProfileCode.decode(code);

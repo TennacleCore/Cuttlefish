@@ -9,11 +9,13 @@ import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractScrollArea;
+import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.screens.Screen;
 //? if >=26.4 {
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
@@ -55,12 +57,9 @@ public final class ScreenChecks extends Checks {
         String was = Setting.SNEAK_CAMERA.value();
         click(b -> b.getMessage().getString().equals("Modern"), "the sneak camera's Modern");
         equal("a click on a segment", "modern", Setting.SNEAK_CAMERA.value());
-        click(b -> b.getMessage().getString().startsWith("Changed (1)"), "the Changed page");
-        equal("the changed page", List.of(Setting.SNEAK_CAMERA), context.computeOnClient(client -> ((SettingsScreen) screen(client)).listed()));
-        context.takeScreenshot("customize-changed");
+        context.takeScreenshot("customize-edited");
         click(b -> b.getMessage().getString().equals("\u21BA"), "the reset arrow");
         equal("the reset arrow", was, Setting.SNEAK_CAMERA.value());
-        equal("the changed page empties", List.of(), context.computeOnClient(client -> ((SettingsScreen) screen(client)).listed()));
         save(before, had);
 
         context.setScreen(() -> new RulesScreen(null));
@@ -84,7 +83,7 @@ public final class ScreenChecks extends Checks {
         context.runOnClient(client -> client.debugEntries.setStatus(entry(), DebugScreenEntryStatus.NEVER));
     }
 
-    // an edit saves itself, copying a preset first; Revert undoes both
+    // an edit saves itself, copying a preset first; Undo undoes both
     private void save(String before, List<String> had) {
         context.runOnClient(client -> Profiles.use(Base.era("1.8")));
         List<String> plain = Profiles.saved();
@@ -95,8 +94,8 @@ public final class ScreenChecks extends Checks {
         equal("with the edit in it", "modern", Profiles.load(copy.name()).get("sneak_camera"));
         click(b -> b.getMessage().getString().equals("1.7"), "the sneak camera's 1.7");
         equal("each edit saved", "1.7", Profiles.load(copy.name()).get("sneak_camera"));
-        click(b -> b.getMessage().getString().equals("Revert"), "Revert");
-        equal("Revert goes back to the preset", Base.era("1.8"), Profiles.base());
+        click(b -> b.getMessage().getString().equals("Undo"), "Undo");
+        equal("Undo goes back to the preset", Base.era("1.8"), Profiles.base());
         equal("and drops the copy", plain, Profiles.saved());
 
         Base was = Base.decode(before);
@@ -160,10 +159,15 @@ public final class ScreenChecks extends Checks {
     private static boolean intoView(Button button) {
         Minecraft client = Minecraft.getInstance();
         for (AbstractScrollArea area : widgets(screen(client)).filter(AbstractScrollArea.class::isInstance).map(AbstractScrollArea.class::cast).toList()) {
-            if (button.getY() >= area.getY() && button.getBottom() <= area.getBottom()) continue;
-            if (widgets(area).noneMatch(widget -> widget == button)) continue;
-            area.setScrollAmount(area.scrollAmount() + button.getY() - area.getY() - 4);
-            return true;
+            if (!(area instanceof AbstractSelectionList<?> list)) continue;
+            for (Object row : (List<?>) list.children()) {
+                if (!(row instanceof ContainerEventHandler box) || !(row instanceof LayoutElement place) || widgets(box).noneMatch(widget -> widget == button)) continue;
+                // the row's place, not the button's: a list moves a row's widgets only when it draws them
+                int middle = place.getY() + place.getHeight() / 2;
+                if (middle > area.getY() && middle < area.getBottom()) return false;
+                area.setScrollAmount(area.scrollAmount() + place.getY() - area.getY() - 4);
+                return true;
+            }
         }
         return false;
     }

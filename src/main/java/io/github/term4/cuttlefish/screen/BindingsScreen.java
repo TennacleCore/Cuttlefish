@@ -139,13 +139,13 @@ public final class BindingsScreen extends OptionsSubScreen {
         @Override
         protected void addOptions() {
             choice(null, unset, unsetHint);
-            list.addHeader(Texts.source(Base.Kind.ERA));
-            for (String era : Profiles.ERAS) choice(Base.era(era), Texts.base(Base.era(era)), Texts.text("profiles.era." + era + ".detail"));
             if (!Profiles.saved().isEmpty()) list.addHeader(Texts.source(Base.Kind.SAVED));
             for (String name : Profiles.saved()) choice(Base.saved(name), Texts.base(Base.saved(name)), Texts.text("bindings.saved.hint"));
             List<ServerProfiles.Listed> theirs = Profiles.listed().stream().filter(profile -> era == null || era.equals(profile.era())).toList();
             if (!theirs.isEmpty()) list.addHeader(Texts.source(Base.Kind.SERVER));
             for (ServerProfiles.Listed profile : theirs) choice(Base.server(profile.name()), Component.literal(profile.name()), Texts.text("bindings.listed.hint"));
+            list.addHeader(Texts.source(Base.Kind.ERA));
+            for (String era : Profiles.ERAS) choice(Base.era(era), Texts.base(Base.era(era)), Texts.text("profiles.era." + era + ".detail"));
         }
 
         private void choice(@Nullable Base base, Component name, Component hint) {

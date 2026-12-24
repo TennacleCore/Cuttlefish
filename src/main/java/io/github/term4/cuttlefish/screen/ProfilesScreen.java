@@ -51,39 +51,27 @@ public final class ProfilesScreen extends Screen {
         LinearLayout footer = layout.addToFooter(LinearLayout.vertical().spacing(4));
         footer.defaultCellSetting().alignHorizontallyCenter();
         int height = 60;
+        // Use on any profile leaves a borrowed one
         if (Setting.borrowed()) {
-            StringWidget banner = new StringWidget(visit().withStyle(ChatFormatting.YELLOW), font);
-            Button back = Button.builder(Texts.text("profiles.give_back"), b -> {
-                Profiles.giveBack();
+            LinearLayout line = footer.addChild(LinearLayout.horizontal().spacing(8));
+            line.defaultCellSetting().alignVerticallyMiddle();
+            line.addChild(new StringWidget(visit().withStyle(ChatFormatting.YELLOW), font));
+            // only a loan is the server's to keep; a game's switch is the player's own binding
+            if (!Profiles.lender().isEmpty()) line.addChild(Button.builder(Texts.text("profiles.keep"), b -> {
+                Profiles.keep();
                 SettingsScreen.open(new ProfilesScreen(before));
-            }).width(ROW).build();
-            if (Profiles.lender().isEmpty() && banner.getWidth() + 8 + ROW <= 3 * ROW + 8) {
-                LinearLayout line = footer.addChild(LinearLayout.horizontal().spacing(8));
-                line.defaultCellSetting().alignVerticallyMiddle();
-                line.addChild(banner);
-                line.addChild(back);
-                height += 24;
-            } else {
-                footer.addChild(banner);
-                LinearLayout lent = footer.addChild(LinearLayout.horizontal().spacing(4));
-                // only a loan is the server's to keep; a game's switch is the player's own binding
-                if (!Profiles.lender().isEmpty()) lent.addChild(Button.builder(Texts.text("profiles.keep"), b -> {
-                    Profiles.keep();
-                    SettingsScreen.open(new ProfilesScreen(before));
-                }).width(ROW).build());
-                lent.addChild(back);
-                height += 37;
-            }
+            }).width(ROW).build());
+            height += 24;
         }
         layout.setFooterHeight(height);
 
         LinearLayout first = footer.addChild(LinearLayout.horizontal().spacing(4));
         use = first.addChild(button("profiles.use", NARROW, () -> {
-            Choice chosen = list.getSelected();
+            Choice chosen = chosen();
             if (chosen != null) Profiles.use(chosen.base);
         }));
-        first.addChild(Button.builder(Texts.text("profiles.duplicate"), b -> SettingsScreen.open(
-                new NameScreen(this, Texts.text("profiles.duplicate.title"), "", n -> false, Profiles::saveAs))).width(NARROW).build());
+        first.addChild(Button.builder(Texts.text("profiles.new"), b -> create()).width(NARROW)
+                .tooltip(Tooltip.create(Texts.text("profiles.new.hint"))).build());
         rename = first.addChild(Button.builder(Texts.text("profiles.rename"), b -> rename()).width(NARROW).build());
         delete = first.addChild(Button.builder(Texts.text("profiles.delete"), b -> confirmDelete()).width(NARROW).build());
 
@@ -123,8 +111,20 @@ public final class ProfilesScreen extends Screen {
         }).width(width).build();
     }
 
+    private static Component differs(int n) {
+        return n == 1 ? Texts.text("profiles.saved.detail.one") : Component.translatable(Texts.key("profiles.saved.detail"), n);
+    }
+
+    private @Nullable Choice chosen() { return list.getSelected() instanceof Choice choice ? choice : null; }
+
+    private void create() {
+        Base from = chosen() == null ? Profiles.base() : chosen().base;
+        SettingsScreen.open(new NameScreen(this, Component.translatable(Texts.key("profiles.new.title"), Texts.base(from)), "",
+                name -> Profiles.saved().stream().anyMatch(name::equalsIgnoreCase), name -> Profiles.create(name, from)));
+    }
+
     private void rename() {
-        Choice chosen = list.getSelected();
+        Choice chosen = chosen();
         if (chosen == null || chosen.saved == null) return;
         String from = chosen.saved;
         SettingsScreen.open(new NameScreen(this, Component.translatable(Texts.key("profiles.rename.title"), from), from,
@@ -133,7 +133,7 @@ public final class ProfilesScreen extends Screen {
     }
 
     private void confirmDelete() {
-        Choice chosen = list.getSelected();
+        Choice chosen = chosen();
         if (chosen == null || chosen.saved == null) return;
         String name = chosen.saved;
         SettingsScreen.open(new ConfirmScreen(yes -> {
@@ -143,31 +143,34 @@ public final class ProfilesScreen extends Screen {
     }
 
     void refresh() {
-        String selected = list.getSelected() == null ? null : list.getSelected().id;
+        String selected = chosen() == null ? null : chosen().id;
         list.fill(selected);
         updateButtons();
     }
 
     private void updateButtons() {
-        Choice chosen = list.getSelected();
+        Choice chosen = chosen();
         use.active = chosen != null && !chosen.inUse();
         delete.active = rename.active = chosen != null && chosen.saved != null;
     }
 
-    private final class Choices extends ObjectSelectionList<Choice> {
+    private final class Choices extends ObjectSelectionList<Row> {
 
         Choices() { super(Minecraft.getInstance(), ProfilesScreen.this.width, layout.getContentHeight(), layout.getHeaderHeight(), 26); }
 
         void fill(@Nullable String selected) {
             clearEntries();
-            for (String era : Profiles.ERAS)
-                add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), null), selected);
+            if (!Profiles.saved().isEmpty()) addEntry(new Heading(Base.Kind.SAVED));
             for (String name : Profiles.saved()) {
                 Map<String, String> looks = Profiles.load(name);
-                add(new Choice("saved:" + name, Component.literal(name), Component.translatable(Texts.key("profiles.saved.detail"), Profiles.differences(looks)), name), selected);
+                add(new Choice("saved:" + name, Component.literal(name), differs(Profiles.differences(looks)), name), selected);
             }
+            if (!Profiles.listed().isEmpty()) addEntry(new Heading(Base.Kind.SERVER));
             for (var listed : Profiles.listed())
                 add(new Choice("server:" + listed.name(), Component.literal(listed.name()), Texts.text("profiles.listed.detail"), null), selected);
+            addEntry(new Heading(Base.Kind.ERA));
+            for (String era : Profiles.ERAS)
+                add(new Choice("era:" + era, Texts.text("profiles.era." + era), Texts.text("profiles.era." + era + ".detail"), null), selected);
         }
 
         private void add(Choice choice, @Nullable String selected) {
@@ -176,7 +179,8 @@ public final class ProfilesScreen extends Screen {
         }
 
         @Override
-        public void setSelected(@Nullable Choice choice) {
+        public void setSelected(@Nullable Row choice) {
+            if (choice instanceof Heading) return;
             super.setSelected(choice);
             if (use != null) updateButtons();
         }
@@ -185,10 +189,44 @@ public final class ProfilesScreen extends Screen {
         public int getRowWidth() { return 300; }
     }
 
-    private final class Choice extends ObjectSelectionList.Entry<Choice> {
+    private abstract static class Row extends ObjectSelectionList.Entry<Row> {}
+
+    /** Not selectable. */
+    private final class Heading extends Row {
+
+        private final Component text;
+
+        Heading(Base.Kind kind) { this.text = Texts.source(kind); }
+
+        //? if >=26.4 {
+        @Override
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+        //?} else if >=26.1 {
+        /*@Override
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float delta) {
+        *///?} else {
+        /*@Override
+        public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float delta) {
+        *///?}
+            int x = getContentX() + (getContentWidth() - font.width(text)) / 2, y = getContentY() + 9;
+            //? if >=26.1 {
+            graphics.text(font, text, x, y, 0xFFFFFFFF);
+            //?} else {
+            /*graphics.drawString(font, text, x, y, 0xFFFFFFFF);
+            *///?}
+        }
+
+        @Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubled) { return false; }
+
+        @Override
+        public Component getNarration() { return text; }
+    }
+
+    private final class Choice extends Row {
 
         final String id;
-        final Component name, detail, source;
+        final Component name, detail;
         final Base base;
         final @Nullable String saved;
 
@@ -197,7 +235,6 @@ public final class ProfilesScreen extends Screen {
             this.name = name;
             this.detail = detail;
             this.base = Objects.requireNonNull(Base.decode(id));
-            this.source = Texts.source(base.kind());
             this.saved = saved;
         }
 
@@ -220,12 +257,10 @@ public final class ProfilesScreen extends Screen {
             //? if >=26.1 {
             graphics.text(font, name, x, y, 0xFFFFFFFF);
             graphics.text(font, detail, x, y + 11, 0xFF9A9A9A);
-            graphics.text(font, source, getContentRight() - 4 - font.width(source), y + 11, 0xFFFFFFFF);
             if (current) graphics.text(font, inUse, getContentRight() - 4 - font.width(inUse), y, 0xFFFFFFFF);
             //?} else {
             /*graphics.drawString(font, name, x, y, 0xFFFFFFFF);
             graphics.drawString(font, detail, x, y + 11, 0xFF9A9A9A);
-            graphics.drawString(font, source, getContentRight() - 4 - font.width(source), y + 11, 0xFFFFFFFF);
             if (current) graphics.drawString(font, inUse, getContentRight() - 4 - font.width(inUse), y, 0xFFFFFFFF);
             *///?}
         }

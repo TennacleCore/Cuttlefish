@@ -36,7 +36,7 @@ import java.util.Map;
 /** Customize: a rail of categories, and a row per setting with what it does and a reset to how it was when the screen opened. */
 public final class SettingsScreen extends Screen {
 
-    private static final int RAIL = 96, GAP = 6, ROW = 24, RESET = 20, WHITE = 0xFFFFFFFF, CHANGED = 0xFFFFD34D, NOTE = 0xFF9A9A9A, OVERLAP = 0xFFFFAA55;
+    private static final int RAIL = 96, GAP = 6, ROW = 24, RESET = 20, WHITE = 0xFFFFFFFF, NOTE = 0xFF9A9A9A, OVERLAP = 0xFFFFAA55;
 
     // kept while the game runs, so reopening lands where the player was
     private static Setting.Group last = Setting.Group.HANDS;
@@ -47,7 +47,7 @@ public final class SettingsScreen extends Screen {
     /** Null lists every changed look. */
     private Setting.@Nullable Group page;
     private final Map<Setting.Group, Button> rail = new EnumMap<>(Setting.Group.class);
-    private Button changed, more, revert, profiles;
+    private Button more, revert, profiles;
     private Profiles.Mark opened = Profiles.mark();
     private Rows rows;
     private int changes = -1;
@@ -59,7 +59,7 @@ public final class SettingsScreen extends Screen {
     public SettingsScreen(@Nullable Screen before, Setting.@Nullable Group page) {
         super(Component.literal("Cuttlefish"));
         this.before = before;
-        this.page = page;
+        this.page = page == null ? last : page;
     }
 
     public static void open(@Nullable Screen screen) {
@@ -70,7 +70,6 @@ public final class SettingsScreen extends Screen {
         *///?}
     }
 
-    /** The page shown, null for the changed looks. */
     public Setting.@Nullable Group page() { return page; }
 
     /** The settings the list shows, in order. */
@@ -84,7 +83,6 @@ public final class SettingsScreen extends Screen {
         rows = addRenderableWidget(new Rows());
         for (Setting.Group group : Setting.Group.values())
             rail.put(group, addRenderableWidget(Button.builder(Texts.group(group), b -> show(group)).size(RAIL, 16).build()));
-        changed = addRenderableWidget(Button.builder(Component.empty(), b -> show(null)).size(RAIL, 16).build());
         more = addRenderableWidget(Button.builder(Component.empty(), b -> {
             advanced = !advanced;
             fill();
@@ -109,8 +107,7 @@ public final class SettingsScreen extends Screen {
             button.setPosition(GAP, y);
             y += 18;
         }
-        changed.setPosition(GAP, y);
-        more.setPosition(GAP, y + 18);
+        more.setPosition(GAP, y);
         if (rows != null) rows.updateSizeAndPosition(width - RAIL - 2 * GAP, layout.getContentHeight(), RAIL + 2 * GAP, top);
     }
 
@@ -126,7 +123,6 @@ public final class SettingsScreen extends Screen {
         if (now == changes) return;
         changes = now;
         labels();
-        if (page == null) fill();
     }
 
     @Override
@@ -152,8 +148,6 @@ public final class SettingsScreen extends Screen {
         if (!opened.holds()) opened = Profiles.mark();
         changes = opened.changes();
         rail.forEach((group, button) -> button.active = group != page);
-        changed.active = page != null;
-        changed.setMessage(Component.translatable(Texts.key("customize.changed"), changes));
         more.setMessage(CommonComponents.optionNameValue(Texts.text("customize.advanced"), advanced ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
         profiles.setMessage(Component.translatable(Texts.key("profiles.current"), current()).append("..."));
         revert.active = changes > 0;
@@ -176,18 +170,6 @@ public final class SettingsScreen extends Screen {
 
         void fill() {
             clearEntries();
-            if (page == null) {
-                addEntry(new Heading(Texts.text("customize.changed.title"), null));
-                int listed = 0;
-                for (Setting.Group group : Setting.Group.values())
-                    for (Setting setting : group.settings()) {
-                        if (!opened.changed(setting)) continue;
-                        addEntry(new SettingRow(setting));
-                        listed++;
-                    }
-                if (listed == 0) addEntry(new Note(Texts.text("customize.changed.none")));
-                return;
-            }
             addEntry(new Heading(Texts.group(page), page));
             for (Setting setting : page.settings())
                 if (!setting.advanced() || advanced || opened.changed(setting)) addEntry(new SettingRow(setting));
@@ -419,7 +401,6 @@ public final class SettingsScreen extends Screen {
     private void label(Paint paint, boolean hovered, Row row, Component name, Component hint, boolean modified, int indent, int controlX, int color) {
         int x = row.getContentX(), y = row.getContentY();
         int textX = x + 8 + indent, textWidth = controlX - 6 - textX;
-        if (modified) paint.fill(x + 1 + indent, y + 7, x + 5 + indent, y + 11, CHANGED);
         paint.text(font, Component.literal(fit(name.getString(), textWidth)), textX, y + 6, color);
         boolean overText = paint.mouseX >= textX && paint.mouseX < controlX && paint.mouseY >= y && paint.mouseY < y + 22;
         if (hovered && overText) paint.tooltip(font, font.split(hint, 220));
