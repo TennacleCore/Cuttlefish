@@ -5,6 +5,7 @@ import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.protocol.Want;
+import io.github.term4.cuttlefish.rule.Picks;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Texts;
 import net.minecraft.ChatFormatting;
@@ -71,7 +72,7 @@ public final class Why {
         Reason why = rule(rule);
         boolean on = rule.visual() && rule.look() != null ? rule.shown() : rule.on();
         Component from = why != null ? why.text() : Reason.of(on || Link.choices().containsKey(rule.id()) ? "choice" : "unused").text();
-        return chat(Texts.text("rule." + rule.id()), Texts.ruleState(rule.id(), on), from);
+        return chat(Texts.rule(rule.id(), Picks.ON), Texts.ruleState(rule.id(), on), from);
     }
 
     private static Component chat(Component name, Component value, Component from) {

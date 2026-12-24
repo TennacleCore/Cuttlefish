@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
+import io.github.term4.cuttlefish.rule.Rule;
+import io.github.term4.cuttlefish.rule.Picks;
 import io.github.term4.cuttlefish.profile.Base;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;
@@ -25,10 +27,18 @@ public final class Texts {
 
     public static Component hint(Setting setting) { return text(setting.id() + ".hint"); }
 
-    /** What one choice looks like; the setting's own hint where it has none. */
+    /** What one choice looks like: its own words, the words every setting's choice of that name shares, or the setting's hint. */
     public static Component hint(Setting setting, String option) {
-        String own = key(setting.id() + "." + option);
-        return Language.getInstance().has(own) ? Component.translatable(own) : hint(setting);
+        String own = key(setting.id() + "." + option), shared = key("value." + option + ".hint");
+        return Language.getInstance().has(own) ? Component.translatable(own)
+                : Language.getInstance().has(shared) ? Component.translatable(shared) : hint(setting);
+    }
+
+    /** A rule's name, or one of its numbers'; a rule with no name of its own is named for the look it drives. */
+    public static Component rule(String id, String key) {
+        if (!key.equals(Picks.ON)) return text("rule." + id + "." + key);
+        Rule rule = Rule.byId(id);
+        return Language.getInstance().has(key("rule." + id)) || rule == null || rule.look() == null ? text("rule." + id) : name(rule.look());
     }
 
     public static Component group(Setting.Group group) { return text("group." + group.name().toLowerCase(java.util.Locale.ROOT)); }
@@ -44,7 +54,7 @@ public final class Texts {
 
     public static Component base(Base base) {
         return switch (base.kind()) {
-            case ERA -> text("profiles.era." + base.name());
+            case ERA -> value(base.name());
             case SAVED, LENT -> Component.literal(base.name());
             case SERVER -> Component.translatable(key("bindings.listed"), base.name());
         };

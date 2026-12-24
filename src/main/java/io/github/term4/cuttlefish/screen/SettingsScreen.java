@@ -83,7 +83,7 @@ public final class SettingsScreen extends Screen {
         rows = addRenderableWidget(new Rows());
         for (Setting.Group group : Setting.Group.values())
             rail.put(group, addRenderableWidget(Button.builder(Texts.group(group), b -> show(group)).size(RAIL, 16).build()));
-        games = addRenderableWidget(Button.builder(Texts.text("profiles.games"), b -> open(new BindingsScreen(this))).size(RAIL, 16)
+        games = addRenderableWidget(Button.builder(Texts.text("bindings.tab").copy().append("..."), b -> open(new BindingsScreen(this))).size(RAIL, 16)
                 .tooltip(Tooltip.create(Texts.text("profiles.games.hint"))).build());
         more = addRenderableWidget(Button.builder(Component.empty(), b -> {
             advanced = !advanced;
@@ -164,7 +164,7 @@ public final class SettingsScreen extends Screen {
 
     private static Component baseName() {
         Base base = Profiles.base();
-        return base.kind() == Base.Kind.ERA ? Texts.text("profiles.era." + base.name()) : Component.literal(base.name());
+        return Texts.base(base);
     }
 
     private final class Rows extends ContainerObjectSelectionList<Row> {
@@ -269,7 +269,7 @@ public final class SettingsScreen extends Screen {
         private final Button open;
 
         RulesRow() {
-            open = Button.builder(Texts.text("rules.open").copy().append("..."), b -> SettingsScreen.open(new RulesScreen(SettingsScreen.this))).size(150, 20).build();
+            open = Button.builder(Texts.text("rules.tab").copy().append("..."), b -> SettingsScreen.open(new RulesScreen(SettingsScreen.this))).size(150, 20).build();
             open.active = Minecraft.getInstance().level != null;
             open.setTooltip(Tooltip.create(Texts.text(open.active ? "rules.open.hint" : "rules.open.offline")));
         }
@@ -384,7 +384,7 @@ public final class SettingsScreen extends Screen {
                     : RulesScreen.label(rule.id(), key, rule.get(key)));
             segments(control, controlX, y, getContentRight() - RESET - 4 - controlX);
             Component hint = Texts.text(text + ".hint");
-            label(paint, hovered, this, Texts.text(text), key.equals(Picks.ON) ? Why.hint(hint, Why.rule(rule)) : hint, false, 0, controlX, WHITE);
+            label(paint, hovered, this, Texts.rule(rule.id(), key), key.equals(Picks.ON) ? Why.hint(hint, Why.rule(rule)) : hint, false, 0, controlX, WHITE);
             for (AbstractWidget widget : control) paint.widget(widget);
             if (offered != null) {
                 int index = offered.indexOf(Link.picked(rule.id(), key));

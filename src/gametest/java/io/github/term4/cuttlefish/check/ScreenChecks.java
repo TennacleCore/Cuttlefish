@@ -144,6 +144,20 @@ public final class ScreenChecks extends Checks {
         context.waitTicks(3);
     }
 
+    /** A real click on a cycle button outside any list, found by the words it shows. */
+    public static void cycle(ClientGameTestContext context, String shows) {
+        context.waitTicks(1);
+        double[] at = context.computeOnClient(client -> {
+            CycleButton<?> button = buttons(screen(client)).filter(b -> b.getMessage().getString().equals(shows)).findFirst()
+                    .orElseThrow(() -> new AssertionError("no " + shows));
+            double scale = (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth();
+            return new double[] {(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
+    }
+
     /** Every button's words on the screen, drawn or scrolled away. */
     public static List<String> labels(Minecraft client) {
         return widgets(screen(client)).filter(Button.class::isInstance).map(b -> ((Button) b).getMessage().getString()).toList();

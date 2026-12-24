@@ -63,7 +63,7 @@ public final class RulesScreen extends OptionsSubScreen {
     }
 
     private static AbstractWidget locked(String id) {
-        Button button = Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + id), Texts.ruleState(id, true)), b -> {})
+        Button button = Button.builder(CommonComponents.optionNameValue(Texts.rule(id, Picks.ON), Texts.ruleState(id, true)), b -> {})
                 .width(150).tooltip(Tooltip.create(why(id, Texts.text("rule." + id + ".hint")))).build();
         button.active = false;
         return button;
@@ -74,13 +74,13 @@ public final class RulesScreen extends OptionsSubScreen {
         Setting look = java.util.Objects.requireNonNull(rule.look());
         Component hint = Texts.text("rule." + rule.id() + ".hint").copy().append("\n\n")
                 .append(Component.translatable(Texts.key("rules.look"), Texts.text(look.id()), Texts.group(look.group())));
-        return Button.builder(CommonComponents.optionNameValue(Texts.text("rule." + rule.id()), Texts.ruleState(rule.id(), rule.shown())),
+        return Button.builder(CommonComponents.optionNameValue(Texts.rule(rule.id(), Picks.ON), Texts.ruleState(rule.id(), rule.shown())),
                 b -> SettingsScreen.open(new SettingsScreen(this, look.group()))).width(150).tooltip(Tooltip.create(Why.hint(hint, Why.rule(rule)))).build();
     }
 
     private static AbstractWidget pick(String id, String key, List<Double> offered) {
         String text = key.equals(Picks.ON) ? "rule." + id : "rule." + id + "." + key;
-        Component name = Texts.text(text);
+        Component name = Texts.rule(id, key);
         Component hint = key.equals(Picks.ON) ? why(id, Texts.text(text + ".hint")) : Texts.text(text + ".hint");
         return CycleButton.<Double>builder(value -> label(id, key, value), Link.picked(id, key))
                 .withValues(offered)

@@ -21,7 +21,8 @@ class TextTest {
         try (var in = getClass().getResourceAsStream("/assets/cuttlefish/lang/en_us.json")) {
             text = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }
-        Stream<String> rules = Rule.ids().stream().map(id -> "rule." + id);
+        // a rule that drives a look may go by the look's name
+        Stream<String> rules = Stream.of(Rule.values()).flatMap(rule -> rule.look() == null ? Stream.of("rule." + rule.id()) : Stream.of("rule." + rule.id() + ".hint"));
         Stream<String> settings = Stream.of(Setting.values()).flatMap(s -> Stream.of(s.id(), s.id() + ".hint"));
         assertEquals(List.of(), Stream.concat(rules, settings).filter(key -> !text.has("cuttlefish." + key)).toList());
     }

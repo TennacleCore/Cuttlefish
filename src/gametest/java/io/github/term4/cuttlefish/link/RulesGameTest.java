@@ -11,6 +11,7 @@ import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Bindings;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.screen.BindingsScreen;
+import io.github.term4.cuttlefish.screen.SwitchToasts;
 import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.rule.Rule;
@@ -277,6 +278,9 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         ScreenChecks.search(context, "solo");
         equal("a mode finds its family", true, context.computeOnClient(client -> shows(client, "Bed Wars: ")));
         ScreenChecks.search(context, "");
+        ScreenChecks.cycle(context, "All Bases");
+        equal("filtered to 1.8", List.of(true, false), context.computeOnClient(client -> List.of(shows(client, "Sumo"), shows(client, "Combat Test"))));
+        context.takeScreenshot("bindings-filtered");
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Bed Wars: Use 1.8 Based"), "the family");
         equal("its modes", List.of(true, true), context.computeOnClient(client -> List.of(shows(client, "Solo: Use 1.8 Based"), shows(client, "Doubles: Use 1.8 Based"))));
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Every Mode: Use 1.8 Based"), "every mode");
@@ -321,7 +325,34 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             TestServer.profiles(server, NET);
         });
         context.waitFor(client -> Setting.FOG.value().equals("modern"), 100);
+        context.waitTicks(2);
+        equal("a toast says it switched back", true, context.computeOnClient(client -> SwitchToasts.shown()));
+        context.takeScreenshot("toast-switched");
+
+        context.runOnClient(client -> {
+            Setting.SWITCH_TOASTS.set("false");
+            clearToasts();
+            Bindings.set(Bindings.game("local", "cts"), Base.era("1.7"));
+        });
+        world.getServer().runOnServer(server -> TestServer.wantIn(server, "cts", "Combat Test", "custom", "CTS"));
+        context.waitFor(client -> Setting.FOG.value().equals(Profiles.era("1.7").get("fog")), 100);
+        context.waitTicks(2);
+        equal("no toast when they're off", false, context.computeOnClient(client -> SwitchToasts.shown()));
+        context.runOnClient(client -> {
+            Setting.SWITCH_TOASTS.set("true");
+            Bindings.set(Bindings.game("local", "cts"), null);
+        });
+        world.getServer().runOnServer(server -> TestServer.wantIn(server, "lobby", "Lobby", "custom"));
+        context.waitFor(client -> Setting.FOG.value().equals("modern"), 100);
         context.waitTicks(10);
+    }
+
+    private static void clearToasts() {
+        //? if >=26.2 {
+        net.minecraft.client.Minecraft.getInstance().gui.toastManager().clear();
+        //?} else {
+        /*net.minecraft.client.Minecraft.getInstance().getToastManager().clear();
+        *///?}
     }
 
     private static boolean shows(net.minecraft.client.Minecraft client, String label) {

@@ -10,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -38,17 +39,20 @@ public final class BindingsScreen extends OptionsSubScreen {
     private final @Nullable String familyServer;
     private String query;
     private final String shown;
+    /** A base the list keeps to; empty for every base. */
+    private final String filter;
     private @Nullable EditBox search;
 
-    public BindingsScreen(@Nullable Screen before) { this(before, false, null, null, ""); }
+    public BindingsScreen(@Nullable Screen before) { this(before, false, null, null, "", ""); }
 
-    private BindingsScreen(@Nullable Screen before, boolean all, @Nullable String familyServer, GameContext.@Nullable Family family, String query) {
+    private BindingsScreen(@Nullable Screen before, boolean all, @Nullable String familyServer, GameContext.@Nullable Family family, String query, String filter) {
         super(before, Minecraft.getInstance().options, family != null ? Component.literal(family.name()) : Texts.text(all ? "bindings.games.title" : "bindings.tab"));
         this.all = all;
         this.familyServer = familyServer;
         this.family = family;
         this.query = query;
         this.shown = query;
+        this.filter = filter;
     }
 
     @Override
@@ -60,10 +64,15 @@ public final class BindingsScreen extends OptionsSubScreen {
         LinearLayout header = layout.addToHeader(LinearLayout.vertical().spacing(5));
         header.defaultCellSetting().alignHorizontallyCenter();
         header.addChild(new StringWidget(title, font));
-        search = header.addChild(new EditBox(font, 200, 18, Texts.text("bindings.search")));
+        LinearLayout row = header.addChild(LinearLayout.horizontal().spacing(4));
+        search = row.addChild(new EditBox(font, 200, 18, Texts.text("bindings.search")));
         search.setHint(Texts.text("bindings.search").copy().withStyle(ChatFormatting.DARK_GRAY));
         search.setValue(query);
         search.setResponder(text -> query = text);
+        List<String> bases = new ArrayList<>(List.of(""));
+        for (String era : SECTIONS) if (offline().stream().anyMatch(server -> Bindings.known(server).stream().anyMatch(game -> era(List.of(game)).equals(era)))) bases.add(era);
+        row.addChild(CycleButton.<String>builder(BindingsScreen::base, filter).withValues(bases).displayOnlyValue()
+                .create(0, 0, 106, 18, Texts.text("bindings.filter"), (button, base) -> reopen(query, base)));
         layout.setHeaderHeight(58);
     }
 
@@ -77,7 +86,18 @@ public final class BindingsScreen extends OptionsSubScreen {
     @Override
     public void tick() {
         super.tick();
-        if (!query.equals(shown)) SettingsScreen.open(new BindingsScreen(lastScreen, all, familyServer, family, query));
+        if (!query.equals(shown)) reopen(query, filter);
+    }
+
+    private void reopen(String query, String filter) {
+        SettingsScreen.open(new BindingsScreen(lastScreen, all, familyServer, family, query, filter));
+    }
+
+    private static Component base(String era) { return Texts.text(era.isEmpty() ? "bindings.filter.all" : "bindings.era." + era); }
+
+    /** The servers the list covers: this one, or offline every one that listed its games. */
+    private static List<String> offline() {
+        return Minecraft.getInstance().level == null ? Bindings.knownServers() : List.of(Link.server());
     }
 
     @Override
@@ -88,7 +108,7 @@ public final class BindingsScreen extends OptionsSubScreen {
         }
         String server = Link.server();
         if (all) {
-            games(server);
+            games();
             return;
         }
         if (!Profiles.listed().isEmpty()) {
@@ -111,40 +131,30 @@ public final class BindingsScreen extends OptionsSubScreen {
             game(server, now);
         }
         boolean listed = Minecraft.getInstance().level == null ? !Bindings.knownServers().isEmpty() : !Bindings.known(server).isEmpty();
-        if (listed) list.addSmall(List.<AbstractWidget>of(Button.builder(Texts.text("bindings.games"),
-                b -> SettingsScreen.open(new BindingsScreen(this, true, null, null, ""))).width(310).tooltip(Tooltip.create(Texts.text("bindings.games.hint"))).build()));
+        if (listed) list.addSmall(List.<AbstractWidget>of(Button.builder(Texts.text("bindings.games.title").copy().append("..."),
+                b -> SettingsScreen.open(new BindingsScreen(this, true, null, null, "", ""))).width(310).tooltip(Tooltip.create(Texts.text("bindings.games.hint"))).build()));
     }
 
-    private void games(String server) {
+    private void games() {
         boolean any = false;
-        if (Minecraft.getInstance().level == null) {
-            // offline: every server that listed its games
-            for (String known : Bindings.knownServers()) {
-                Map<String, List<GameContext>> groups = groups(Bindings.known(known));
-                if (groups.isEmpty()) continue;
-                list.addHeader(Component.literal(Bindings.label(known)));
-                for (List<GameContext> group : groups.values()) group(known, group);
-                any = true;
-            }
-        } else {
-            Map<String, List<GameContext>> groups = groups(Bindings.known(server));
-            for (String era : SECTIONS) {
-                List<List<GameContext>> under = groups.values().stream().filter(group -> era(group).equals(era)).toList();
-                if (under.isEmpty()) continue;
-                list.addHeader(Texts.text("bindings.era." + era));
-                for (List<GameContext> group : under) group(server, group);
-                any = true;
-            }
+        boolean offline = Minecraft.getInstance().level == null;
+        for (String known : offline()) {
+            Map<String, List<GameContext>> groups = groups(Bindings.known(known));
+            if (groups.isEmpty()) continue;
+            if (offline) list.addHeader(Component.literal(Bindings.label(known)));
+            for (List<GameContext> group : groups.values()) group(known, group);
+            any = true;
         }
         if (!any) list.addHeader(Texts.text("bindings.search.none").copy().withStyle(ChatFormatting.GRAY));
     }
 
-    /** By family, in name order, only those the search finds: by a family's name, a mode's, or the base's. */
+    /** By family, in name order, only those of the filter's base the search finds: by a family's name, a mode's, or the base's. */
     private Map<String, List<GameContext>> groups(List<GameContext> games) {
         Map<String, List<GameContext>> groups = new LinkedHashMap<>();
         for (GameContext game : games) groups.computeIfAbsent(game.family() == null ? "game." + game.id() : game.family().id(), id -> new ArrayList<>()).add(game);
         String find = query.trim().toLowerCase(Locale.ROOT);
         if (!find.isEmpty()) groups.values().removeIf(group -> group.stream().noneMatch(game -> found(game, find)));
+        if (!filter.isEmpty()) groups.values().removeIf(group -> !era(group).equals(filter));
         Map<String, List<GameContext>> sorted = new LinkedHashMap<>();
         groups.entrySet().stream().sorted(Map.Entry.comparingByValue((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(name(a), name(b))))
                 .forEach(entry -> sorted.put(entry.getKey(), entry.getValue()));
@@ -177,7 +187,7 @@ public final class BindingsScreen extends OptionsSubScreen {
         Base now = Bindings.get(Bindings.family(server, family.id()));
         Component shown = now == null ? eraUse(era(group)) : Component.translatable(Texts.key("bindings.use"), Texts.base(now));
         list.addSmall(List.<AbstractWidget>of(Button.builder(Component.translatable(Texts.key("bindings.row"), Component.literal(family.name()), shown),
-                        b -> SettingsScreen.open(new BindingsScreen(this, false, server, family, "")))
+                        b -> SettingsScreen.open(new BindingsScreen(this, false, server, family, "", "")))
                 .width(310).tooltip(Tooltip.create(Component.translatable(Texts.key("bindings.family.hint"), group.size()))).build()));
     }
 
@@ -220,7 +230,7 @@ public final class BindingsScreen extends OptionsSubScreen {
     }
 
     private static Component eraUse(String era) {
-        return Profiles.ERAS.contains(era) ? Component.translatable(Texts.key("bindings.same"), Texts.text("bindings.era." + era)) : Texts.text("bindings.none");
+        return Profiles.ERAS.contains(era) ? Component.translatable(Texts.key("bindings.use"), Texts.text("bindings.era." + era)) : Texts.text("bindings.none");
     }
 
     private static Component eraHint(String era) {
@@ -247,7 +257,7 @@ public final class BindingsScreen extends OptionsSubScreen {
         Bindings.unpin();
         Link.follow();
         // reopened, to read the new binding
-        SettingsScreen.open(new BindingsScreen(lastScreen, all, familyServer, family, query));
+        reopen(query, filter);
     }
 
     /** Every profile a row can switch to, the current one marked. */

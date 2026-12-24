@@ -9,6 +9,7 @@ import io.github.term4.cuttlefish.look.Menus;
 import io.github.term4.cuttlefish.look.Rotations;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.screen.SettingsKey;
+import io.github.term4.cuttlefish.screen.SwitchToasts;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +36,7 @@ public final class Cuttlefish implements ClientModInitializer {
         Grass.register();
         Menus.register();
         CuttlefishApi.register();
+        SwitchToasts.register();
     }
 
     private static volatile @Nullable Path config;

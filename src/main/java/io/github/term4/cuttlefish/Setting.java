@@ -28,6 +28,8 @@ public enum Setting {
     SERVER_RULES("true", "false"),
     /** Off keeps a server from setting the looks left on "server". */
     SERVER_LOOKS("true", "false"),
+    /** A toast when a game switches the profile, and when it switches back. */
+    SWITCH_TOASTS("true", "false"),
     /** A particle's picture follows the frame, not the tick. */
     SMOOTH_PARTICLES("true", "false"),
     /** How the camera sneaks. The aim is the server's alone. */
@@ -210,7 +212,7 @@ public enum Setting {
                 ROTATIONS, FAST_GRASS, SMOOTH_PARTICLES),
         HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, COMMAND_HINTS, TEXT, DEBUG_SCREEN),
         MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, TOASTS, WIDGETS),
-        MECHANICS(SERVER_RULES, SERVER_LOOKS);
+        MECHANICS(SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS);
 
         private static final Map<Setting, Group> OF = new EnumMap<>(Setting.class);
 
@@ -281,7 +283,7 @@ public enum Setting {
     }
 
     /** Whether profiles carry it: every look, not the switches about the server. */
-    public boolean look() { return this != SERVER_RULES && this != SERVER_LOOKS; }
+    public boolean look() { return this != SERVER_RULES && this != SERVER_LOOKS && this != SWITCH_TOASTS; }
 
     /** This look as {@code era} had it: the era's own option, 1.8's for 1.7 where they match, else the default. */
     public String era(String era) {

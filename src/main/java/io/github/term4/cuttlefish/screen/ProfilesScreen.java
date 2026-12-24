@@ -78,7 +78,7 @@ public final class ProfilesScreen extends Screen {
         LinearLayout second = footer.addChild(LinearLayout.horizontal().spacing(4));
         second.addChild(Button.builder(Texts.text("profiles.code"), b -> SettingsScreen.open(new CodeScreen(this)))
                 .tooltip(Tooltip.create(Texts.text("profiles.code.hint"))).width(ROW).build());
-        second.addChild(Button.builder(Texts.text("profiles.games"), b -> SettingsScreen.open(new BindingsScreen(this)))
+        second.addChild(Button.builder(Texts.text("bindings.tab").copy().append("..."), b -> SettingsScreen.open(new BindingsScreen(this)))
                 .tooltip(Tooltip.create(Texts.text("profiles.games.hint"))).width(ROW).build());
         second.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(ROW).build());
 
