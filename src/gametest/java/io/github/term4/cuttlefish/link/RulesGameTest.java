@@ -209,12 +209,12 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new BindingsScreen(null));
         context.waitForScreen(BindingsScreen.class);
         context.takeScreenshot("bindings");
-        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 Games: No Change"), "the 1.8 row");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 Based: No Change"), "the 1.8 row");
         context.takeScreenshot("bindings-pick");
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Modern"), "modern");
         context.waitForScreen(BindingsScreen.class);
         equal("picked everywhere", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
-        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 Games: Modern"), "the 1.8 row again");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.8 Based: Use Modern"), "the 1.8 row again");
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Net 1.8"), "the server's");
         equal("the server's kept for it", Base.server("Net 1.8"), context.computeOnClient(client -> Bindings.get(Bindings.onServer("local", "1.8"))));
         equal("everywhere untouched", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
@@ -264,8 +264,13 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new BindingsScreen(null));
         context.waitForScreen(BindingsScreen.class);
         context.takeScreenshot("bindings-game");
-        equal("a listed game not yet played", true, context.computeOnClient(client -> shows(client, "Sumo: Same as 1.8 Games")));
-        ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("1.8 Games: "), "the 1.8 row");
+        equal("only the game in progress", false, context.computeOnClient(client -> shows(client, "Sumo")));
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("All Games..."), "all games");
+        equal("a listed game not yet played", true, context.computeOnClient(client -> shows(client, "Sumo: Use 1.8 Based")));
+        context.takeScreenshot("bindings-all");
+        context.setScreen(() -> new BindingsScreen(null));
+        context.waitForScreen(BindingsScreen.class);
+        ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("1.8 Based: "), "the 1.8 row");
         equal("the server's 1.8 under 1.8", true, context.computeOnClient(client -> shows(client, "Net 1.8")));
         equal("only 1.8 profiles under 1.8", false, context.computeOnClient(client -> shows(client, "CTS")));
         context.setScreen(() -> new BindingsScreen(null));
@@ -277,7 +282,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         equal("why", "Fog: 1.8\nFrom CTS (Server) while playing Combat Test", context.computeOnClient(client -> Why.line(Setting.FOG).getString()));
         context.takeScreenshot("bindings-followed");
 
-        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Combat Test: CTS (Server)"), "the game row");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Combat Test: Use CTS (Server)"), "the game row");
         context.takeScreenshot("bindings-game-pick");
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("1.7"), "1.7");
         context.waitFor(client -> Setting.FOG.value().equals(Profiles.era("1.7").get("fog")), 100);

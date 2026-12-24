@@ -23,13 +23,23 @@ import java.util.function.Consumer;
 /** The profile each kind of game switches to. A server's own profile is kept for that server only. */
 public final class BindingsScreen extends OptionsSubScreen {
 
-    public BindingsScreen(@Nullable Screen before) {
-        super(before, Minecraft.getInstance().options, Texts.text("bindings.tab"));
+    /** {@code all}: every game the servers listed, instead of the eras and the game in progress. */
+    private final boolean all;
+
+    public BindingsScreen(@Nullable Screen before) { this(before, false); }
+
+    private BindingsScreen(@Nullable Screen before, boolean all) {
+        super(before, Minecraft.getInstance().options, Texts.text(all ? "bindings.games.title" : "bindings.tab"));
+        this.all = all;
     }
 
     @Override
     protected void addOptions() {
         String server = Link.server();
+        if (all) {
+            games(server);
+            return;
+        }
         if (!Profiles.listed().isEmpty()) {
             boolean on = Bindings.followsServer(server);
             Component state = Texts.text(on ? "bindings.theirs.on" : "bindings.theirs.off");
@@ -44,6 +54,17 @@ public final class BindingsScreen extends OptionsSubScreen {
                 if (!theirs) Bindings.set(Bindings.everywhere(era), picked);
             });
         }
+        GameContext now = Minecraft.getInstance().level == null ? null : Link.context();
+        if (now != null) {
+            list.addHeader(Texts.text("bindings.current"));
+            game(server, now);
+        }
+        boolean listed = Minecraft.getInstance().level == null ? !Bindings.knownServers().isEmpty() : !Bindings.known(server).isEmpty();
+        if (listed) list.addSmall(List.<AbstractWidget>of(Button.builder(Texts.text("bindings.games"),
+                b -> SettingsScreen.open(new BindingsScreen(this, true))).width(310).tooltip(Tooltip.create(Texts.text("bindings.games.hint"))).build()));
+    }
+
+    private void games(String server) {
         if (Minecraft.getInstance().level == null) {
             // offline: every server that listed its games
             for (String known : Bindings.knownServers()) {
@@ -52,11 +73,7 @@ public final class BindingsScreen extends OptionsSubScreen {
             }
             return;
         }
-        List<GameContext> games = new ArrayList<>(Bindings.known(server));
-        GameContext now = Link.context();
-        if (now != null && games.stream().noneMatch(game -> game.id().equals(now.id()))) games.addFirst(now);
-        if (!games.isEmpty()) list.addHeader(Texts.text("bindings.games"));
-        for (GameContext game : games) game(server, game);
+        for (GameContext game : Bindings.known(server)) game(server, game);
     }
 
     private void game(String server, GameContext game) {
@@ -86,7 +103,7 @@ public final class BindingsScreen extends OptionsSubScreen {
     /** {@code era}: only the server's profiles of that era are offered; null offers all. */
     private void row(Component what, Component hint, @Nullable Base now, Component unset, Component unsetHint, @Nullable String era,
                      Consumer<@Nullable Base> pick) {
-        Component shown = now == null ? unset : Texts.base(now);
+        Component shown = now == null ? unset : Component.translatable(Texts.key("bindings.use"), Texts.base(now));
         Button button = Button.builder(Component.translatable(Texts.key("bindings.row"), what, shown),
                 b -> SettingsScreen.open(new Pick(this, what, now, unset, unsetHint, era,
                         chosen -> changed(() -> pick.accept(chosen))))).width(310).tooltip(Tooltip.create(hint)).build();
@@ -98,7 +115,7 @@ public final class BindingsScreen extends OptionsSubScreen {
         Bindings.unpin();
         Link.follow();
         // reopened, to read the new binding
-        SettingsScreen.open(new BindingsScreen(lastScreen));
+        SettingsScreen.open(new BindingsScreen(lastScreen, all));
     }
 
     /** Every profile a row can switch to, the current one marked. */
