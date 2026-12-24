@@ -8,6 +8,7 @@
     "block.DouseMixin",
     "block.HardnessMixin",
     "block.ScreenDigMixin",
+    "screen.ChatHandoffMixin",
     "block.ShapesMixin",
     "block.TeleportDigMixin",
     "block.ToolMixin",

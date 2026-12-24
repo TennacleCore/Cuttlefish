@@ -11,7 +11,6 @@ import io.github.term4.cuttlefish.link.Why;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.Screens;
 import io.github.term4.cuttlefish.screen.ProfilesScreen;
-import io.github.term4.cuttlefish.screen.SettingsScreen;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
@@ -49,17 +48,16 @@ final class CuttlefishCommand {
                     : "Cuttlefish " + Cuttlefish.version() + ": " + String.join(", ", on)));
             return on.size();
         });
-        // the chat closes after the command
         root.then(literal("settings").executes(context -> {
-            context.getSource().getClient().schedule(() -> SettingsScreen.open(Screens.settings(null)));
+            Screens.afterChat(() -> Screens.settings(null));
             return 1;
         }));
         root.then(literal("games").executes(context -> {
-            context.getSource().getClient().schedule(() -> SettingsScreen.open(new BindingsScreen(null)));
+            Screens.afterChat(() -> new BindingsScreen(null));
             return 1;
         }));
         root.then(literal("profiles").executes(context -> {
-            context.getSource().getClient().schedule(() -> SettingsScreen.open(new ProfilesScreen(null)));
+            Screens.afterChat(() -> new ProfilesScreen(null));
             return 1;
         }));
         LiteralArgumentBuilder<FabricClientCommandSource> set = literal("set");
