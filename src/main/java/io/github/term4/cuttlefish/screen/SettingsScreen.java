@@ -35,7 +35,7 @@ import java.util.Map;
 /** Customize: a rail of categories, and a row per setting with what it does and a reset to how it was when the screen opened. */
 public final class SettingsScreen extends Screen {
 
-    private static final int RAIL = 96, GAP = 6, ROW = 24, RESET = 20, WHITE = 0xFFFFFFFF, CHANGED = 0xFFFFD34D, NOTE = 0xFF9A9A9A;
+    private static final int RAIL = 96, GAP = 6, ROW = 24, RESET = 20, WHITE = 0xFFFFFFFF, CHANGED = 0xFFFFD34D, NOTE = 0xFF9A9A9A, OVERLAP = 0xFFFFAA55;
 
     // kept while the game runs, so reopening lands where the player was
     private static Setting.Group last = Setting.Group.HANDS;
@@ -304,10 +304,12 @@ public final class SettingsScreen extends Screen {
         private final List<AbstractWidget> control = new ArrayList<>();
         private final List<AbstractWidget> widgets = new ArrayList<>();
         private final Button reset;
+        private final @Nullable String overlap;
         private String resetTo = "";
 
         SettingRow(Setting setting) {
             this.setting = setting;
+            overlap = Overlaps.by(setting);
             Setting.Range range = setting.range();
             options = range != null ? List.of() : order(setting);
             if (range != null) {
@@ -336,7 +338,9 @@ public final class SettingsScreen extends Screen {
                 only.setPosition(controlX, y);
                 only.setWidth(right - RESET - 4 - controlX);
             } else segments(control, controlX, y, right - RESET - 4 - controlX);
-            label(paint, hovered, this, Texts.name(setting), Texts.hint(setting), modified, setting.parent() != null ? 10 : 0, controlX);
+            Component hint = overlap == null ? Texts.hint(setting)
+                    : Texts.hint(setting).copy().append("\n\n").append(Component.translatable(Texts.key("customize.overlap"), overlap));
+            label(paint, hovered, this, Texts.name(setting), hint, modified, setting.parent() != null ? 10 : 0, controlX, overlap == null ? WHITE : OVERLAP);
             if (control.getFirst() instanceof Slider slider) slider.follow();
             for (AbstractWidget widget : control) paint.widget(widget);
             int index = options.indexOf(setting.value());
@@ -391,7 +395,7 @@ public final class SettingsScreen extends Screen {
                     ? rule.on() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF
                     : RulesScreen.label(rule.id(), key, rule.get(key)));
             segments(control, controlX, y, getContentRight() - RESET - 4 - controlX);
-            label(paint, hovered, this, Texts.text(text), Texts.text(text + ".hint"), false, 0, controlX);
+            label(paint, hovered, this, Texts.text(text), Texts.text(text + ".hint"), false, 0, controlX, WHITE);
             for (AbstractWidget widget : control) paint.widget(widget);
             if (offered != null) {
                 int index = offered.indexOf(Link.picked(rule.id(), key));
@@ -408,11 +412,11 @@ public final class SettingsScreen extends Screen {
     }
 
     /** A row's name; what it does shows on hover. */
-    private void label(Paint paint, boolean hovered, Row row, Component name, Component hint, boolean modified, int indent, int controlX) {
+    private void label(Paint paint, boolean hovered, Row row, Component name, Component hint, boolean modified, int indent, int controlX, int color) {
         int x = row.getContentX(), y = row.getContentY();
         int textX = x + 8 + indent, textWidth = controlX - 6 - textX;
         if (modified) paint.fill(x + 1 + indent, y + 7, x + 5 + indent, y + 11, CHANGED);
-        paint.text(font, Component.literal(fit(name.getString(), textWidth)), textX, y + 6, WHITE);
+        paint.text(font, Component.literal(fit(name.getString(), textWidth)), textX, y + 6, color);
         boolean overText = paint.mouseX >= textX && paint.mouseX < controlX && paint.mouseY >= y && paint.mouseY < y + 22;
         if (hovered && overText) paint.tooltip(font, font.split(hint, 220));
     }

@@ -333,6 +333,7 @@
   "cuttlefish.group.menus": "Menus",
   "cuttlefish.customize.open": "Customize",
   "cuttlefish.customize.server": "Set by This Server",
+  "cuttlefish.customize.overlap": "%s also changes this. Set it there too.",
   "cuttlefish.customize.server.hint": "This server sets it, and offers no other choice.",
   "cuttlefish.customize.changed": "Changed (%s)",
   "cuttlefish.customize.changed.title": "Changed since you opened this",
