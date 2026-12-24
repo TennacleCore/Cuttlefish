@@ -9,7 +9,13 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Which profile a game uses: the player's choice per game, the server's pick if the player follows them, per era on one
@@ -20,6 +26,7 @@ public final class Bindings {
     private static @Nullable Properties saved;
     private static @Nullable Path file;
     private static volatile boolean pinned;
+    private static final String NAME = ".name", ERA = ".era", PROFILE = ".profile";
 
     private Bindings() {}
 
@@ -83,6 +90,47 @@ public final class Bindings {
         }
         if (any) save();
     }
+
+    /** Replaces what the server listed before; kept so its games show before they are played, and offline. */
+    public static synchronized void know(String server, String label, List<GameContext> games) {
+        Properties all = all();
+        Map<Object, Object> before = Map.copyOf(all);
+        String prefix = server + "/known.";
+        for (String key : all.stringPropertyNames()) if (key.startsWith(prefix)) all.remove(key);
+        for (GameContext game : games) {
+            all.setProperty(prefix + game.id() + NAME, game.name());
+            all.setProperty(prefix + game.id() + ERA, game.era());
+            if (game.profile() != null) all.setProperty(prefix + game.id() + PROFILE, game.profile());
+        }
+        if (!label.isEmpty()) all.setProperty(server + "/label", label);
+        if (!before.equals(all)) save();
+    }
+
+    /** By name. */
+    public static synchronized List<GameContext> known(String server) {
+        String prefix = server + "/known.";
+        List<GameContext> games = new ArrayList<>();
+        for (String key : all().stringPropertyNames()) {
+            if (!key.startsWith(prefix) || !key.endsWith(NAME)) continue;
+            String id = key.substring(prefix.length(), key.length() - NAME.length());
+            games.add(new GameContext(id, all().getProperty(key), all().getProperty(prefix + id + ERA, "custom"),
+                    all().getProperty(prefix + id + PROFILE)));
+        }
+        games.sort(Comparator.comparing(GameContext::name, String.CASE_INSENSITIVE_ORDER));
+        return games;
+    }
+
+    /** Servers that listed games, by their name in the player's list. */
+    public static synchronized List<String> knownServers() {
+        Set<String> servers = new TreeSet<>(Comparator.comparing(Bindings::label, String.CASE_INSENSITIVE_ORDER).thenComparing(s -> s));
+        for (String key : all().stringPropertyNames()) {
+            int at = key.indexOf("/known.");
+            if (at > 0 && key.endsWith(NAME)) servers.add(key.substring(0, at));
+        }
+        return List.copyOf(servers);
+    }
+
+    public static synchronized String label(String server) { return all().getProperty(server + "/label", server); }
 
     /** Whether the player has been shown this server's profiles. */
     public static synchronized boolean seen(String server) { return all().containsKey(server + "/seen"); }

@@ -1,0 +1,22 @@
+package io.github.term4.cuttlefish.protocol;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Every game a server can put the player in, to bind looks to before playing it. Sent to protocol 4 and up. */
+public final class ServerGames {
+
+    public static final String CHANNEL = "games";
+
+    private ServerGames() {}
+
+    public static List<GameContext> decode(byte[] data) {
+        Wire.Reader in = new Wire.Reader(data);
+        List<GameContext> out = new ArrayList<>();
+        for (int n = in.count(); n > 0; n--) {
+            String id = in.string(), name = in.string(), era = in.string(), profile = in.string();
+            out.add(new GameContext(id, name, era, profile.isEmpty() ? null : profile));
+        }
+        return out;
+    }
+}

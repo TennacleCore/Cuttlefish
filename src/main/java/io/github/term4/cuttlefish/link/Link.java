@@ -7,6 +7,7 @@ import io.github.term4.cuttlefish.profile.Bindings;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.protocol.ExplosionPush;
 import io.github.term4.cuttlefish.protocol.GameContext;
+import io.github.term4.cuttlefish.protocol.ServerGames;
 import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.ProfileOffer;
@@ -63,6 +64,7 @@ public final class Link {
     private static final Type<Payload> VELOCITY = Payload.channel(Rule.VELOCITY_SHORTS.id());
     private static final Type<Payload> PROFILE = Payload.channel(ProfileOffer.CHANNEL);
     private static final Type<Payload> PROFILES = Payload.channel(ServerProfiles.CHANNEL);
+    private static final Type<Payload> GAMES = Payload.channel(ServerGames.CHANNEL);
 
     private static volatile boolean greeted;
     private static @Nullable Want last;
@@ -79,6 +81,7 @@ public final class Link {
         receives(PUSH, Link::push);
         receives(PROFILE, Link::offer);
         receives(PROFILES, Link::listed);
+        receives(GAMES, data -> Bindings.know(server(), label(), ServerGames.decode(data)));
         ClientTickEvents.END_CLIENT_TICK.register(Link::tick);
 
         // a server may list the channel before the join or only at the first spawn
@@ -223,6 +226,12 @@ public final class Link {
     public static String server() {
         ServerData data = Minecraft.getInstance().getCurrentServer();
         return data == null ? "local" : data.ip;
+    }
+
+    /** The server's name in the player's list; empty in singleplayer. */
+    public static String label() {
+        ServerData data = Minecraft.getInstance().getCurrentServer();
+        return data == null ? "" : data.name;
     }
 
     /** What the server lets the player pick, per rule and key; none while they refuse. */

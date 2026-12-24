@@ -1,6 +1,7 @@
 package io.github.term4.cuttlefish.link;
 
 import com.mojang.authlib.GameProfile;
+import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
@@ -250,6 +251,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         world.getServer().runOnServer(server -> {
             TestServer.profiles(server, NET, new ServerProfiles.Listed("CTS", "custom", Map.of("fog", "1.8")));
             TestServer.wantIn(server, "cts", "Combat Test", "custom", "CTS");
+            TestServer.games(server, new GameContext("cts", "Combat Test", "custom", "CTS"), new GameContext("sumo", "Sumo", "1.8"));
         });
         context.waitFor(client -> "cts".equals(Link.context() == null ? null : Link.context().id()), 100);
         context.waitTicks(5);
@@ -258,6 +260,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new BindingsScreen(null));
         context.waitForScreen(BindingsScreen.class);
         context.takeScreenshot("bindings-game");
+        equal("a listed game not yet played", true, context.computeOnClient(client -> shows(client, "Sumo: Same as 1.8 Games")));
         ScreenChecks.click(context, b -> b.getMessage().getString().startsWith("1.8 Games: "), "the 1.8 row");
         equal("the server's 1.8 under 1.8", true, context.computeOnClient(client -> shows(client, "Net 1.8")));
         equal("only 1.8 profiles under 1.8", false, context.computeOnClient(client -> shows(client, "CTS")));

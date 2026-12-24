@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish.link;
 
+import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.protocol.Ack;
 import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.Want;
@@ -24,6 +25,7 @@ public final class TestServer {
     private static final Type<Payload> VELOCITY = Payload.channel("velocity_shorts");
     private static final Type<Payload> PROFILE = Payload.channel("profile");
     private static final Type<Payload> PROFILES = Payload.channel("profiles");
+    private static final Type<Payload> GAMES = Payload.channel("games");
 
     static volatile List<String> offered = List.of();
     static volatile int hellos;
@@ -130,6 +132,12 @@ public final class TestServer {
             profile.looks().forEach((id, value) -> out.string(id).string(value));
         }
         send(server, PROFILES, out.bytes());
+    }
+
+    static void games(MinecraftServer server, GameContext... games) {
+        Wire.Writer out = new Wire.Writer().varInt(games.length);
+        for (GameContext game : games) out.string(game.id()).string(game.name()).string(game.era()).string(game.profile() == null ? "" : game.profile());
+        send(server, GAMES, out.bytes());
     }
 
     static void push(MinecraftServer server, float x, float y, float z) {

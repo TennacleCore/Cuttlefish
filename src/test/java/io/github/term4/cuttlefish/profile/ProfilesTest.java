@@ -80,6 +80,19 @@ class ProfilesTest {
     }
 
     @Test
+    void knownGamesKept() {
+        Bindings.know("net", "Net", List.of(new GameContext("sumo", "Sumo", "1.8"), new GameContext("cts", "Combat Test", "custom", "CTS")));
+        assertEquals(List.of(new GameContext("cts", "Combat Test", "custom", "CTS"), new GameContext("sumo", "Sumo", "1.8")), Bindings.known("net"));
+        assertEquals(List.of("net"), Bindings.knownServers());
+        assertEquals("Net", Bindings.label("net"));
+
+        Bindings.know("net", "Net", List.of(new GameContext("sumo", "Sumo", "1.8")));
+        assertEquals(List.of(new GameContext("sumo", "Sumo", "1.8")), Bindings.known("net"), "a game the server dropped goes");
+        Bindings.load(dir.resolve("bindings.properties"));
+        assertEquals(List.of(new GameContext("sumo", "Sumo", "1.8")), Bindings.known("net"), "saved");
+    }
+
+    @Test
     void renameCarriesBaseAndBindings() {
         Profiles.use(Base.era("1.8"));
         Profiles.edit(Setting.FOG, "1.7");

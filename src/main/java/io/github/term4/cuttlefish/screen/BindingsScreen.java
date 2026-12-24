@@ -44,8 +44,22 @@ public final class BindingsScreen extends OptionsSubScreen {
                 if (!theirs) Bindings.set(Bindings.everywhere(era), picked);
             });
         }
-        GameContext game = Link.context();
-        if (game == null) return;
+        if (Minecraft.getInstance().level == null) {
+            // offline: every server that listed its games
+            for (String known : Bindings.knownServers()) {
+                list.addHeader(Component.literal(Bindings.label(known)));
+                for (GameContext game : Bindings.known(known)) game(known, game);
+            }
+            return;
+        }
+        List<GameContext> games = new ArrayList<>(Bindings.known(server));
+        GameContext now = Link.context();
+        if (now != null && games.stream().noneMatch(game -> game.id().equals(now.id()))) games.addFirst(now);
+        if (!games.isEmpty()) list.addHeader(Texts.text("bindings.games"));
+        for (GameContext game : games) game(server, game);
+    }
+
+    private void game(String server, GameContext game) {
         String key = Bindings.game(server, game.id());
         Base theirs = Bindings.theirs(server, game);
         Component unset, unsetHint;

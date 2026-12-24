@@ -486,6 +486,7 @@
   "cuttlefish.bindings.era.1.8": "1.8 Games",
   "cuttlefish.bindings.era.1.7": "1.7 Games",
   "cuttlefish.bindings.game": "%s",
+  "cuttlefish.bindings.games": "Games",
   "cuttlefish.bindings.none": "No Change",
   "cuttlefish.bindings.same": "Same as %s",
   "cuttlefish.bindings.same.hint": "Uses the profile set for %s.",

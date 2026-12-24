@@ -6,6 +6,7 @@ import io.github.term4.cuttlefish.protocol.Hello;
 import io.github.term4.cuttlefish.protocol.ProfileOffer;
 import io.github.term4.cuttlefish.protocol.ShortVelocity;
 import io.github.term4.cuttlefish.protocol.GameContext;
+import io.github.term4.cuttlefish.protocol.ServerGames;
 import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.protocol.Wire;
 import io.github.term4.cuttlefish.protocol.Want;
@@ -32,7 +33,7 @@ class ProtocolTest {
     @Test
     void hello() {
         byte[] bytes = new Hello("0.1.0", List.of("sprint_off"), Map.of("animatium", "4.5"), true).encode();
-        assertArrayEquals(hex("05 302e312e30 03 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35 01"), bytes);
+        assertArrayEquals(hex("05 302e312e30 04 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35 01"), bytes);
     }
 
     @Test
@@ -115,6 +116,14 @@ class ProtocolTest {
         assertEquals(new GameContext("cts", "Combat Test", "custom", "CTS"), Want.decode(named).context());
         assertNull(Want.decode(hex("01 00 00 00")).context(), "a server from before");
         assertNull(Want.decode(new Wire.Writer().varInt(1).varInt(0).varInt(0).varInt(0).bool(false).bytes()).context());
+    }
+
+    @Test
+    void serverGames() {
+        byte[] data = new Wire.Writer().varInt(2).string("sumo").string("Sumo").string("1.8").string("")
+                .string("cts").string("Combat Test").string("custom").string("CTS").bytes();
+        assertEquals(List.of(new GameContext("sumo", "Sumo", "1.8"), new GameContext("cts", "Combat Test", "custom", "CTS")),
+                ServerGames.decode(data));
     }
 
     @Test
