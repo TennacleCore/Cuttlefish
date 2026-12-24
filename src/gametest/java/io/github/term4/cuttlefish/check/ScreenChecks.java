@@ -127,13 +127,18 @@ public final class ScreenChecks extends Checks {
 
     /** {@code last}: the lowest match on the page, where an earlier row shows the same words. */
     public static void click(ClientGameTestContext context, Predicate<Button> which, String what, boolean last) {
-        context.waitTicks(1); // a list row takes its place only once drawn
-        if (context.computeOnClient(client -> intoView(find(client, which, what, last)))) context.waitTicks(2);
-        double[] at = context.computeOnClient(client -> {
-            Button button = find(client, which, what, last);
-            double scale = (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth();
-            return new double[] {(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
-        });
+        // a list row takes its place only once drawn, so a scroll is checked again a few ticks on
+        double[] at = null;
+        for (int tries = 0; at == null; tries++) {
+            if (tries == 10) throw new AssertionError(what + " never scrolled into view");
+            context.waitTicks(tries == 0 ? 1 : 2);
+            at = context.computeOnClient(client -> {
+                Button button = find(client, which, what, last);
+                if (intoView(button)) return null;
+                double scale = (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth();
+                return new double[] {(button.getX() + button.getWidth() / 2.0) * scale, (button.getY() + button.getHeight() / 2.0) * scale};
+            });
+        }
         context.getInput().setCursorPos(at[0], at[1]);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(3);
