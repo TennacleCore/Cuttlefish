@@ -49,6 +49,24 @@ public final class Ui {
         inPixels(() -> rounded(x * scale, y * scale, w * scale, h * scale, radius * scale, color, Math.max(1, scale / 2)));
     }
 
+    /** Fades from {@code top} to {@code bottom}; only the top corners are rounded. */
+    void glow(int x, int y, int w, int h, int radius, int top, int bottom) {
+        inPixels(() -> {
+            int px = x * scale, py = y * scale, pw = w * scale, ph = h * scale, r = Math.min(radius * scale, Math.min(pw, ph) / 2);
+            for (int i = 0; i < r; i++) row(px, py + i, pw, inset(i, r), 0, true, mix(top, bottom, i / (double) ph));
+            graphics.fillGradient(px, py + r, px + pw, py + ph, mix(top, bottom, r / (double) ph), bottom);
+        });
+    }
+
+    private static int mix(int a, int b, double t) {
+        int out = 0;
+        for (int shift = 0; shift <= 24; shift += 8) {
+            int ca = a >>> shift & 0xFF, cb = b >>> shift & 0xFF;
+            out |= (int) Math.round(ca + (cb - ca) * t) << shift;
+        }
+        return out;
+    }
+
     /** Saturation left to right, brightness top to bottom, for one hue. */
     void shades(int x, int y, int w, int h, float hue) {
         inPixels(() -> {

@@ -237,7 +237,7 @@ public abstract class Frame extends Screen {
         boolean glass = Theme.glass();
         int round = Theme.windowRadius();
         ui.box(wx, wy, ww, wh, round, Theme.window());
-        if (glass) ui.graphics.fillGradient(wx + round, wy + 2, wx + ww - round, wy + wh / 3, 0x24FFFFFF, 0x00FFFFFF);
+        if (glass) ui.glow(wx, wy, ww, wh / 3, round, 0x24FFFFFF, 0x00FFFFFF);
         // rounded on the window's side only: drawn wider and cut at the divider
         ui.clip(wx, wy, wx + SIDE, wy + wh);
         ui.box(wx, wy, SIDE + round, wh, round, Theme.sidebar());
