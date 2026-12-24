@@ -10,11 +10,14 @@ import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.Texts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -26,6 +29,7 @@ public final class RulesPage extends Frame {
 
     private List<String> shown = List.of();
     private Map<String, Map<String, List<Double>>> choices = Map.of();
+    private String query = "";
 
     public RulesPage(@Nullable Screen before) { super(before, Texts.text("rules.tab")); }
 
@@ -33,10 +37,27 @@ public final class RulesPage extends Frame {
     Object page() { return KEY; }
 
     @Override
+    Component heading() { return query.isEmpty() ? title : Texts.text("ui.search"); }
+
+    @Override
+    void header() {
+        EditBox search = new EditBox(font, 0, 0, 64, 9, Texts.text("ui.search"));
+        search.setBordered(false);
+        search.setValue(query);
+        search.setResponder(text -> {
+            if (text.equals(query)) return;
+            query = text;
+            top();
+            rebuild();
+        });
+        addHead(search);
+    }
+
+    @Override
     void build() {
         shown = Link.listed();
         choices = Link.choices();
-        for (Setting setting : Setting.Group.MECHANICS.settings()) add(new Toggle(setting));
+        for (Setting setting : Setting.Group.MECHANICS.settings()) if (found(Texts.name(setting), Texts.hint(setting))) add(new Toggle(setting));
         if (Minecraft.getInstance().level == null) {
             add(new Note(Texts.text("rules.open.offline"), Theme.FAINT));
             return;
@@ -45,21 +66,38 @@ public final class RulesPage extends Frame {
             add(new Note(Texts.text("rules.none"), Theme.FAINT));
             return;
         }
-        List<Row> picks = new ArrayList<>(), mechanics = new ArrayList<>(), visuals = new ArrayList<>();
+        List<Row> picks = new ArrayList<>(), unknown = new ArrayList<>();
+        Map<Rule.Topic, List<Row>> topics = new EnumMap<>(Rule.Topic.class);
         for (String id : shown) {
             Map<String, List<Double>> keys = choices.get(id);
             Rule rule = Rule.byId(id);
             if (keys == null) {
-                if (rule != null && rule.visual() && rule.look() != null) visuals.add(new Linked(rule));
-                else if (rule == null || rule.page(Picks.ON) == null) (rule != null && rule.visual() ? visuals : mechanics).add(new Held(id));
+                if (!found(Texts.rule(id, Picks.ON), Texts.text("rule." + id + ".hint"))) continue;
+                Row row = rule != null && rule.visual() && rule.look() != null ? new Linked(rule) : rule == null || rule.page(Picks.ON) == null ? new Held(id) : null;
+                if (row != null) (rule == null ? unknown : topics.computeIfAbsent(rule.topic(), topic -> new ArrayList<>())).add(row);
             } else keys.forEach((key, offered) -> {
-                if (rule == null || rule.page(key) == null) picks.add(new Pick(id, key, offered));
+                String text = key.equals(Picks.ON) ? "rule." + id : "rule." + id + "." + key;
+                if ((rule == null || rule.page(key) == null) && found(Texts.rule(id, key), Texts.text(text + ".hint"))) picks.add(new Pick(id, key, offered));
             });
         }
         section(Texts.text(Link.local() ? "rules.local" : "rules.picks"), picks);
-        if (Link.held() && !(mechanics.isEmpty() && visuals.isEmpty())) add(new Note(Texts.text("rules.held"), Theme.CHANGED));
-        section(Texts.text("rules.mechanics"), mechanics);
-        section(Texts.text("rules.visuals"), visuals);
+        if (Link.held() && !(topics.isEmpty() && unknown.isEmpty())) add(new Note(Texts.text("rules.held"), Theme.CHANGED));
+        topics.forEach((topic, rows) -> section(Texts.text(topic == Rule.Topic.VISUAL ? "rules.visuals" : "rules.topic." + topic.name().toLowerCase(Locale.ROOT)), rows));
+        section(Texts.text("rules.mechanics"), unknown);
+        if (rows.isEmpty()) add(new Note(Texts.text("rules.search.none"), Theme.FAINT));
+    }
+
+    private boolean found(Component... texts) {
+        String wanted = query.trim().toLowerCase(Locale.ROOT);
+        if (wanted.isEmpty()) return true;
+        for (Component text : texts) if (text.getString().toLowerCase(Locale.ROOT).contains(wanted)) return true;
+        return false;
+    }
+
+    /** The names of the rows shown, captions included, in order. */
+    public List<String> listed() {
+        return rows.stream().map(row -> row instanceof Caption caption ? caption.text.getString() : row instanceof Held held ? held.id
+                : row instanceof Linked linked ? linked.rule.id() : row instanceof Pick pick ? pick.id + "." + pick.key : null).filter(Objects::nonNull).toList();
     }
 
     private void section(Component name, List<Row> rows) {

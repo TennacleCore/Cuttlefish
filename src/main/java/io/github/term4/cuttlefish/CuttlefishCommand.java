@@ -3,7 +3,6 @@ package io.github.term4.cuttlefish;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.term4.cuttlefish.profile.Profiles;
-import io.github.term4.cuttlefish.screen.BindingsScreen;
 import io.github.term4.cuttlefish.screen.Texts;
 import io.github.term4.cuttlefish.protocol.GameContext;
 import io.github.term4.cuttlefish.link.Link;
@@ -52,7 +51,7 @@ final class CuttlefishCommand {
             return 1;
         }));
         root.then(literal("games").executes(context -> {
-            Screens.afterChat(() -> new BindingsScreen(null));
+            Screens.afterChat(() -> Screens.games(null));
             return 1;
         }));
         root.then(literal("profiles").executes(context -> {

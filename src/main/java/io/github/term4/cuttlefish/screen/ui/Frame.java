@@ -4,7 +4,6 @@ import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.profile.Profiles;
-import io.github.term4.cuttlefish.screen.BindingsScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.screen.Texts;
 import net.minecraft.client.Minecraft;
@@ -128,7 +127,7 @@ public abstract class Frame extends Screen {
         }
         nav.add(addWidget(new Nav(Ui.Icon.RULES, () -> Texts.text("rules.tab"), () -> Link.listed().size(), RulesPage.KEY,
                 () -> go(new RulesPage(before)), false)));
-        nav.add(addWidget(new Nav(Ui.Icon.GAMES, () -> Texts.text("bindings.tab"), null, "games", () -> go(new BindingsScreen(this)), false)));
+        nav.add(addWidget(new Nav(Ui.Icon.GAMES, () -> Texts.text("bindings.tab"), null, GamesPage.KEY, () -> go(new GamesPage(before)), false)));
         nav.add(addWidget(new Nav(Ui.Icon.INTERFACE, () -> Texts.group(Setting.Group.INTERFACE), null, Setting.Group.INTERFACE,
                 () -> go(new LooksPage(before, Setting.Group.INTERFACE)), false)));
 
@@ -203,11 +202,11 @@ public abstract class Frame extends Screen {
         layout();
         boolean glass = Theme.glass();
         ui.box(wx, wy, ww, wh, Theme.window());
-        if (glass) ui.graphics.fillGradient(wx + 2, wy + 2, wx + ww - 2, wy + wh / 3, 0x24FFFFFF, 0x00FFFFFF);
+        if (glass) ui.graphics.fillGradient(wx + 3, wy + 3, wx + ww - 3, wy + wh / 3, 0x24FFFFFF, 0x00FFFFFF);
         ui.box(wx + 1, wy + 1, SIDE - 1, wh - 2, Theme.sidebar());
         ui.fill(wx + SIDE, wy + 2, wx + SIDE + 1, wy + wh - 2, Theme.edge());
         ui.border(wx, wy, ww, wh, Theme.edge());
-        if (glass) ui.fill(wx + 2, wy + 1, wx + ww - 2, wy + 2, 0x50FFFFFF);
+        if (glass) ui.fill(wx + 3, wy + 1, wx + ww - 3, wy + 2, 0x50FFFFFF);
 
         ui.icon(Ui.Icon.LOGO, wx + 9, wy + 7, Theme.accent(), 1);
         ui.text(Cuttlefish.NAME, wx + 21, wy + 7, Theme.TEXT);
@@ -263,6 +262,8 @@ public abstract class Frame extends Screen {
         ui.box(x, y, box.getWidth() + 17, 14, Theme.well());
         ui.border(x, y, box.getWidth() + 17, 14, box.isFocused() ? Theme.accent() : Theme.edge());
         ui.icon(Ui.Icon.SEARCH, x + 4, y + 3, Theme.FAINT, 1);
+        // the box's own hint has a shadow, which shows on glass
+        if (((net.minecraft.client.gui.components.EditBox) box).getValue().isEmpty()) ui.text(Texts.text("ui.search"), box.getX(), box.getY(), Theme.FAINT);
     }
 
     static Component caption(Component text) { return Component.literal(text.getString().toUpperCase(Locale.ROOT)); }
@@ -352,7 +353,7 @@ public abstract class Frame extends Screen {
     /** A small caps heading between rows. */
     static final class Caption extends Row {
 
-        private final Component text;
+        final Component text;
 
         Caption(Component text) { this.text = caption(text); }
 
@@ -385,6 +386,46 @@ public abstract class Frame extends Screen {
 
         @Override
         void draw(Ui ui, boolean hovered) { ui.text(ui.fit(text, w - 12), x + 6, y + 5, color); }
+    }
+
+    /** One line of cards; the hovered card's hint. */
+    static final class Cards extends Row {
+
+        private final List<Controls.Card> cards;
+        private final int columns;
+
+        Cards(List<Controls.Card> cards, int columns) {
+            this.cards = cards;
+            this.columns = columns;
+        }
+
+        static void grid(Frame frame, List<Controls.Card> cards, int columns) {
+            for (int i = 0; i < cards.size(); i += columns) frame.add(new Cards(cards.subList(i, Math.min(cards.size(), i + columns)), columns));
+        }
+
+        @Override
+        int height() { return 30; }
+
+        @Override
+        boolean card() { return false; }
+
+        @Override
+        List<? extends AbstractWidget> widgets() { return cards; }
+
+        @Override
+        void place() {
+            int each = (w - GAP * (columns - 1)) / columns;
+            for (int i = 0; i < cards.size(); i++) {
+                cards.get(i).setWidth(each);
+                cards.get(i).setPosition(x + i * (each + GAP), y);
+            }
+        }
+
+        @Override
+        @Nullable Component hint(Ui ui) {
+            for (Controls.Card card : cards) if (card.isMouseOver(ui.mouseX, ui.mouseY)) return card.hint;
+            return null;
+        }
     }
 
     /** A side menu item: the profile on top, then the pages. */

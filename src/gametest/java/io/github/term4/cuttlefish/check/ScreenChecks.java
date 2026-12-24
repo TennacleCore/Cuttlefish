@@ -2,6 +2,7 @@ package io.github.term4.cuttlefish.check;
 
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.profile.Base;
+import io.github.term4.cuttlefish.profile.Bindings;
 import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.rule.Rule;
 import io.github.term4.cuttlefish.screen.RulesEntry;
@@ -9,6 +10,7 @@ import io.github.term4.cuttlefish.screen.RulesScreen;
 import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.screen.SwitchToasts;
 import io.github.term4.cuttlefish.screen.ui.LooksPage;
+import io.github.term4.cuttlefish.screen.ui.GamesPage;
 import io.github.term4.cuttlefish.screen.ui.ProfilesPage;
 import io.github.term4.cuttlefish.screen.ui.RulesPage;
 import io.github.term4.cuttlefish.screen.ui.Toast;
@@ -144,9 +146,15 @@ public final class ScreenChecks extends Checks {
         context.setScreen(() -> new RulesPage(null));
         context.waitTicks(3);
         context.takeScreenshot("ui-rules");
+        equal("rules under their topics", true, context.computeOnClient(client -> ((RulesPage) screen(client)).listed().containsAll(List.of("COMBAT", "MOVEMENT", "honey_off"))));
+        search(context, "honey");
+        equal("a rule search", List.of("MOVEMENT", "honey_off"), context.computeOnClient(client -> ((RulesPage) screen(client)).listed()));
+        context.takeScreenshot("ui-rules-search");
+        search(context, "");
         context.setScreen(() -> new ProfilesPage(null));
         context.waitTicks(3);
         context.takeScreenshot("ui-profiles");
+        games();
 
         context.runOnClient(client -> {
             Setting.GLASS.set("true");
@@ -171,12 +179,32 @@ public final class ScreenChecks extends Checks {
         context.waitTicks(2);
     }
 
+    private void games() {
+        context.runOnClient(client -> Bindings.set(Bindings.everywhere("1.8"), null));
+        context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish games"));
+        context.waitTicks(5);
+        equal("the command opens Game Profiles in the Cuttlefish style", true, context.computeOnClient(client -> screen(client) instanceof GamesPage));
+        equal("a row per base", true, context.computeOnClient(client -> ((GamesPage) screen(client)).listed().containsAll(List.of("1.8 Based", "1.7 Based", "Modern Based"))));
+        context.takeScreenshot("ui-games");
+        press(screen -> ((GamesPage) screen).spot("1.8 Based"), "the 1.8 row");
+        equal("its choices", true, context.computeOnClient(client -> screen(client) instanceof GamesPage.Pick));
+        context.takeScreenshot("ui-games-pick");
+        press(screen -> ((GamesPage.Pick) screen).spot("Modern"), "modern");
+        equal("back on the list", true, context.computeOnClient(client -> screen(client) instanceof GamesPage));
+        equal("picked", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
+        context.runOnClient(client -> Bindings.set(Bindings.everywhere("1.8"), null));
+    }
+
     /** A real click on one of a setting's choices, or on its reset arrow for null. */
     private void press(Setting setting, @org.jspecify.annotations.Nullable String option) {
+        press(screen -> ((LooksPage) screen).spot(setting, option), setting + " " + option);
+    }
+
+    private void press(java.util.function.Function<Screen, int @org.jspecify.annotations.Nullable []> where, String what) {
         context.waitTicks(1);
         double[] at = context.computeOnClient(client -> {
-            int[] spot = ((LooksPage) screen(client)).spot(setting, option);
-            if (spot == null) throw new AssertionError("no " + setting + " " + option);
+            int[] spot = where.apply(screen(client));
+            if (spot == null) throw new AssertionError("no " + what);
             double scale = (double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth();
             return new double[] {spot[0] * scale, spot[1] * scale};
         });

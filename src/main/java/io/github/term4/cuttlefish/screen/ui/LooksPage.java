@@ -74,7 +74,6 @@ public final class LooksPage extends Frame {
         EditBox search = new EditBox(font, 0, 0, 64, 9, Texts.text("ui.search"));
         search.setBordered(false);
         search.setValue(query);
-        search.setHint(Texts.text("ui.search"));
         search.setResponder(text -> {
             if (text.equals(query)) return;
             query = text;

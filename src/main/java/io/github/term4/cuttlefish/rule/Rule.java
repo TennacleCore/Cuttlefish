@@ -158,13 +158,25 @@ public enum Rule {
         return keys;
     }
 
-    /** Changes only what the player sees, so {@link Setting#SERVER_LOOKS} decides it; the rest change how the game plays. */
-    public boolean visual() {
+    public enum Topic { COMBAT, MOVEMENT, ITEMS, NETWORK, VISUAL }
+
+    // no default: a new rule must say where it belongs
+    public Topic topic() {
         return switch (this) {
-            case ATTACK_INDICATOR_OFF, HUD_BARS_OFF, HIDE_ROD_BOBBER, IMPACT_PARTICLES, LEGACY_CRITS -> true;
-            default -> false;
+            case ATTACK_INDICATOR_OFF, HUD_BARS_OFF, HIDE_ROD_BOBBER, IMPACT_PARTICLES, LEGACY_CRITS -> Topic.VISUAL;
+            case LEGACY_ATTACK, MISS_PENALTY, EXPLOSION_PUSH, VELOCITY_SHORTS, PICK_MARGIN, PLAYER_BOX, LEGACY_HOOK_PHYSICS, ENTITY_PUSH_OFF -> Topic.COMBAT;
+            case LEGACY_INTERPOLATION, LEGACY_MOVE_PACKETS -> Topic.NETWORK;
+            case ARMOR_SWAP_OFF, DROP_SWING_OFF, ENTITY_USE_SWING_OFF, LEFT_CLICK_ITEM_USE, LEGACY_BLOCKS, LEGACY_DROP, LEGACY_FIRE_CHARGE,
+                 LEGACY_ITEM_USE, LEGACY_MINING, LEGACY_PLACEMENT, MINING_ITEM_USE, MODERN_USES_OFF, OFFHAND_OFF, SPRINT_ITEM_USE,
+                 THROW_SWING_OFF, WATERLOGGING_OFF, ZERO_COUNTS -> Topic.ITEMS;
+            case AUTO_SNEAK_OFF, BED_BOUNCE_OFF, BUBBLE_COLUMN_OFF, CRAWL_POSE_OFF, GLIDE_OFF, GLIDE_POSE_OFF, HONEY_OFF, LEGACY_CLIMBING,
+                 LEGACY_COLLISION, LEGACY_FLIGHT, LEGACY_FLUIDS, LEGACY_FRICTION, LEGACY_INPUT, LEGACY_JUMP, LEGACY_MOMENTUM, LEGACY_SLIME,
+                 LEGACY_SNEAK_HEIGHT, LEGACY_SOUL_SAND, LEGACY_SPRINT, SNEAK_EDGE, SPRINT_OFF, SPRINT_SNEAK, SWIM_POSE_OFF -> Topic.MOVEMENT;
         };
     }
+
+    /** Changes only what the player sees, so {@link Setting#SERVER_LOOKS} decides it; the rest change how the game plays. */
+    public boolean visual() { return topic() == Topic.VISUAL; }
 
     /** The server's number, or 1.8's. */
     public double get(String key) { return values.get(key); }

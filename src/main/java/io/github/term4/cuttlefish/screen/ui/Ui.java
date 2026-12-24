@@ -23,6 +23,8 @@ public final class Ui {
     *///?}
     final int mouseX, mouseY;
     final Font font = Minecraft.getInstance().font;
+    private final int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+    private static final float RADIUS = 3;
 
     //? if >=26.1 {
     Ui(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -36,28 +38,57 @@ public final class Ui {
 
     void fill(int x0, int y0, int x1, int y1, int color) { graphics.fill(x0, y0, x1, y1, color); }
 
-    /** Corners cut two pixels deep, so translucent colors never overlap. */
-    void box(int x, int y, int w, int h, int color) {
-        if (w < 4 || h < 4) {
-            fill(x, y, x + w, y + h, color);
-            return;
+    void box(int x, int y, int w, int h, int color) { rounded(x, y, w, h, color, 0); }
+
+    void border(int x, int y, int w, int h, int color) { rounded(x, y, w, h, color, Math.max(1, scale / 2)); }
+
+    /** Drawn in screen pixels, so corners stay round and edges soft at any GUI scale; {@code ring} 0 fills. No pixel is drawn twice. */
+    private void rounded(int gx, int gy, int gw, int gh, int color, int ring) {
+        int x = gx * scale, y = gy * scale, w = gw * scale, h = gh * scale;
+        if (w <= 0 || h <= 0) return;
+        int r = Math.min(Math.round(RADIUS * scale), Math.min(w, h) / 2);
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(1f / scale, 1f / scale);
+        int band = ring == 0 ? r : Math.min(Math.max(r, ring), h / 2);
+        for (int i = 0; i < band; i++) {
+            double out = i < r ? inset(i, r) : 0;
+            boolean solid = ring == 0 || i < ring;
+            double in = solid ? 0 : ring + (i - ring < r - ring ? inset(i - ring, r - ring) : 0);
+            row(x, y + i, w, out, in, solid, color);
+            row(x, y + h - 1 - i, w, out, in, solid, color);
         }
-        fill(x + 2, y, x + w - 2, y + 1, color);
-        fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        fill(x, y + 2, x + w, y + h - 2, color);
-        fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        fill(x + 2, y + h - 1, x + w - 2, y + h, color);
+        if (ring == 0) fill(x, y + band, x + w, y + h - band, color);
+        else {
+            fill(x, y + band, x + ring, y + h - band, color);
+            fill(x + w - ring, y + band, x + w, y + h - band, color);
+        }
+        graphics.pose().popMatrix();
     }
 
-    void border(int x, int y, int w, int h, int color) {
-        fill(x + 2, y, x + w - 2, y + 1, color);
-        fill(x + 2, y + h - 1, x + w - 2, y + h, color);
-        fill(x, y + 2, x + 1, y + h - 2, color);
-        fill(x + w - 1, y + 2, x + w, y + h - 2, color);
-        fill(x + 1, y + 1, x + 2, y + 2, color);
-        fill(x + w - 2, y + 1, x + w - 1, y + 2, color);
-        fill(x + 1, y + h - 2, x + 2, y + h - 1, color);
-        fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, color);
+    private static double inset(int row, int r) {
+        double dy = r - (row + 0.5);
+        return r - Math.sqrt(Math.max(0, (double) r * r - dy * dy));
+    }
+
+    /** One pixel row: from {@code out} in to the middle when solid, else to {@code in}; the outer pixel faded by how much of it is covered. */
+    private void row(int x, int y, int w, double out, double in, boolean solid, int color) {
+        int full = (int) Math.ceil(out);
+        if (solid) {
+            if (w > 2 * full) fill(x + full, y, x + w - full, y + 1, color);
+        }
+        else {
+            int stop = Math.min(w / 2, (int) Math.round(in));
+            if (stop > full) {
+                fill(x + full, y, x + stop, y + 1, color);
+                fill(x + w - stop, y, x + w - full, y + 1, color);
+            }
+        }
+        double covered = full - out;
+        if (full > 0 && covered > 0.05 && w >= 2 * full) {
+            int faded = (int) ((color >>> 24) * covered) << 24 | color & 0xFFFFFF;
+            fill(x + full - 1, y, x + full, y + 1, faded);
+            fill(x + w - full, y, x + w - full + 1, y + 1, faded);
+        }
     }
 
     void text(Component text, int x, int y, int color) {
@@ -149,7 +180,8 @@ public final class Ui {
         CLOSE("#.....#.", ".#...#..", "..#.#...", "...#....", "..#.#...", ".#...#..", "#.....#.", "........"),
         RESET("..#.....", ".##.....", "#######.", ".##....#", "..#....#", ".......#", "..#####.", "........"),
         LOCK("..####..", ".#....#.", ".#....#.", "########", "########", "###..###", "########", "########"),
-        DOWN("........", "........", "#.....#.", ".#...#..", "..#.#...", "...#....", "........", "........");
+        DOWN("........", "........", "#.....#.", ".#...#..", "..#.#...", "...#....", "........", "........"),
+        RIGHT("..#.....", "...#....", "....#...", ".....#..", "....#...", "...#....", "..#.....", "........");
 
         final String[] rows;
 

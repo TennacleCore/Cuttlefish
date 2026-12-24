@@ -6,7 +6,6 @@ import io.github.term4.cuttlefish.profile.Profiles;
 import io.github.term4.cuttlefish.screen.CodeScreen;
 import io.github.term4.cuttlefish.screen.NameScreen;
 import io.github.term4.cuttlefish.screen.Texts;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -86,9 +85,7 @@ public final class ProfilesPage extends Frame {
                 });
     }
 
-    private void grid(List<Controls.Card> cards, int columns) {
-        for (int i = 0; i < cards.size(); i += columns) add(new Cards(cards.subList(i, Math.min(cards.size(), i + columns)), columns));
-    }
+    private void grid(List<Controls.Card> cards, int columns) { Cards.grid(this, cards, columns); }
 
     private static Component differs(int n) {
         return n == 1 ? Texts.text("profiles.saved.detail.one") : Component.translatable(Texts.key("profiles.saved.detail"), n);
@@ -156,35 +153,5 @@ public final class ProfilesPage extends Frame {
 
         // the base, with nothing changed
         boolean inUse() { return base.equals(Profiles.base()) && Profiles.changes() == 0; }
-    }
-
-    /** One line of cards. */
-    private static final class Cards extends Row {
-
-        private final List<Controls.Card> cards;
-        private final int columns;
-
-        Cards(List<Controls.Card> cards, int columns) {
-            this.cards = cards;
-            this.columns = columns;
-        }
-
-        @Override
-        int height() { return 30; }
-
-        @Override
-        boolean card() { return false; }
-
-        @Override
-        List<? extends AbstractWidget> widgets() { return cards; }
-
-        @Override
-        void place() {
-            int each = (w - GAP * (columns - 1)) / columns;
-            for (int i = 0; i < cards.size(); i++) {
-                cards.get(i).setWidth(each);
-                cards.get(i).setPosition(x + i * (each + GAP), y);
-            }
-        }
     }
 }

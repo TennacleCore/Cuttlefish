@@ -163,6 +163,33 @@ final class Controls {
         protected void onDrag(MouseButtonEvent event, double dx, double dy) { to(event.x()); }
     }
 
+    /** What a row uses now, opening where it is chosen. */
+    static final class Select extends Widget {
+
+        private final Supplier<Component> shown;
+        private final Ui.Icon icon;
+        private final Runnable open;
+
+        Select(Component name, Supplier<Component> shown, Ui.Icon icon, Runnable open) {
+            super(0, 14, name);
+            this.shown = shown;
+            this.icon = icon;
+            this.open = open;
+        }
+
+        @Override
+        void draw(Ui ui, boolean hovered) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            ui.box(x, y, w, h, hovered ? Theme.rowHover() : Theme.well());
+            ui.border(x, y, w, h, hovered ? Theme.accent() : Theme.edge());
+            ui.text(ui.fit(shown.get(), w - 20), x + 6, y + (h - 8) / 2, hovered ? Theme.TEXT : Theme.MUTED);
+            ui.icon(icon, x + w - 12, y + (h - 8) / 2 + 1, hovered ? Theme.TEXT : Theme.MUTED, 1);
+        }
+
+        @Override
+        void click(double mouseX, double mouseY) { open.run(); }
+    }
+
     /** A selectable card: a name, a line under it, and a tag at the right. */
     static final class Card extends Widget {
 
@@ -172,6 +199,7 @@ final class Controls {
         private final boolean dashed;
         private final Supplier<Boolean> selected;
         private final Runnable select, use;
+        @Nullable Component hint;
 
         Card(Component name, Component detail, @Nullable Component tag, int tagColor, boolean dashed, Supplier<Boolean> selected,
              Runnable select, Runnable use) {
