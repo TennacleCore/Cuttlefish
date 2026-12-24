@@ -2,6 +2,8 @@ package io.github.term4.cuttlefish.screen;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.term4.cuttlefish.Cuttlefish;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.KeyMapping;
 //? if >=26.1 {
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -15,7 +17,8 @@ public final class SettingsKey {
     private SettingsKey() {}
 
     public static void register() {
-        KeyMapping key = new KeyMapping("key.cuttlefish.settings", InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC);
+        KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Cuttlefish.ID, "main"));
+        KeyMapping key = new KeyMapping("key.cuttlefish.settings", InputConstants.UNKNOWN.getValue(), category);
         //? if >=26.1 {
         KeyMappingHelper.registerKeyMapping(key);
         //?} else {

@@ -180,6 +180,8 @@ public final class ScreenChecks extends Checks {
     }
 
     private void games() {
+        equal("the menu key in its own section of Controls", "Cuttlefish", context.computeOnClient(client -> java.util.Arrays.stream(client.options.keyMappings)
+                .filter(key -> key.getName().equals("key.cuttlefish.settings")).findFirst().orElseThrow().getCategory().label().getString()));
         context.runOnClient(client -> Bindings.set(Bindings.everywhere("1.8"), null));
         context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish games"));
         context.waitTicks(5);

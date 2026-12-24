@@ -308,9 +308,14 @@ public final class SettingsScreen extends Screen {
                 slider.setTooltip(Tooltip.create(Texts.hint(setting)));
                 control.add(slider);
             }
-            for (String option : options)
-                control.add(Button.builder(segmentName(setting, option), b -> Profiles.edit(setting, option)).size(20, 20)
-                        .tooltip(Tooltip.create(Texts.hint(setting, option))).build());
+            for (String option : options) {
+                // color names don't fit six to a row
+                boolean swatch = setting == Setting.ACCENT;
+                Component label = swatch ? Component.literal("\u25A0").withColor(io.github.term4.cuttlefish.screen.ui.Theme.accent(option) & 0xFFFFFF)
+                        : segmentName(setting, option);
+                control.add(Button.builder(label, b -> Profiles.edit(setting, option)).size(20, 20)
+                        .tooltip(Tooltip.create(swatch ? Texts.value(option) : Texts.hint(setting, option))).build());
+            }
             reset = Button.builder(Component.literal("\u21BA"), b -> Profiles.edit(setting, opened.value(setting))).size(RESET, 20).build();
             widgets.addAll(control);
             widgets.add(reset);
