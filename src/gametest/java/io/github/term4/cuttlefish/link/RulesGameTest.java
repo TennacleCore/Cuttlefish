@@ -552,10 +552,12 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             for (Entity entity : client.level.entitiesForRendering()) if (entity instanceof Interaction) return entity.getId();
             throw new AssertionError("no interaction entity");
         });
+        HandlerSaw.motion = null;
         world.getServer().runOnServer(server -> TestServer.velocity(server, id, 2891, -4000, 1));
         context.waitTicks(3);
-        equal("velocity_shorts", new Vec3(2891 / 8000.0, -0.5, 1 / 8000.0),
-                context.computeOnClient(client -> client.level.getEntity(id).getDeltaMovement()));
+        Vec3 exact = new Vec3(2891 / 8000.0, -0.5, 1 / 8000.0);
+        equal("velocity_shorts", exact, context.computeOnClient(client -> client.level.getEntity(id).getDeltaMovement()));
+        equal("velocity_shorts through the native handler", exact, HandlerSaw.motion);
     }
 
     private boolean aimsAtEntity() {

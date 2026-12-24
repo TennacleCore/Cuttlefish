@@ -28,11 +28,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 //? if >=26.1 {
@@ -270,12 +271,12 @@ public final class Link {
         if (level != null && (changed.contains(Rule.LEGACY_SNEAK_HEIGHT) || changed.contains(Rule.PLAYER_BOX))) level.players().forEach(AbstractClientPlayer::refreshDimensions);
     }
 
-    // read whether or not the rule is on: each packet says its own format
+    // read whether or not the rule is on: each packet says its own format.
+    // the native packet holds doubles: exact, and seen by mods hooking its handler
     private static void velocity(byte[] data) {
         ShortVelocity v = ShortVelocity.decode(data);
-        ClientLevel level = Minecraft.getInstance().level;
-        Entity entity = level == null ? null : level.getEntity(v.entityId());
-        if (entity != null) entity.lerpMotion(new Vec3(v.x(), v.y(), v.z()));
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection != null) new ClientboundSetEntityMotionPacket(v.entityId(), new Vec3(v.x(), v.y(), v.z())).handle(connection);
     }
 
     private static void offer(byte[] data) {
