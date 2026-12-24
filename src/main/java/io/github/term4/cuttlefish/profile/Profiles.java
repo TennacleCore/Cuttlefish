@@ -263,7 +263,7 @@ public final class Profiles {
         if (!Files.isDirectory(dir())) return List.of();
         try (Stream<Path> files = Files.list(dir())) {
             List<String> names = new ArrayList<>();
-            files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".properties"))
+            files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".properties") && !n.startsWith("."))
                     .map(n -> n.substring(0, n.length() - ".properties".length())).sorted(String.CASE_INSENSITIVE_ORDER).forEach(names::add);
             return names;
         } catch (IOException e) {
@@ -300,6 +300,30 @@ public final class Profiles {
             Cuttlefish.LOGGER.warn("Could not save profile {}", name, e);
             return false;
         }
+    }
+
+    /** False when {@code to} can't be a file name or another profile has it. Bindings and the base follow. */
+    public static boolean rename(String from, String to) {
+        if (!valid(from) || !valid(to) || from.equals(to) || !Files.exists(file(from))) return false;
+        if (!from.equalsIgnoreCase(to) && saved().stream().anyMatch(to::equalsIgnoreCase)) return false;
+        try {
+            // a case-only rename is the same file on Windows
+            Path moving = dir().resolve(".renaming.properties");
+            Files.move(file(from), moving);
+            try {
+                Files.move(moving, file(to));
+            } catch (IOException e) {
+                Files.move(moving, file(from));
+                throw e;
+            }
+        } catch (IOException e) {
+            Cuttlefish.LOGGER.warn("Could not rename profile {}", from, e);
+            return false;
+        }
+        Bindings.replace(Base.saved(from), Base.saved(to));
+        Setting.rebase(Base.saved(from).encode(), Base.saved(to).encode());
+        forget();
+        return true;
     }
 
     /** A deleted base leaves the looks as they are, from the nearest era. */

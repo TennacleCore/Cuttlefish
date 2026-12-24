@@ -15,6 +15,7 @@ import io.github.term4.cuttlefish.rule.Rule;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleEngine;
@@ -299,15 +300,35 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.runOnClient(client -> Profiles.lend("Test Network", Map.of("fog", "1.7", "glint", "1.8")));
         equal("borrowed fog", "1.7", Setting.FOG.value());
         equal("the lender", "Test Network", Profiles.lender());
+        context.runOnClient(client -> Profiles.save("Mine", Map.of("fog", "1.7")));
         context.setScreen(() -> new io.github.term4.cuttlefish.screen.ProfilesScreen(null));
         context.waitForScreen(io.github.term4.cuttlefish.screen.ProfilesScreen.class);
         context.takeScreenshot("profiles");
+        rename("Mine", " 2");
+        equal("renamed", true, context.computeOnClient(client -> Profiles.saved().contains("Mine 2") && !Profiles.saved().contains("Mine")));
+        context.runOnClient(client -> Profiles.delete("Mine 2"));
         context.setScreen(() -> null);
         context.runOnClient(client -> Setting.giveBack());
         equal("given back", "modern", Setting.FOG.value());
         context.runOnClient(client -> Setting.apply(Profiles.era("1.8")));
         equal("pure 1.8 tooltips", "1.8", Setting.TOOLTIPS.value());
         context.runOnClient(client -> Setting.apply(Profiles.era("modern")));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void rename(String name, String typed) {
+        context.runOnClient(client -> {
+            var list = (ObjectSelectionList) ScreenChecks.screen(client).children().stream().filter(ObjectSelectionList.class::isInstance).findFirst().orElseThrow();
+            for (Object row : list.children())
+                if (((ObjectSelectionList.Entry) row).getNarration().getString().contains(name)) list.setSelected((ObjectSelectionList.Entry) row);
+        });
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Rename"), "rename");
+        context.waitFor(client -> ScreenChecks.screen(client) != null && ScreenChecks.screen(client).getTitle().getString().equals("Rename " + name), 40);
+        context.getInput().typeChars(typed);
+        context.waitTicks(2);
+        context.takeScreenshot("profile-rename");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Save"), "save");
+        context.waitForScreen(io.github.term4.cuttlefish.screen.ProfilesScreen.class);
     }
 
     private void indicator() {

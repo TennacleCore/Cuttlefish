@@ -331,6 +331,14 @@ public enum Setting {
         if (kept == null) save(file());
     }
 
+    /** A renamed profile stays the base, borrowed or not. */
+    public static synchronized void rebase(String from, String to) {
+        boolean own = kept == null ? base.equals(from) : keptBase.equals(from);
+        if (base.equals(from)) base = to;
+        if (keptBase.equals(from)) keptBase = to;
+        if (own) save(file());
+    }
+
     /** Draws with these looks in place of the player's; nothing is set, saved or told. A missing id is its default. */
     public static void preview(Map<String, String> looks, Runnable draw) {
         Map<Setting, String> shown = new EnumMap<>(Setting.class);

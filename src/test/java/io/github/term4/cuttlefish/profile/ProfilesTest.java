@@ -80,6 +80,35 @@ class ProfilesTest {
     }
 
     @Test
+    void renameCarriesBaseAndBindings() {
+        Profiles.use(Base.era("1.8"));
+        Profiles.edit(Setting.FOG, "1.7");
+        Bindings.set(Bindings.everywhere("1.8"), Base.saved("My 1.8"));
+        Profiles.save("Other", Map.of());
+
+        assertFalse(Profiles.rename("My 1.8", "other"), "another profile's name, in any case");
+        assertTrue(Profiles.rename("My 1.8", "Bridge"));
+        assertEquals(List.of("Bridge", "Other"), Profiles.saved());
+        assertEquals(Base.saved("Bridge"), Profiles.base());
+        assertEquals(Base.saved("Bridge"), Bindings.get(Bindings.everywhere("1.8")));
+        assertEquals("1.7", Profiles.load("Bridge").get("fog"));
+
+        assertTrue(Profiles.rename("Bridge", "BRIDGE"), "case only");
+        assertEquals(List.of("BRIDGE", "Other"), Profiles.saved());
+    }
+
+    @Test
+    void renameWhileBorrowed() {
+        Profiles.save("Mine", Map.of("fog", "1.7"));
+        Profiles.save("Alike", Map.of("fog", "1.7")); // the fallback for a lost base would find this first
+        Profiles.use(Base.saved("Mine"));
+        Profiles.lend("server", Map.of());
+        assertTrue(Profiles.rename("Mine", "Kept"));
+        Profiles.giveBack();
+        assertEquals(Base.saved("Kept"), Profiles.base());
+    }
+
+    @Test
     void revertUndoesSinceTheMark() {
         Profiles.use(Base.era("1.7"));
         Profiles.Mark opened = Profiles.mark();

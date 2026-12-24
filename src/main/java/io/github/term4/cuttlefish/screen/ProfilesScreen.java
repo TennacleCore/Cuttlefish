@@ -31,11 +31,13 @@ import java.util.Objects;
 public final class ProfilesScreen extends Screen {
 
     private static final int ROW = 100;
+    // four across the width of three
+    private static final int NARROW = (3 * ROW + 2 * 4 - 3 * 4) / 4;
 
     private final @Nullable Screen before;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 60);
     private Choices list;
-    private Button use, delete;
+    private Button use, rename, delete;
 
     public ProfilesScreen(@Nullable Screen before) {
         super(Texts.text("profiles.tab"));
@@ -76,12 +78,14 @@ public final class ProfilesScreen extends Screen {
         layout.setFooterHeight(height);
 
         LinearLayout first = footer.addChild(LinearLayout.horizontal().spacing(4));
-        use = first.addChild(button("profiles.use", ROW, () -> {
+        use = first.addChild(button("profiles.use", NARROW, () -> {
             Choice chosen = list.getSelected();
             if (chosen != null) Profiles.use(chosen.base);
         }));
-        first.addChild(Button.builder(Texts.text("profiles.duplicate"), b -> SettingsScreen.open(new NameScreen(this))).width(ROW).build());
-        delete = first.addChild(Button.builder(Texts.text("profiles.delete"), b -> confirmDelete()).width(ROW).build());
+        first.addChild(Button.builder(Texts.text("profiles.duplicate"), b -> SettingsScreen.open(
+                new NameScreen(this, Texts.text("profiles.duplicate.title"), "", n -> false, Profiles::saveAs))).width(NARROW).build());
+        rename = first.addChild(Button.builder(Texts.text("profiles.rename"), b -> rename()).width(NARROW).build());
+        delete = first.addChild(Button.builder(Texts.text("profiles.delete"), b -> confirmDelete()).width(NARROW).build());
 
         LinearLayout second = footer.addChild(LinearLayout.horizontal().spacing(4));
         second.addChild(Button.builder(Texts.text("profiles.code"), b -> SettingsScreen.open(new CodeScreen(this)))
@@ -119,6 +123,15 @@ public final class ProfilesScreen extends Screen {
         }).width(width).build();
     }
 
+    private void rename() {
+        Choice chosen = list.getSelected();
+        if (chosen == null || chosen.saved == null) return;
+        String from = chosen.saved;
+        SettingsScreen.open(new NameScreen(this, Component.translatable(Texts.key("profiles.rename.title"), from), from,
+                to -> !to.equalsIgnoreCase(from) && Profiles.saved().stream().anyMatch(to::equalsIgnoreCase),
+                to -> to.equals(from) || Profiles.rename(from, to)));
+    }
+
     private void confirmDelete() {
         Choice chosen = list.getSelected();
         if (chosen == null || chosen.saved == null) return;
@@ -138,7 +151,7 @@ public final class ProfilesScreen extends Screen {
     private void updateButtons() {
         Choice chosen = list.getSelected();
         use.active = chosen != null && !chosen.inUse();
-        delete.active = chosen != null && chosen.saved != null;
+        delete.active = rename.active = chosen != null && chosen.saved != null;
     }
 
     private final class Choices extends ObjectSelectionList<Choice> {
