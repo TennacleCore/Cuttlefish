@@ -1,6 +1,7 @@
 {
   "required": true,
   "package": "io.github.term4.cuttlefish.mixin",
+  "plugin": "io.github.term4.cuttlefish.mixin.Plugin",
   "compatibilityLevel": "JAVA_${java}",
   "client": [
     "block.DigMixin",
@@ -32,6 +33,7 @@
     "hook.HookMixin",
     "hook.HookMoveMixin",
     "hud.BarsMixin",
+    "hud.VanillaHudBarsMixin",
     "hud.IndicatorMixin",
     "hud.CountMixin",
     "hud.DebugEntriesMixin",
