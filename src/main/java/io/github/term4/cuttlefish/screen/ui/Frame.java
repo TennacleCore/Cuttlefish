@@ -240,7 +240,7 @@ public abstract class Frame extends Screen {
         if (glass) ui.graphics.fillGradient(wx + round, wy + 2, wx + ww - round, wy + wh / 3, 0x24FFFFFF, 0x00FFFFFF);
         // rounded on the window's side only: drawn wider and cut at the divider
         ui.clip(wx, wy, wx + SIDE, wy + wh);
-        ui.box(wx + 1, wy + 1, SIDE + round, wh - 2, Math.max(0, round - 1), Theme.sidebar());
+        ui.box(wx, wy, SIDE + round, wh, round, Theme.sidebar());
         ui.unclip();
         ui.fill(wx + SIDE, wy + 1, wx + SIDE + 1, wy + wh - 1, Theme.edge());
         ui.border(wx, wy, ww, wh, round, Theme.edge());
