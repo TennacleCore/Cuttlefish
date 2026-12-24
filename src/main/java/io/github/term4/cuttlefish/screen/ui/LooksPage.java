@@ -76,6 +76,12 @@ public final class LooksPage extends Frame {
     Component heading() { return query.isEmpty() ? title : Texts.text("ui.search"); }
 
     @Override
+    @Nullable Component headingTag() {
+        if (!query.isEmpty()) return null;
+        return inProfiles(group) ? Component.translatable(Texts.key("ui.in_profile"), Texts.base(Profiles.base())) : Texts.text("ui.every_profile");
+    }
+
+    @Override
     void header() {
         EditBox search = new EditBox(font, 0, 0, 64, 9, Texts.text("ui.search"));
         search.setBordered(false);
@@ -244,6 +250,8 @@ public final class LooksPage extends Frame {
             reset = new Widget.IconButton(Ui.Icon.RESET, Texts.text("customize.revert"), () -> Profiles.edit(setting, session.value(setting)));
         }
 
+        private boolean serverSettable() { return setting.options().contains("server"); }
+
         private int chosen() {
             int i = options.indexOf(setting.value());
             return i < 0 && setting.colors() ? options.size() - 1 : i;
@@ -290,7 +298,8 @@ public final class LooksPage extends Frame {
                 for (int i = 0; i < options.size(); i++) choices.colors[i] = Theme.color(setting, options.get(i).equals(CUSTOM) ? setting.value() : options.get(i));
             boolean changed = session.changed(setting);
             reset.shown(changed);
-            if (changed) ui.box(x + 3, y + 8, 4, 4, Theme.CHANGED);
+            if (serverSettable()) ui.fill(x, y + 3, x + 2, y + 17, Theme.server());
+            if (changed) ui.box(x + 4, y + 8, 4, 4, Theme.CHANGED);
             int indent = setting.parent() != null ? 10 : 0, textX = x + 10 + indent;
             int limit = x + w - 4 - RESET - 2 - cw - 6 - textX;
             ui.text(ui.fit(Texts.name(setting), limit), textX, y + 6, overlap == null ? Theme.TEXT : Theme.CHANGED);
@@ -303,6 +312,7 @@ public final class LooksPage extends Frame {
                 int i = choices.at(ui.mouseX);
                 if (i >= 0) hint = options.get(i).equals(CUSTOM) ? Texts.text("ui.custom.hint") : Texts.hint(setting, options.get(i));
             }
+            if (serverSettable()) hint = hint.copy().append(" ").append(Texts.text("customize.server_settable"));
             if (overlap != null) hint = hint.copy().append(" ").append(Component.translatable(Texts.key("customize.overlap"), overlap));
             return Why.hint(hint, Why.look(setting));
         }

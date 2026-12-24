@@ -127,9 +127,9 @@ public final class GamesPage extends Frame {
                     add(new Binding(Games.game(known, group.getFirst(), null), Games.base(Games.era(group))));
                     continue;
                 }
-                add(new FamilyRow(known, of, group));
-                if (opened.contains(known + "/" + of.id()))
-                    for (GameContext mode : Games.modes(known, of)) add(new Binding(Games.game(known, mode, of), null).indented());
+                List<GameContext> modes = opened.contains(known + "/" + of.id()) ? Games.modes(known, of) : List.of();
+                add(new FamilyRow(known, of, group, modes.size()));
+                for (GameContext mode : modes) add(new Binding(Games.game(known, mode, of), null).indented());
             }
             any = true;
         }
@@ -250,6 +250,16 @@ public final class GamesPage extends Frame {
             return this;
         }
 
+        // drawn on its family's panel
+        @Override
+        boolean card() { return indent == 0; }
+
+        @Override
+        void draw(Ui ui, boolean hovered) {
+            if (indent > 0 && hovered) ui.box(x + 18, y, w - 18, height(), Theme.rowHover());
+            super.draw(ui, hovered);
+        }
+
         @Override
         Component name() { return slot.what(); }
 
@@ -269,9 +279,12 @@ public final class GamesPage extends Frame {
         private final Controls.Select select;
         private final Widget fold;
 
-        FamilyRow(String server, GameContext.Family family, List<GameContext> group) {
+        private final int modes;
+
+        FamilyRow(String server, GameContext.Family family, List<GameContext> group, int modes) {
             this.family = family;
             this.group = group;
+            this.modes = modes;
             key = server + "/" + family.id();
             Games.Slot every = Games.every(server, family);
             Controls.Select[] self = new Controls.Select[1];
@@ -310,7 +323,17 @@ public final class GamesPage extends Frame {
         }
 
         @Override
+        boolean card() { return false; }
+
+        @Override
+        int extent() { return height() + modes * (height() + GAP); }
+
+        @Override
         void draw(Ui ui, boolean hovered) {
+            int whole = extent();
+            ui.box(x, y, w, whole, Theme.row());
+            if (hovered) ui.box(x, y, w, height(), Theme.rowHover());
+            if (modes > 0) ui.fill(x + 10, y + height() + 2, x + 11, y + whole - 6, Theme.edge());
             ui.icon(opened.contains(key) ? Ui.Icon.DOWN : Ui.Icon.RIGHT, x + 7, y + 6, hovered ? Theme.TEXT : Theme.MUTED, 1);
             super.draw(ui, hovered);
         }

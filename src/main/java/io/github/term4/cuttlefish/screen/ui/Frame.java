@@ -39,7 +39,7 @@ public abstract class Frame extends Screen {
     private final List<Nav> nav = new ArrayList<>();
     private final List<AbstractWidget> head = new ArrayList<>();
     private final List<AbstractWidget> foot = new ArrayList<>();
-    private int navTop, serverCaption;
+    private int looksCaption, serverCaption, generalCaption;
     // eased toward target each frame
     private double scroll, target;
     private long lastFrame;
@@ -152,33 +152,41 @@ public abstract class Frame extends Screen {
                     closeOverlay();
                     if (!open) overlay = profiles();
                 }, true)));
+        nav.add(addWidget(new Nav(Ui.Icon.GAMES, () -> Texts.text("bindings.tab"), null, GamesPage.KEY, () -> go(new GamesPage(before)), false)));
+        List<Setting.Group> looks = new ArrayList<>(), general = new ArrayList<>();
         for (Setting.Group group : Setting.Group.values()) {
-            if (group == Setting.Group.MECHANICS || group == Setting.Group.INTERFACE) continue;
-            nav.add(addWidget(new Nav(icon(group), () -> Texts.group(group), null, group, () -> go(new LooksPage(before, group)), false)));
+            if (group == Setting.Group.MECHANICS) continue;
+            (inProfiles(group) ? looks : general).add(group);
         }
+        for (Setting.Group group : looks) nav.add(addWidget(page(group)));
         nav.add(addWidget(new Nav(Ui.Icon.RULES, () -> Texts.text("rules.tab"), () -> Link.listed().size(), RulesPage.KEY,
                 () -> go(new RulesPage(before)), false)));
-        nav.add(addWidget(new Nav(Ui.Icon.GAMES, () -> Texts.text("bindings.tab"), null, GamesPage.KEY, () -> go(new GamesPage(before)), false)));
-        nav.add(addWidget(new Nav(Ui.Icon.INTERFACE, () -> Texts.group(Setting.Group.INTERFACE), null, Setting.Group.INTERFACE,
-                () -> go(new LooksPage(before, Setting.Group.INTERFACE)), false)));
+        for (Setting.Group group : general) nav.add(addWidget(page(group)));
 
-        int x = wx + 5, w = SIDE - 10;
+        int x = wx + 5, w = SIDE - 10, items = nav.size() - 1;
         nav.getFirst().setRectangle(w, 18, x, wy + 32);
-        navTop = wy + 58;
-        int items = nav.size() - 2, start = navTop + 12, room = wy + wh - 6 - 18 - 8 - start - 16;
-        int itemHeight = Math.clamp(room / items, 13, 18);
-        int y = start;
-        for (int i = 1; i < nav.size() - 1; i++) {
-            if (nav.get(i).key == RulesPage.KEY) {
-                y += 5;
-                serverCaption = y + 1;
-                y += 11;
-            }
-            nav.get(i).setRectangle(w, itemHeight, x, y);
-            y += itemHeight;
-        }
-        nav.getLast().setRectangle(w, Math.max(itemHeight, 16), x, wy + wh - 6 - Math.max(itemHeight, 16));
+        int top = wy + 53, bottom = wy + wh - 6;
+        int itemHeight = Math.clamp((bottom - top - 3 * CAPTION) / items, 13, 18);
+        int y = top;
+        nav.get(1).setRectangle(w, itemHeight, x, y);
+        y += itemHeight;
+        looksCaption = y + 6;
+        y += CAPTION;
+        for (int i = 2; i < 2 + looks.size(); i++, y += itemHeight) nav.get(i).setRectangle(w, itemHeight, x, y);
+        serverCaption = y + 6;
+        y += CAPTION;
+        nav.get(2 + looks.size()).setRectangle(w, itemHeight, x, y);
+        y = bottom - general.size() * itemHeight;
+        generalCaption = y - CAPTION + 6;
+        for (int i = nav.size() - general.size(); i < nav.size(); i++, y += itemHeight) nav.get(i).setRectangle(w, itemHeight, x, y);
     }
+
+    private static final int CAPTION = 17;
+
+    /** Whether a page's settings are saved to the profile, rather than the same in every one. */
+    static boolean inProfiles(Setting.Group group) { return group.settings().stream().anyMatch(Setting::look); }
+
+    private Nav page(Setting.Group group) { return new Nav(icon(group), () -> Texts.group(group), null, group, () -> go(new LooksPage(before, group)), false); }
 
     private static Ui.Icon icon(Setting.Group group) {
         return switch (group) {
@@ -258,19 +266,22 @@ public abstract class Frame extends Screen {
         ui.icon(Ui.Icon.LOGO, wx + 9, wy + 7, Theme.accent(), 1);
         ui.text(Cuttlefish.NAME, wx + 21, wy + 7, Theme.TEXT);
         ui.text(caption(Texts.text("ui.profile")), wx + 8, wy + 22, Theme.FAINT);
-        ui.text(caption(Texts.text("ui.looks")), wx + 8, navTop + 1, Theme.FAINT);
+        ui.text(caption(Texts.text("ui.looks")), wx + 8, looksCaption, Theme.FAINT);
         ui.text(caption(Texts.text("ui.this_server")), wx + 8, serverCaption, Theme.FAINT);
+        ui.text(caption(Texts.text("ui.general")), wx + 8, generalCaption, Theme.FAINT);
         for (Nav item : nav) ui.widget(item);
 
-        int headX = cx + (backButton != null ? 14 : 0), headRoom = Math.max(20, (head.isEmpty() ? cx + cw : head.getFirst().getX()) - headX - 4);
+        int headX = cx + (backButton != null ? 14 : 0), headRoom = Math.max(20, (head.isEmpty() ? cx + cw
+                : head.getFirst().getX() - (head.getFirst() instanceof net.minecraft.client.gui.components.EditBox ? 14 : 0)) - headX - 6);
         if (backButton != null) ui.widget(backButton);
-        Component tag = headingTag();
-        int tagWidth = tag == null ? 0 : Ui.width(tag) + 10;
-        Component heading = ui.fit(heading(), headRoom - tagWidth);
+        Component heading = ui.fit(heading(), headRoom);
         ui.text(heading, headX, wy + 8, Theme.TEXT);
-        if (tag != null) {
+        Component tag = headingTag();
+        int tagRoom = headRoom - Ui.width(heading) - 12;
+        if (tag != null && tagRoom >= 40) {
+            tag = ui.fit(tag, tagRoom);
             int tx = headX + Ui.width(heading) + 6;
-            ui.box(tx, wy + 6, tagWidth - 4, 12, Theme.well());
+            ui.box(tx, wy + 6, Ui.width(tag) + 6, 12, Theme.well());
             ui.text(tag, tx + 3, wy + 8, Theme.MUTED);
         }
         for (AbstractWidget widget : head) {
@@ -283,7 +294,7 @@ public abstract class Frame extends Screen {
         ui.graphics.pose().pushMatrix();
         ui.graphics.pose().translate(0, (float) -(scroll - Math.floor(scroll)));
         for (Row row : rows) {
-            if (row.y + row.height() <= cy || row.y >= cy + ch) continue;
+            if (row.y + row.extent() <= cy || row.y >= cy + ch) continue;
             boolean over = ui.over(row.x, row.y, row.w, row.height()) && ui.mouseY >= cy && ui.mouseY < cy + ch;
             if (over) hovered = row;
             if (row.card()) ui.box(row.x, row.y, row.w, row.height(), over && row.hoverable() ? Theme.rowHover() : Theme.row());
@@ -438,6 +449,9 @@ public abstract class Frame extends Screen {
         int x, y, w;
 
         abstract int height();
+
+        /** How far down it draws, when more than its own height. */
+        int extent() { return height(); }
 
         List<? extends AbstractWidget> widgets() { return List.of(); }
 
