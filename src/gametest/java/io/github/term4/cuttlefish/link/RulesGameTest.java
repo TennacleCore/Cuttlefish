@@ -55,6 +55,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.runOnClient(client -> {
             Setting.MENU_STYLE.set("vanilla");
             Setting.SWITCH_TOASTS.set("true");
+            Setting.SERVER_LOOKS.set("true");
         });
         TestServer.listen();
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -419,9 +420,14 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.runOnClient(client -> Setting.ATTACK_INDICATOR.set("server"));
         context.runOnClient(client -> client.options.attackIndicator().set(AttackIndicatorStatus.CROSSHAIR));
         java.awt.image.BufferedImage shown = indicatorShot("shown");
+        context.runOnClient(client -> Setting.SERVER_LOOKS.set("false"));
         rules("attack_indicator_off");
+        java.awt.image.BufferedImage refused = indicatorShot("refused");
+        context.runOnClient(client -> client.player.connection.sendCommand("cf set server_looks true"));
+        context.waitTicks(5);
         java.awt.image.BufferedImage hidden = indicatorShot("hidden");
         rules();
+        atMost("server looks not allowed", 7, changed(shown, refused));
         atLeast("attack_indicator_off hides it", 8, changed(shown, hidden));
     }
 

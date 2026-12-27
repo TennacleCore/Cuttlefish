@@ -70,6 +70,8 @@ public final class Link {
     private static @Nullable Want last;
     /** The server's profiles arrived for the first time: named in chat once the world is up. */
     private static volatile boolean showList;
+    private static volatile boolean askLooks, looksAsked;
+    private static final String LOOKS = "looks", ALLOW = "allow";
 
     private Link() {}
 
@@ -104,6 +106,7 @@ public final class Link {
             greeted = false;
             last = null;
             showList = false;
+            askLooks = looksAsked = false;
             Rule.set(Map.of());
             Bindings.unpin();
             Profiles.list(List.of());
@@ -116,6 +119,7 @@ public final class Link {
         greeted = false;
         last = null;
         showList = false;
+        askLooks = looksAsked = false;
         apply(Map.of());
         Bindings.unpin();
         Profiles.list(List.of());
@@ -167,17 +171,48 @@ public final class Link {
         //?} else {
         /*boolean free = client.screen == null;
         *///?}
-        if (!showList || client.player == null || !free) return;
+        if (client.player == null || !free) return;
+        if (askLooks) {
+            askLooks = false;
+            looksAsked = true;
+            if (Picks.get(server(), LOOKS, ALLOW) == null) say(client, Texts.text("server_looks.ask.chat").copy()
+                    .append(" ").append(choice("server_looks.ask.allow", "true"))
+                    .append(" ").append(choice("server_looks.ask.deny", "false")));
+        }
+        if (!showList) return;
         showList = false;
         String names = Profiles.listed().stream().map(ServerProfiles.Listed::name).collect(java.util.stream.Collectors.joining(", "));
         Component line = Component.translatable(Texts.key("bindings.listed.chat"), names)
                 .append(" ").append(Texts.text("bindings.listed.open").copy().withStyle(style -> style.withColor(ChatFormatting.AQUA)
                         .withClickEvent(new ClickEvent.RunCommand("/cf games"))));
+        say(client, line);
+    }
+
+    private static Component choice(String key, String value) {
+        return Component.literal("[").append(Texts.text(key)).append("]").withStyle(style -> style.withColor(ChatFormatting.AQUA)
+                .withClickEvent(new ClickEvent.RunCommand("/cf set " + Setting.SERVER_LOOKS.id() + " " + value))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Texts.text(key + ".hint"))));
+    }
+
+    private static void say(Minecraft client, Component line) {
+        if (client.player == null) return;
         //? if >=26.1 {
         client.player.sendSystemMessage(line);
         //?} else {
         /*client.player.displayClientMessage(line, false);
         *///?}
+    }
+
+    /** The player's answer for this server; false until they give one. */
+    public static boolean looksAllowed() {
+        Double allowed = Picks.get(server(), LOOKS, ALLOW);
+        return allowed != null && allowed == 1;
+    }
+
+    public static void allowLooks(boolean allow) {
+        Picks.set(server(), LOOKS, ALLOW, allow ? 1 : 0);
+        askLooks = false;
+        refusalChanged();
     }
 
     private static void obey(Want want) {
@@ -186,8 +221,9 @@ public final class Link {
         want.rules().forEach((id, values) -> {
             Rule rule = Rule.byId(id);
             if (rule == null || !rule.visual()) return;
-            if (Setting.SERVER_LOOKS.on()) rules.put(id, values);
+            if (looksAllowed()) rules.put(id, values);
             else rules.remove(id);
+            if (!looksAsked && Picks.get(server(), LOOKS, ALLOW) == null) askLooks = true;
         });
         apply(Picks.apply(server(), rules, want.choices(), want.required()));
         if (!ClientPlayNetworking.canSend(ACK)) return;

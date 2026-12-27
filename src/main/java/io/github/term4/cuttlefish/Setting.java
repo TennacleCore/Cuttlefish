@@ -26,8 +26,8 @@ public enum Setting {
 
     /** Off plays as vanilla, and a server may keep the player out of a game that needs its rules. */
     SERVER_RULES("true", "false"),
-    /** Off keeps a server from setting the looks left on "server". */
-    SERVER_LOOKS("true", "false"),
+    /** Whether a server sets the looks left on "server": the answer for the server joined, asked in chat, off until then. */
+    SERVER_LOOKS("false", "true"),
     /** A toast when a game switches the profile, and when it switches back. */
     SWITCH_TOASTS("true", "false"),
     /** Cuttlefish's own menus, or vanilla's buttons and lists. */
@@ -265,6 +265,7 @@ public enum Setting {
     public double number() { return Double.parseDouble(value()); }
 
     public String value() {
+        if (this == SERVER_LOOKS) return String.valueOf(Link.looksAllowed());
         Map<Setting, String> shown = preview;
         if (shown != null) {
             String v = shown.get(this);
@@ -281,10 +282,14 @@ public enum Setting {
     }
 
     private boolean change(String value) {
+        if (this == SERVER_LOOKS) {
+            Link.allowLooks(value.equals("true"));
+            return false;
+        }
         if (range != null) value = range.snap(Double.parseDouble(value));
         if (value.equals(this.value)) return false;
         this.value = value;
-        if (this == SERVER_RULES || this == SERVER_LOOKS || Rule.lookedBy(this)) Link.refusalChanged();
+        if (this == SERVER_RULES || Rule.lookedBy(this)) Link.refusalChanged();
         for (Consumer<Setting> watcher : watchers) watcher.accept(this);
         return true;
     }

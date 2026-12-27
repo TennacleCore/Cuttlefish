@@ -35,6 +35,7 @@ public abstract class Checks {
     public final void run(ClientGameTestContext context, TestSingleplayerContext world) {
         this.context = context;
         this.world = world;
+        context.runOnClient(client -> io.github.term4.cuttlefish.Setting.SERVER_LOOKS.set("true"));
         run();
         rules();
     }
