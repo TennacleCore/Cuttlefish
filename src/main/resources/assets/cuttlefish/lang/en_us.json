@@ -372,7 +372,6 @@
   "cuttlefish.ui.overview": "Overview",
   "cuttlefish.ui.overview.hint": "Pick a version for each page, or open one to set its looks one by one.",
   "cuttlefish.ui.era.page": "Whole Page",
-  "cuttlefish.ui.switch.hint": "On: %s. %s %s",
   "cuttlefish.ui.era.all": "All %s",
   "cuttlefish.ui.era.mixed": "Mixed",
   "cuttlefish.ui.era.hint": "Sets every look on the page as that version had it.",

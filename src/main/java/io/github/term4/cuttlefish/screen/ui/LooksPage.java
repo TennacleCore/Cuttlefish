@@ -297,8 +297,6 @@ public final class LooksPage extends Frame {
         private final Widget control;
         private final Widget.IconButton reset;
         private final @Nullable String overlap;
-        /** For a two-way look: the option the switch turns on. */
-        private final @Nullable String other;
 
         Line(Setting setting) {
             this.setting = setting;
@@ -306,8 +304,6 @@ public final class LooksPage extends Frame {
             Setting.Range range = setting.range();
             List<String> order = range != null ? List.of() : SettingsScreen.order(setting);
             options = order;
-            other = options.size() == 2 && options.contains("modern") && !setting.options().contains("server")
-                    ? options.get(options.get(0).equals("modern") ? 1 : 0) : null;
             if (range != null) {
                 control = new Controls.Slider(Texts.name(setting), () -> (setting.number() - range.min()) / (range.max() - range.min()),
                         v -> Profiles.edit(setting, String.valueOf(range.min() + v * (range.max() - range.min()))),
@@ -317,10 +313,6 @@ public final class LooksPage extends Frame {
                         () -> openOverlay(new ColorPicker(setting, Line.this.control)));
             } else if (options.equals(List.of("false", "true"))) {
                 control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
-            } else if (other != null) {
-                Controls.Switch on = new Controls.Switch(Texts.name(setting), () -> setting.value().equals(other), set -> Profiles.edit(setting, set ? other : "modern"));
-                on.color = Theme.era(other, -1);
-                control = on;
             } else {
                 Controls.Choices choices = new Controls.Choices(options.stream().map(o -> SettingsScreen.segmentName(setting, o)).toList(),
                         this::chosen, this::choose).kept(setting);
@@ -389,7 +381,6 @@ public final class LooksPage extends Frame {
                 int i = choices.at(ui.mouseX);
                 if (i >= 0) hint = Texts.hint(setting, options.get(i));
             }
-            if (other != null) hint = Component.translatable(Texts.key("ui.switch.hint"), SettingsScreen.segmentName(setting, other), hint, Texts.hint(setting, other));
             if (serverSettable()) hint = hint.copy().append(" ").append(Texts.text("customize.server_settable"));
             if (overlap != null) hint = hint.copy().append(" ").append(Component.translatable(Texts.key("customize.overlap"), overlap));
             return Why.hint(hint, Why.look(setting));
