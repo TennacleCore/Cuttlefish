@@ -36,10 +36,12 @@ public final class Theme {
         };
     }
 
-    /** What the server set: purple, or gold when the accent is purple. */
+    /** What the server set. */
     public static int server() {
-        int a = accent(), r = a >> 16 & 0xFF, g = a >> 8 & 0xFF, b = a & 0xFF;
-        return b > g && r > g ? 0xFFF2B24C : 0xFF9D7FF0;
+        int picked = accent(Setting.SERVER_COLOR.value());
+        // never the accent, or the server's marks read as the player's own
+        if (picked != accent()) return picked;
+        return picked == accent("purple") ? 0xFFF2B24C : accent("purple");
     }
 
     /** In GUI units. */
