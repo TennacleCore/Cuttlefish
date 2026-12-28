@@ -92,6 +92,8 @@ public enum Rule {
     PICK_MARGIN(Map.of("margin", 0.1)),
     /** Every player's standing box and eye; a 1.8 sneak keeps the width. */
     PLAYER_BOX(Map.of("width", 0.6, "height", 1.8, "eye", 1.62)),
+    /** The server sends the placer its place sound. Offered, never set: {@link Setting#PLACE_SOUND} alone takes it. */
+    SERVER_PLACE_SOUND(Setting.PLACE_SOUND),
     SNEAK_EDGE(Map.of("drop", 1.0)),
     SPRINT_ITEM_USE,
     SPRINT_OFF,
@@ -135,6 +137,11 @@ public enum Rule {
 
     public @Nullable Setting look() { return look; }
 
+    /** The player's alone: off the rules page and out of refusals, on wherever the server offers it and the look asks. */
+    public boolean own() { return this == SERVER_PLACE_SOUND; }
+
+    boolean taken() { return look != null && look.value().equals("1.8"); }
+
     public static boolean lookedBy(Setting setting) {
         for (Rule rule : values()) if (rule.look == setting) return true;
         return false;
@@ -167,7 +174,7 @@ public enum Rule {
             case LEGACY_ATTACK, MISS_PENALTY, EXPLOSION_PUSH, VELOCITY_SHORTS, PICK_MARGIN, PLAYER_BOX, LEGACY_HOOK_PHYSICS, ENTITY_PUSH_OFF -> Topic.COMBAT;
             case LEGACY_INTERPOLATION, LEGACY_MOVE_PACKETS -> Topic.NETWORK;
             case ARMOR_SWAP_OFF, DROP_SWING_OFF, ENTITY_USE_SWING_OFF, LEFT_CLICK_ITEM_USE, LEGACY_BLOCKS, LEGACY_DROP, LEGACY_FIRE_CHARGE,
-                 LEGACY_ITEM_USE, LEGACY_MINING, LEGACY_PLACEMENT, MINING_ITEM_USE, MODERN_USES_OFF, OFFHAND_OFF, SPRINT_ITEM_USE,
+                 LEGACY_ITEM_USE, LEGACY_MINING, LEGACY_PLACEMENT, MINING_ITEM_USE, MODERN_USES_OFF, OFFHAND_OFF, SERVER_PLACE_SOUND, SPRINT_ITEM_USE,
                  THROW_SWING_OFF, WATERLOGGING_OFF, ZERO_COUNTS -> Topic.ITEMS;
             case AUTO_SNEAK_OFF, BED_BOUNCE_OFF, BUBBLE_COLUMN_OFF, CRAWL_POSE_OFF, GLIDE_OFF, GLIDE_POSE_OFF, HONEY_OFF, LEGACY_CLIMBING,
                  LEGACY_COLLISION, LEGACY_FLIGHT, LEGACY_FLUIDS, LEGACY_FRICTION, LEGACY_INPUT, LEGACY_JUMP, LEGACY_MOMENTUM, LEGACY_SLIME,
@@ -193,6 +200,18 @@ public enum Rule {
     public static List<String> ids() { return Arrays.stream(values()).map(Rule::id).toList(); }
 
     public static List<String> active() { return Arrays.stream(values()).filter(Rule::on).map(Rule::id).toList(); }
+
+    /** {@code rules} with each own rule kept only where offered and taken. */
+    public static Map<String, Map<String, Double>> taking(Map<String, Map<String, Double>> rules, Map<String, Map<String, Double>> offered) {
+        Map<String, Map<String, Double>> out = new java.util.LinkedHashMap<>(rules);
+        for (Rule rule : values()) {
+            if (!rule.own()) continue;
+            Map<String, Double> values = offered.get(rule.id);
+            if (values != null && rule.taken()) out.put(rule.id, values);
+            else out.remove(rule.id);
+        }
+        return out;
+    }
 
     /** Turns on exactly these, skipping ids and keys this version does not know. Returns what changed. */
     public static Set<Rule> set(Map<String, Map<String, Double>> wanted) {

@@ -6,6 +6,7 @@ import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.check.ScreenChecks;
+import io.github.term4.cuttlefish.rule.Picks;
 import io.github.term4.cuttlefish.api.CuttlefishApi;
 import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Bindings;
@@ -75,6 +76,8 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             explosionPush();
             fireCharge();
             indicator();
+            placeSound();
+            looksPrompt();
             bindings();
             offer();
             rules(Rule.ids().toArray(String[]::new));
@@ -190,7 +193,8 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.setScreen(() -> new RulesScreen(null));
         context.waitForScreen(RulesScreen.class);
         context.waitTicks(2);
-        equal("a button per rule but hud_bars_off, on the HUD page", (long) Rule.values().length - 1,
+        equal("a button per rule but hud_bars_off, on the HUD page, and the player's own",
+                java.util.Arrays.stream(Rule.values()).filter(rule -> !rule.own()).count() - 1,
                 context.computeOnClient(client -> ScreenChecks.buttons(ScreenChecks.screen(client)).count()));
         context.takeScreenshot("rules-singleplayer");
         context.setScreen(() -> null);
@@ -429,6 +433,34 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         rules();
         atMost("server looks not allowed", 7, changed(shown, refused));
         atLeast("attack_indicator_off hides it", 8, changed(shown, hidden));
+    }
+
+    private void looksPrompt() {
+        context.runOnClient(client -> Picks.clear(Link.server(), Link.LOOKS, Link.ALLOW));
+        rules("attack_indicator_off");
+        context.waitForScreen(net.minecraft.client.gui.screens.ConfirmScreen.class);
+        context.takeScreenshot("server-looks-prompt");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Allow"), "Allow");
+        context.waitTicks(3);
+        equal("allowed from the prompt", true, context.computeOnClient(client -> Link.looksAllowed()));
+        equal("the prompt closes", true, context.computeOnClient(client -> ScreenChecks.screen(client) == null));
+        rules();
+    }
+
+    private void placeSound() {
+        context.runOnClient(client -> Setting.PLACE_SOUND.set("modern"));
+        rules("server_place_sound");
+        equal("offered, not taken", List.of(), TestServer.acked);
+        context.runOnClient(client -> Setting.PLACE_SOUND.set("1.8"));
+        context.waitTicks(5);
+        equal("taken by the look", List.of("server_place_sound"), TestServer.acked);
+        choose("false");
+        equal("refusing rules keeps it", List.of("server_place_sound"), TestServer.acked);
+        equal("nothing held", false, context.computeOnClient(client -> Link.held()));
+        choose("true");
+        rules();
+        equal("not offered, not taken", false, Rule.SERVER_PLACE_SOUND.on());
+        context.runOnClient(client -> Setting.PLACE_SOUND.set("modern"));
     }
 
     private java.awt.image.BufferedImage indicatorShot(String name) {

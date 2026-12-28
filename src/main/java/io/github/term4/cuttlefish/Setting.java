@@ -103,6 +103,10 @@ public enum Setting {
     FAST_GRASS("false", "true"),
     /** Modern blends each block pixel's edge, so it glides as the view turns. 1.7 matches 1.8 here. */
     BLOCK_TEXTURES("modern", "1.8"),
+    /** 1.8 hears its own placing from the server; one that doesn't send it keeps the modern sound. 1.7 matches 1.8 here. */
+    PLACE_SOUND("modern", "1.8"),
+    /** 1.8 builds every block changed near the camera within the frame; modern follows the Chunk Builder option. */
+    BLOCK_UPDATES("modern", "1.8"),
     /** Item name colors. 1.7 matches 1.8 here. */
     RARITY("modern", "1.8"),
     /** 1.7 matches 1.8 here. */
@@ -220,7 +224,7 @@ public enum Setting {
         CAMERA(SNEAK_CAMERA, HURT_TILT, Setting.CAMERA, CROSSHAIR, MINIMAL_BOB),
         PLAYERS(HEAD_TURN, BODY_TURN, SNEAK_POSE, OWN_SNEAK, HURT_TINT, BOW_ARM, DEATH_LIMBS, DEATH_TOPPLE, CRIT_PARTICLES, CAPE,
                 NAME_TAGS, HITBOXES, ALWAYS_SHARP),
-        WORLD(FOG, WATER, SKY, CLOUDS, LIGHTMAP, SHADING, BLOCK_TEXTURES, OUTLINE, CRACKS, FLAMES, DROPPED_ITEMS, POTION_COLORS, IMPACT_PARTICLES,
+        WORLD(FOG, WATER, SKY, CLOUDS, LIGHTMAP, SHADING, BLOCK_TEXTURES, BLOCK_UPDATES, PLACE_SOUND, OUTLINE, CRACKS, FLAMES, DROPPED_ITEMS, POTION_COLORS, IMPACT_PARTICLES,
                 ROTATIONS, FAST_GRASS, SMOOTH_PARTICLES),
         HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, COMMAND_HINTS, TEXT, DEBUG_SCREEN, TOASTS),
         MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, WIDGETS),

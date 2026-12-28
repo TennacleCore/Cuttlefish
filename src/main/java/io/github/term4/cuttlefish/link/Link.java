@@ -26,6 +26,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -44,6 +45,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents
 *///?}
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +73,7 @@ public final class Link {
     /** The server's profiles arrived for the first time: named in chat once the world is up. */
     private static volatile boolean showList;
     private static volatile boolean askLooks, looksAsked;
-    private static final String LOOKS = "looks", ALLOW = "allow";
+    static final String LOOKS = "looks", ALLOW = "allow";
 
     private Link() {}
 
@@ -175,9 +177,10 @@ public final class Link {
         if (askLooks) {
             askLooks = false;
             looksAsked = true;
-            if (Picks.get(server(), LOOKS, ALLOW) == null) say(client, Texts.text("server_looks.ask.chat").copy()
-                    .append(" ").append(choice("server_looks.ask.allow", "true"))
-                    .append(" ").append(choice("server_looks.ask.deny", "false")));
+            if (Picks.get(server(), LOOKS, ALLOW) == null) SettingsScreen.open(new ConfirmScreen(allow -> {
+                allowLooks(allow);
+                SettingsScreen.open(null);
+            }, Texts.text("server_looks.ask"), Texts.text("server_looks.ask.detail"), Texts.text("server_looks.ask.allow"), Texts.text("server_looks.ask.deny")));
         }
         if (!showList) return;
         showList = false;
@@ -186,12 +189,6 @@ public final class Link {
                 .append(" ").append(Texts.text("bindings.listed.open").copy().withStyle(style -> style.withColor(ChatFormatting.AQUA)
                         .withClickEvent(new ClickEvent.RunCommand("/cf games"))));
         say(client, line);
-    }
-
-    private static Component choice(String key, String value) {
-        return Component.literal("[").append(Texts.text(key)).append("]").withStyle(style -> style.withColor(ChatFormatting.AQUA)
-                .withClickEvent(new ClickEvent.RunCommand("/cf set " + Setting.SERVER_LOOKS.id() + " " + value))
-                .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Texts.text(key + ".hint"))));
     }
 
     private static void say(Minecraft client, Component line) {
@@ -225,7 +222,7 @@ public final class Link {
             else rules.remove(id);
             if (!looksAsked && Picks.get(server(), LOOKS, ALLOW) == null) askLooks = true;
         });
-        apply(Picks.apply(server(), rules, want.choices(), want.required()));
+        apply(Picks.apply(server(), Rule.taking(rules, want.rules()), want.choices(), want.required()));
         if (!ClientPlayNetworking.canSend(ACK)) return;
         // a visual rule is done when it shows, by the server's word or the player's own look
         List<String> applied = new ArrayList<>();
@@ -246,6 +243,7 @@ public final class Link {
     private static Map<String, Map<String, List<Double>>> ownChoices() {
         Map<String, Map<String, List<Double>>> choices = new LinkedHashMap<>();
         for (Rule rule : Rule.values()) {
+            if (rule.own()) continue;
             Map<String, List<Double>> keys = new LinkedHashMap<>();
             keys.put(Picks.ON, List.of(0.0, 1.0));
             if (rule == Rule.LEGACY_SNEAK_HEIGHT) keys.put("ease", List.of(0.0, 0.4));
@@ -256,7 +254,7 @@ public final class Link {
 
     private static Map<String, Map<String, Double>> own() {
         Map<String, Map<String, Double>> all = new LinkedHashMap<>();
-        for (Rule rule : Rule.values()) all.put(rule.id(), Map.of());
+        for (Rule rule : Rule.values()) if (!rule.own()) all.put(rule.id(), Map.of());
         return Picks.apply(server(), all, ownChoices(), Set.of());
     }
 
@@ -286,7 +284,7 @@ public final class Link {
     public static List<String> listed() {
         Map<String, Map<String, List<Double>>> choices = choices();
         List<String> out = new ArrayList<>();
-        for (Rule rule : Rule.values()) if (rule.on() || choices.containsKey(rule.id())) out.add(rule.id());
+        for (Rule rule : Rule.values()) if (!rule.own() && (rule.on() || choices.containsKey(rule.id()))) out.add(rule.id());
         return out;
     }
 
@@ -309,7 +307,7 @@ public final class Link {
     }
 
     /** Whether a rule the player refuses stays on until the game that needs it is over. */
-    public static boolean held() { return !local() && refuses() && !Rule.active().isEmpty(); }
+    public static boolean held() { return !local() && refuses() && Arrays.stream(Rule.values()).anyMatch(rule -> rule.on() && !rule.own()); }
 
     private static void apply(Map<String, Map<String, Double>> rules) {
         Set<Rule> changed = Rule.set(rules);

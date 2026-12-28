@@ -57,6 +57,16 @@ public final class Picks {
 
     public static synchronized void set(String server, String rule, String key, double value) {
         load().setProperty(key(server, rule, key), String.valueOf(value));
+        store();
+    }
+
+    /** As if never picked. */
+    public static synchronized void clear(String server, String rule, String key) {
+        load().remove(key(server, rule, key));
+        store();
+    }
+
+    private static void store() {
         try (Writer out = Files.newBufferedWriter(file())) {
             load().store(out, null);
         } catch (IOException e) {
