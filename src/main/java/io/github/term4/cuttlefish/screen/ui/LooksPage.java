@@ -341,14 +341,11 @@ public final class LooksPage extends Frame {
 
         private int cw;
 
-        /** The usual width, or what the choices need, short of squeezing the name. */
+        /** Choices fit their words; the name is squeezed before they are. */
         private int width() {
-            if (control instanceof Controls.Switch) return control.getWidth();
-            int base = controlWidth(w);
-            if (control instanceof Controls.Well) return control.getWidth();
-            if (!(control instanceof Controls.Choices choices)) return base;
-            int room = w - 4 - RESET - 2 - 6 - 10 - (setting.parent() != null ? 10 : 0) - Ui.width(Texts.name(setting));
-            return Math.max(base, Math.min(choices.needed(), room));
+            if (control instanceof Controls.Switch || control instanceof Controls.Well) return control.getWidth();
+            if (!(control instanceof Controls.Choices choices)) return controlWidth(w);
+            return choices.needed() + 8;
         }
 
         @Override
