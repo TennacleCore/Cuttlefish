@@ -176,7 +176,9 @@ public final class ScreenChecks extends Checks {
 
         looks(Setting.Group.INTERFACE);
         press(Setting.ACCENT, "custom");
-        equal("the custom swatch opens the picker", true, context.computeOnClient(client -> ((LooksPage) screen(client)).pickerOpen()));
+        equal("the color well opens the picker", true, context.computeOnClient(client -> ((LooksPage) screen(client)).pickerOpen()));
+        press(screen -> ((LooksPage) screen).savedSpot(2), "the picker's purple");
+        equal("a saved color", "purple", context.computeOnClient(client -> Setting.ACCENT.value()));
         context.runOnClient(client -> Setting.ACCENT.set("#e0457b"));
         context.waitTicks(2);
         context.takeScreenshot("ui-picker");

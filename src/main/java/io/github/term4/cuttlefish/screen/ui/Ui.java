@@ -92,19 +92,10 @@ public final class Ui {
         });
     }
 
-    /** Every hue around a center, from {@code in} to {@code out} GUI units from it; edges soft. */
-    void hueRing(double cx, double cy, double out, double in) {
-        inPixels(() -> {
-            double px = cx * scale, py = cy * scale, ro = out * scale, ri = in * scale;
-            for (int y = (int) Math.floor(py - ro); y < Math.ceil(py + ro); y++)
-                for (int x = (int) Math.floor(px - ro); x < Math.ceil(px + ro); x++) {
-                    double dx = x + 0.5 - px, dy = y + 0.5 - py, d = Math.sqrt(dx * dx + dy * dy);
-                    double cover = Math.clamp(ro - d + 0.5, 0, 1) * Math.clamp(d - ri + 0.5, 0, 1);
-                    if (cover <= 0.05) continue;
-                    float hue = (float) (Math.atan2(dx, -dy) / (2 * Math.PI) + 1);
-                    fill(x, y, x + 1, y + 1, Theme.fade(rgb(hue, 0.7f, 1), cover));
-                }
-        });
+    /** Black or white, whichever reads on {@code color}. */
+    static int readable(int color) {
+        int r = color >> 16 & 0xFF, g = color >> 8 & 0xFF, b = color & 0xFF;
+        return r * 299 + g * 587 + b * 114 > 150_000 ? 0xFF101216 : 0xFFFFFFFF;
     }
 
     static int rgb(float hue, float sat, float val) {
@@ -413,11 +404,6 @@ public final class Ui {
         PENCIL(p -> {
             p.line(4, 12, 12, 4, 2.6f);
             p.line(2.5f, 13.5f, 3.5f, 12.5f, 1.6f);
-        }),
-        PICKER(p -> {
-            p.line(2.5f, 13.5f, 9, 7, 2);
-            p.line(6.5f, 4.5f, 11.5f, 9.5f, 2);
-            p.dot(11.5f, 4.5f, 6);
         }),
         GRID(p -> {
             for (float gx : new float[] {1.5f, 9}) for (float gy : new float[] {1.5f, 9}) p.rect(gx, gy, 5.5f, 5.5f, 1.5f);

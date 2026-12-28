@@ -69,6 +69,9 @@ public abstract class Frame extends Screen {
 
     public boolean pickerOpen() { return overlay instanceof ColorPicker; }
 
+    /** The middle of the open picker's saved color {@code i}, or null. */
+    public int @Nullable [] savedSpot(int i) { return overlay instanceof ColorPicker picker ? picker.saved(i) : null; }
+
     /** Called where the menus open from outside them. */
     public static void begin() {
         session = Profiles.mark();
@@ -644,10 +647,10 @@ public abstract class Frame extends Screen {
         abstract void draw(Ui ui);
     }
 
-    /** Any color: saturation and brightness in the square, hue on the bar, or typed as hex. */
+    /** The saved colors on top; any other: saturation and brightness in the square, hue on the bar, or typed as hex. */
     final class ColorPicker extends Overlay {
 
-        private static final int SQUARE = 104, TALL = 58, BAR = 9;
+        private static final int SQUARE = 104, TALL = 58, BAR = 9, SAVED = 12;
 
         private final Setting setting;
         private final AbstractWidget under;
@@ -662,15 +665,12 @@ public abstract class Frame extends Screen {
             this.setting = setting;
             this.under = under;
             w = 6 + SQUARE + 5 + BAR + 6;
-            h = 6 + TALL + 6 + 14 + 6;
+            h = 6 + SAVED + 6 + TALL + 6 + 14 + 6;
             x = Math.min(under.getX() + under.getWidth() - w, wx + ww - 6 - w);
             int below = under.getY() + under.getHeight() + 3;
             y = below + h <= wy + wh - 4 ? below : under.getY() - 3 - h;
-            float[] hsv = Ui.hsv(Theme.color(setting, setting.value()));
-            hue = hsv[0];
-            sat = hsv[1];
-            val = hsv[2];
-            hex = new net.minecraft.client.gui.components.EditBox(font, x + 28, y + 6 + TALL + 6 + 3, w - 34, 9, Texts.text("ui.hex"));
+            take(Theme.color(setting, setting.value()));
+            hex = new net.minecraft.client.gui.components.EditBox(font, x + 28, top() + TALL + 6 + 3, w - 34, 9, Texts.text("ui.hex"));
             hex.setBordered(false);
             hex.setMaxLength(7);
             sync();
@@ -678,16 +678,34 @@ public abstract class Frame extends Screen {
                 if (syncing) return;
                 int color = Theme.hex(text.startsWith("#") ? text : "#" + text);
                 if (color == -1) return;
-                float[] typed = Ui.hsv(color);
-                hue = typed[0];
-                sat = typed[1];
-                val = typed[2];
+                take(color);
                 setting.set(Theme.hex(color));
             });
             addWidget(hex);
         }
 
         private int color() { return Ui.rgb(hue, sat, val); }
+
+        private void take(int color) {
+            float[] hsv = Ui.hsv(color);
+            hue = hsv[0];
+            sat = hsv[1];
+            val = hsv[2];
+        }
+
+        private int top() { return y + 6 + SAVED + 6; }
+
+        /** The middle of a saved color's swatch. */
+        int[] saved(int i) {
+            int slot = (w - 12) / setting.options().size();
+            return new int[] {x + 6 + slot * i + slot / 2, y + 6 + SAVED / 2};
+        }
+
+        private int savedAt(double mx, double my) {
+            if (my < y + 6 || my >= y + 6 + SAVED) return -1;
+            for (int i = 0; i < setting.options().size(); i++) if (Math.abs(mx - saved(i)[0]) <= SAVED / 2.0) return i;
+            return -1;
+        }
 
         @Override
         int[] bounds() { return new int[] {x, y, w, h}; }
@@ -721,8 +739,16 @@ public abstract class Frame extends Screen {
                 hex.mouseClicked(event, doubled);
                 return;
             }
-            if (mx >= x + 6 && mx < x + 6 + SQUARE && my >= y + 6 && my < y + 6 + TALL) dragging = 1;
-            else if (mx >= x + w - 6 - BAR && mx < x + w - 6 && my >= y + 6 && my < y + 6 + TALL) dragging = 2;
+            int pick = savedAt(mx, my);
+            if (pick >= 0) {
+                String name = setting.options().get(pick);
+                setting.set(name);
+                take(Theme.color(setting, name));
+                sync();
+                return;
+            }
+            if (mx >= x + 6 && mx < x + 6 + SQUARE && my >= top() && my < top() + TALL) dragging = 1;
+            else if (mx >= x + w - 6 - BAR && mx < x + w - 6 && my >= top() && my < top() + TALL) dragging = 2;
             else return;
             drag(mx, my);
         }
@@ -730,7 +756,7 @@ public abstract class Frame extends Screen {
         @Override
         void drag(double mouseX, double mouseY) {
             if (dragging == 0) return;
-            float down = (float) Math.clamp((mouseY - y - 6) / (TALL - 1), 0.0, 1.0);
+            float down = (float) Math.clamp((mouseY - top()) / (TALL - 1), 0.0, 1.0);
             if (dragging == 1) {
                 sat = (float) Math.clamp((mouseX - x - 6) / (SQUARE - 1), 0.0, 1.0);
                 val = 1 - down;
@@ -755,7 +781,16 @@ public abstract class Frame extends Screen {
             ui.box(x + 1, y + 2, w, h, 0x50000000);
             ui.box(x, y, w, h, Theme.popup());
             ui.border(x, y, w, h, Theme.edge());
-            int sx = x + 6, sy = y + 6, bx = x + w - 6 - BAR;
+            List<String> saved = setting.options();
+            int over = savedAt(ui.mouseX, ui.mouseY);
+            for (int i = 0; i < saved.size(); i++) {
+                int[] at = saved(i);
+                if (saved.get(i).equals(setting.value())) ui.box(at[0] - 6, at[1] - 6, 12, 12, 6, Theme.TEXT);
+                else if (i == over) ui.box(at[0] - 6, at[1] - 6, 12, 12, 6, Theme.rowHover());
+                ui.box(at[0] - 4, at[1] - 4, 8, 8, 4, Theme.color(setting, saved.get(i)));
+                ui.border(at[0] - 4, at[1] - 4, 8, 8, 4, 0x40FFFFFF);
+            }
+            int sx = x + 6, sy = top(), bx = x + w - 6 - BAR;
             ui.shades(sx, sy, SQUARE, TALL, hue);
             ui.hues(bx, sy, BAR, TALL);
             int px = sx + Math.round(sat * (SQUARE - 1)), py = sy + Math.round((1 - val) * (TALL - 1));

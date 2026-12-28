@@ -286,7 +286,6 @@ public final class LooksPage extends Frame {
     // ---- rows
 
     private static final int RESET = 14;
-    private static final String CUSTOM = "custom";
 
     private static int controlWidth(int w) { return Math.clamp(w - 170, 96, 210); }
 
@@ -306,10 +305,6 @@ public final class LooksPage extends Frame {
             overlap = Overlaps.by(setting);
             Setting.Range range = setting.range();
             List<String> order = range != null ? List.of() : SettingsScreen.order(setting);
-            if (setting.colors()) {
-                order = new ArrayList<>(order);
-                order.add(CUSTOM);
-            }
             options = order;
             other = options.size() == 2 && options.contains("modern") && !setting.options().contains("server")
                     ? options.get(options.get(0).equals("modern") ? 1 : 0) : null;
@@ -317,6 +312,9 @@ public final class LooksPage extends Frame {
                 control = new Controls.Slider(Texts.name(setting), () -> (setting.number() - range.min()) / (range.max() - range.min()),
                         v -> Profiles.edit(setting, String.valueOf(range.min() + v * (range.max() - range.min()))),
                         setting == Setting.OPACITY ? () -> Math.round(setting.number() * 100) + "%" : setting::value);
+            } else if (setting.colors()) {
+                control = new Controls.Well(Texts.name(setting), () -> Theme.color(setting, setting.value()), () -> colorName(setting.value()),
+                        () -> openOverlay(new ColorPicker(setting, Line.this.control)));
             } else if (options.equals(List.of("false", "true"))) {
                 control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
             } else if (other != null) {
@@ -326,10 +324,7 @@ public final class LooksPage extends Frame {
             } else {
                 Controls.Choices choices = new Controls.Choices(options.stream().map(o -> SettingsScreen.segmentName(setting, o)).toList(),
                         this::chosen, this::choose).kept(setting);
-                if (setting.colors()) {
-                    choices.colors = new int[options.size()];
-                    choices.custom = true;
-                } else choices.fills = Theme.fills(options);
+                choices.fills = Theme.fills(options);
                 control = choices;
             }
             reset = new Widget.IconButton(Ui.Icon.RESET, Texts.text("customize.revert"), () -> Profiles.edit(setting, session.value(setting)));
@@ -338,14 +333,10 @@ public final class LooksPage extends Frame {
 
         private boolean serverSettable() { return setting.options().contains("server"); }
 
-        private int chosen() {
-            int i = options.indexOf(setting.value());
-            return i < 0 && setting.colors() ? options.size() - 1 : i;
-        }
+        private int chosen() { return options.indexOf(setting.value()); }
 
         private void choose(int i) {
-            if (options.get(i).equals(CUSTOM)) openOverlay(new ColorPicker(setting, control));
-            else Profiles.edit(setting, options.get(i));
+            Profiles.edit(setting, options.get(i));
             // pills and choices are sized for the font
             if (setting == Setting.FONT) rebuildWidgets();
         }
@@ -362,7 +353,8 @@ public final class LooksPage extends Frame {
         private int width() {
             if (control instanceof Controls.Switch) return control.getWidth();
             int base = controlWidth(w);
-            if (!(control instanceof Controls.Choices choices) || choices.colors != null) return base;
+            if (control instanceof Controls.Well) return control.getWidth();
+            if (!(control instanceof Controls.Choices choices)) return base;
             int room = w - 4 - RESET - 2 - 6 - 10 - (setting.parent() != null ? 10 : 0) - Ui.width(Texts.name(setting));
             return Math.max(base, Math.min(choices.needed(), room));
         }
@@ -381,8 +373,6 @@ public final class LooksPage extends Frame {
 
         @Override
         void draw(Ui ui, boolean hovered) {
-            if (control instanceof Controls.Choices choices && choices.colors != null)
-                for (int i = 0; i < options.size(); i++) choices.colors[i] = Theme.color(setting, options.get(i).equals(CUSTOM) ? setting.value() : options.get(i));
             boolean changed = session.changed(setting);
             reset.shown(changed);
             if (serverSettable()) ui.fill(x, y + 3, x + 2, y + 17, Theme.server());
@@ -397,7 +387,7 @@ public final class LooksPage extends Frame {
             Component hint = Texts.hint(setting);
             if (control instanceof Controls.Choices choices && choices.isMouseOver(ui.mouseX, ui.mouseY)) {
                 int i = choices.at(ui.mouseX);
-                if (i >= 0) hint = options.get(i).equals(CUSTOM) ? Texts.text("ui.custom.hint") : Texts.hint(setting, options.get(i));
+                if (i >= 0) hint = Texts.hint(setting, options.get(i));
             }
             if (other != null) hint = Component.translatable(Texts.key("ui.switch.hint"), SettingsScreen.segmentName(setting, other), hint, Texts.hint(setting, other));
             if (serverSettable()) hint = hint.copy().append(" ").append(Texts.text("customize.server_settable"));
@@ -405,6 +395,9 @@ public final class LooksPage extends Frame {
             return Why.hint(hint, Why.look(setting));
         }
     }
+
+    /** A preset's name, or the hex of any other color. */
+    static Component colorName(String value) { return Theme.hex(value) == -1 ? Texts.value(value) : Component.literal(value.toUpperCase(java.util.Locale.ROOT)); }
 
     /** Every look on the page as one era had it; none lit while they are mixed. */
     private final class EraLine extends Row {

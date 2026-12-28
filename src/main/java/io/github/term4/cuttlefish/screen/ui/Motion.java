@@ -21,6 +21,12 @@ final class Motion {
         return value;
     }
 
+    /** Starts from {@code value}, now. */
+    void at(double value) {
+        this.value = value;
+        last = System.nanoTime();
+    }
+
     /** Starts over from wherever the next target is. */
     void forget() { value = Double.NaN; }
 

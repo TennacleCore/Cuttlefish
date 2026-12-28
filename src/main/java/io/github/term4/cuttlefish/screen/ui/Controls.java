@@ -25,15 +25,28 @@ final class Controls {
         private final IntConsumer choose;
         private int[] edges = new int[0];
         boolean locked;
-        /** Drawn as color boxes instead of words. */
-        int @Nullable [] colors;
-        /** The last box opens a color picker: a ring of every hue, around the color once chosen. */
-        boolean custom;
         /** Per choice, what fills it once picked; 0 for the accent. */
         int @Nullable [] fills;
-        private static final java.util.Map<Object, Motion[]> KEPT = new java.util.HashMap<>();
-        // relative to the control, so scrolling doesn't drag it
-        private Motion left = new Motion(), right = new Motion();
+        private static final java.util.Map<Object, Slide> KEPT = new java.util.HashMap<>();
+        private Slide slide = new Slide();
+
+        /** Where the highlight stands, relative to the control so scrolling doesn't drag it, and the color it fades through. */
+        private static final class Slide {
+            final Motion left = new Motion(), right = new Motion(), blend = new Motion();
+            int from, to, shown;
+            boolean colored;
+
+            int fill(int target) {
+                if (!colored) from = to = shown = target;
+                colored = true;
+                if (target != to) {
+                    from = shown;
+                    to = target;
+                    blend.at(0);
+                }
+                return shown = Ui.mix(from, to, blend.to(1, 14));
+            }
+        }
 
         Choices(List<Component> labels, IntSupplier chosen, IntConsumer choose) {
             super(0, 14, labels.isEmpty() ? Component.empty() : labels.getFirst());
@@ -63,9 +76,7 @@ final class Controls {
 
         /** Slides from where the last control under {@code key} stood, so a rebuilt page doesn't jump. */
         Choices kept(Object key) {
-            Motion[] kept = KEPT.computeIfAbsent(key, k -> new Motion[] {new Motion(), new Motion()});
-            left = kept[0];
-            right = kept[1];
+            slide = KEPT.computeIfAbsent(key, k -> new Slide());
             return this;
         }
 
@@ -95,35 +106,20 @@ final class Controls {
             for (int i = 0; i < labels.size(); i++) {
                 if (i == on || i != over || locked) continue;
                 int x0 = edges[i], x1 = edges[i + 1] - (i < labels.size() - 1 ? 1 : 0);
-                if (colors != null) ui.box((x0 + x1) / 2 - 6, y + 1, 12, h - 2, Theme.rowHover());
-                else ui.box(x0, y + 1, x1 - x0, h - 2, Theme.rowHover());
+                ui.box(x0, y + 1, x1 - x0, h - 2, Theme.rowHover());
             }
             if (on >= 0 && on < labels.size()) {
                 int x0 = edges[on], x1 = edges[on + 1] - (on < labels.size() - 1 ? 1 : 0);
-                if (colors != null) x0 = (x1 = (x0 + x1) / 2 + 6) - 12;
-                double l = getX() + left.to(x0 - getX()), r = getX() + right.to(x1 - getX());
-                int fill = fills != null && fills[on] != 0 ? fills[on] : Theme.accent();
-                ui.boxAt(l, y + 1, r - l, h - 2, Theme.radius(), colors != null ? Theme.TEXT : locked ? Theme.FAINT : fill);
+                double l = getX() + slide.left.to(x0 - getX()), r = getX() + slide.right.to(x1 - getX());
+                int fill = slide.fill(locked ? Theme.FAINT : fills != null && fills[on] != 0 ? fills[on] : Theme.accent());
+                ui.boxAt(l, y + 1, r - l, h - 2, Theme.radius(), fill);
             } else {
-                left.forget();
-                right.forget();
+                slide.left.forget();
+                slide.right.forget();
             }
             for (int i = 0; i < labels.size(); i++) {
                 int x0 = edges[i], x1 = edges[i + 1] - (i < labels.size() - 1 ? 1 : 0);
-                boolean picked = i == on;
-                if (colors != null) {
-                    int mid = (x0 + x1) / 2;
-                    if (custom && i == labels.size() - 1) {
-                        ui.hueRing(mid, y + h / 2.0, 4.5, 3.5);
-                        if (picked) ui.box(mid - 3, y + h / 2 - 3, 6, 6, 3, colors[i]);
-                    } else {
-                        ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
-                        // dark backgrounds vanish on the well without it
-                        ui.border(mid - 4, y + 3, 8, h - 6, 0x40FFFFFF);
-                    }
-                    continue;
-                }
-                int color = picked ? Theme.ON_ACCENT : locked ? Theme.FAINT : i == over ? Theme.TEXT : Theme.MUTED;
+                int color = i == on ? Theme.ON_ACCENT : locked ? Theme.FAINT : i == over ? Theme.TEXT : Theme.MUTED;
                 Component label = ui.fit(labels.get(i), x1 - x0 - 4);
                 ui.centered(label, (x0 + x1) / 2, y + (h - 8) / 2, color);
             }
@@ -135,6 +131,33 @@ final class Controls {
             int i = at(mouseX);
             if (i >= 0) choose.accept(i);
         }
+    }
+
+    /** One color, named on it; a click opens the picker. */
+    static final class Well extends Widget {
+
+        private final IntSupplier color;
+        private final Supplier<Component> label;
+        private final Runnable open;
+
+        Well(Component name, IntSupplier color, Supplier<Component> label, Runnable open) {
+            super(80, 14, name);
+            this.color = color;
+            this.label = label;
+            this.open = open;
+        }
+
+        @Override
+        void draw(Ui ui, boolean hovered) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight(), c = color.getAsInt();
+            ui.box(x, y, w, h, c);
+            // dark backgrounds vanish on the row without it
+            ui.border(x, y, w, h, hovered ? Theme.TEXT : 0x40FFFFFF);
+            ui.centered(ui.fit(label.get(), w - 6), x + w / 2, y + (h - 8) / 2, Ui.readable(c));
+        }
+
+        @Override
+        void click(double mouseX, double mouseY) { open.run(); }
     }
 
     /** On and off. */

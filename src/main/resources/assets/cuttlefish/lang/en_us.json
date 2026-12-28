@@ -29,7 +29,6 @@
   "cuttlefish.value.plum": "Plum",
   "cuttlefish.value.forest": "Forest",
   "cuttlefish.value.custom": "Custom",
-  "cuttlefish.ui.custom.hint": "Pick any color.",
   "cuttlefish.ui.hex": "Hex",
   "cuttlefish.corners": "Corner Rounding",
   "cuttlefish.corners.hint": "How round the corners of Cuttlefish's menus are.",
