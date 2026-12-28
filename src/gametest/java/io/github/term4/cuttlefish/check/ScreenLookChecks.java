@@ -94,22 +94,26 @@ public final class ScreenLookChecks extends Checks {
         BufferedImage off = shot("screen", "debug-off");
         context.getInput().pressKey(InputConstants.KEY_F3);
         context.waitTicks(5);
-        int modern = changed(off, shot("screen", "debug-modern"));
+        BufferedImage modernShot = shot("screen", "debug-modern");
+        int modern = changed(off, modernShot);
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("1.7"));
         context.waitTicks(2);
         BufferedImage oldCross = center(shot("screen", "debug-1.7-crosshair"));
         int flat = changed(off, shot("screen", "debug-1.7"));
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("1.8"));
         context.waitTicks(2);
-        BufferedImage axes = center(shot("screen", "debug-1.8"));
+        BufferedImage legacy = shot("screen", "debug-1.8");
+        BufferedImage axes = center(legacy);
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("modern"));
         context.waitTicks(2);
-        BufferedImage gizmo = center(shot("screen", "debug-modern-again"));
+        BufferedImage modernAgain = shot("screen", "debug-modern-again");
+        BufferedImage gizmo = center(modernAgain);
         context.getInput().pressKey(InputConstants.KEY_F3);
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("modern"));
         context.waitTicks(2);
         atMost("1.7 debug screen has no boxes", modern / 2, flat);
         atLeast("1.8 axes differ from modern's", 10, changed(gizmo, axes));
+        atLeast("1.8 lines differ from modern's", 2 * changed(modernShot, modernAgain) + 1000, changed(modernShot, legacy));
         atLeast("1.7 crosshair differs from modern's axes", 10, changed(gizmo, oldCross));
     }
 

@@ -30,10 +30,14 @@ public final class RulesEntry implements DebugScreenEntry {
 
     @Override
     public void display(DebugScreenDisplayer screen, @Nullable Level level, @Nullable LevelChunk chunk, @Nullable LevelChunk serverChunk) {
+        screen.addToGroup(GROUP, shown());
+    }
+
+    public static List<String> shown() {
         List<String> lines = lines(Rule.active());
         GameContext game = Link.context();
         if (game != null) lines.addFirst("Game: " + game.name() + " (" + game.era() + ")");
-        screen.addToGroup(GROUP, lines);
+        return lines;
     }
 
     @Override

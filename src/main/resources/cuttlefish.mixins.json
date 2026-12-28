@@ -64,6 +64,8 @@
     "look.ToastMixin",
     "look.DigHitMixin",
     "look.DebugGizmoMixin",
+    "look.LegacyDebugMixin",
+    "look.ParticlesAccessor",
     "look.HitboxMixin",
     "look.TexelsMixin",
     "look.PanoramaTexturesMixin",
