@@ -54,6 +54,21 @@ public final class Ui {
         });
     }
 
+    /** The left {@code thick} of a box the size of a card, so it follows the card's corners. */
+    void edge(int x, int y, int h, int thick, int color) {
+        inPixels(() -> {
+            int px = x * scale, py = y * scale, ph = h * scale, t = thick * scale, r = Math.max(0, Math.min(Theme.radius() * scale, ph / 2));
+            for (int i = 0; i < ph; i++) {
+                int corner = i < r ? i : i >= ph - r ? ph - 1 - i : -1;
+                double out = corner < 0 ? 0 : inset(corner, r);
+                int full = (int) Math.ceil(out);
+                if (t > full) fill(px + full, py + i, px + t, py + i + 1, color);
+                double covered = full - out;
+                if (full > 0 && full <= t && covered > 0.05) fill(px + full - 1, py + i, px + full, py + i + 1, Theme.fade(color, covered));
+            }
+        });
+    }
+
     void border(int x, int y, int w, int h, int color) { border(x, y, w, h, Theme.radius(), color); }
 
     void border(int x, int y, int w, int h, int radius, int color) {

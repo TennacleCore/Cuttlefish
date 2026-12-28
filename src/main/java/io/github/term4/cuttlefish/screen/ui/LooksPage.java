@@ -375,7 +375,7 @@ public final class LooksPage extends Frame {
         void draw(Ui ui, boolean hovered) {
             boolean changed = session.changed(setting);
             reset.shown(changed);
-            if (serverSettable()) ui.fill(x, y + 3, x + 2, y + 17, Theme.server());
+            if (serverSettable()) ui.edge(x, y, height(), 2, Theme.server());
             if (changed) ui.box(x + 4, y + 8, 4, 4, Theme.CHANGED);
             int indent = setting.parent() != null ? 10 : 0, textX = x + 10 + indent;
             int limit = x + w - 4 - RESET - 2 - cw - 6 - textX;
@@ -474,7 +474,7 @@ public final class LooksPage extends Frame {
 
         @Override
         void draw(Ui ui, boolean hovered) {
-            ui.fill(x, y + 3, x + 2, y + 17, Theme.server());
+            ui.edge(x, y, height(), 2, Theme.server());
             int limit = w - 4 - RESET - 2 - controlWidth(w) - 6 - 10;
             ui.text(ui.fit(Texts.rule(rule.id(), key), limit), x + 10, y + 6, Theme.TEXT);
             if (offered == null) {

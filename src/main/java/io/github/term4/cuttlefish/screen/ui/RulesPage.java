@@ -198,7 +198,7 @@ public final class RulesPage extends Frame {
         void draw(Ui ui, boolean hovered) {
             Component state = Texts.ruleState(id, true);
             int stateX = x + w - 18 - Ui.width(state);
-            ui.fill(x, y + 3, x + 2, y + 13, Theme.server());
+            ui.edge(x, y, height(), 2, Theme.server());
             ui.text(ui.fit(Texts.rule(id, Picks.ON), stateX - x - 16), x + 10, y + 4, Theme.TEXT);
             ui.text(state, stateX, y + 4, Theme.MUTED);
             ui.icon(Ui.Icon.LOCK, x + w - 13, y + 4, Theme.FAINT, 1);
