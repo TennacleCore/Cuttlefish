@@ -23,7 +23,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
 import java.util.Arrays;
 import java.util.List;
 
-/** {@code /cuttlefish} or {@code /cf}: what this server has on; {@code settings}, {@code profiles}: the screens; {@code set <setting> [value]}: one of the player's own; {@code why <id>}: where a value comes from. */
+/** {@code /cuttlefish} or {@code /cf}: what this server has on; {@code settings}, {@code profiles}: the screens; {@code set <setting> [value]}: one of the player's own, {@code set server_looks ask} the prompt again; {@code why <id>}: where a value comes from. */
 final class CuttlefishCommand {
 
     private CuttlefishCommand() {}
@@ -74,6 +74,10 @@ final class CuttlefishCommand {
                     return tell(context.getSource(), setting);
                 }));
             }
+            if (setting == Setting.SERVER_LOOKS) own.then(literal("ask").executes(context -> {
+                Link.askAgain();
+                return 1;
+            }));
             set.then(own);
         }
         LiteralArgumentBuilder<FabricClientCommandSource> why = literal("why");

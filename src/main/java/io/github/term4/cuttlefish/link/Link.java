@@ -73,7 +73,7 @@ public final class Link {
     /** The server's profiles arrived for the first time: named in chat once the world is up. */
     private static volatile boolean showList;
     private static volatile boolean askLooks, looksAsked;
-    static final String LOOKS = "looks", ALLOW = "allow";
+    private static final String LOOKS = "looks", ALLOW = "allow";
 
     private Link() {}
 
@@ -204,6 +204,13 @@ public final class Link {
     public static boolean looksAllowed() {
         Double allowed = Picks.get(server(), LOOKS, ALLOW);
         return allowed != null && allowed == 1;
+    }
+
+    /** Forgets this server's answer; the prompt opens once no screen is up. */
+    public static void askAgain() {
+        Picks.clear(server(), LOOKS, ALLOW);
+        askLooks = true;
+        refusalChanged();
     }
 
     public static void allowLooks(boolean allow) {

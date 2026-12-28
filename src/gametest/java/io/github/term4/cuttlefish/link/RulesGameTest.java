@@ -6,7 +6,6 @@ import io.github.term4.cuttlefish.protocol.ServerProfiles;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.check.Checks;
 import io.github.term4.cuttlefish.check.ScreenChecks;
-import io.github.term4.cuttlefish.rule.Picks;
 import io.github.term4.cuttlefish.api.CuttlefishApi;
 import io.github.term4.cuttlefish.profile.Base;
 import io.github.term4.cuttlefish.profile.Bindings;
@@ -436,8 +435,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
     }
 
     private void looksPrompt() {
-        context.runOnClient(client -> Picks.clear(Link.server(), Link.LOOKS, Link.ALLOW));
-        rules("attack_indicator_off");
+        context.runOnClient(client -> client.player.connection.sendCommand("cf set server_looks ask"));
         context.waitForScreen(net.minecraft.client.gui.screens.ConfirmScreen.class);
         context.takeScreenshot("server-looks-prompt");
         ScreenChecks.click(context, b -> b.getMessage().getString().equals("Allow"), "Allow");
