@@ -33,6 +33,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -670,6 +672,13 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         equal("always sharp", List.of(2, 1), emitters(false, "diamond_sword"));
         server("clear @a");
         equal("always sharp with a fist", List.of(2, 1), emitters(false, "air"));
+        //? if >=26.2 {
+        equal("always sharp on a mob", 1, sparkles(net.minecraft.world.entity.EntityTypes.COW));
+        equal("always sharp on a boat", 1, sparkles(net.minecraft.world.entity.EntityTypes.OAK_BOAT));
+        //?} else {
+        /*equal("always sharp on a mob", 1, sparkles(EntityType.COW));
+        equal("always sharp on a boat", 1, sparkles(EntityType.OAK_BOAT));
+        *///?}
         context.runOnClient(client -> Setting.ALWAYS_SHARP.set("false"));
         server("clear @a");
     }
@@ -698,6 +707,15 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             }));
         }
         return found;
+    }
+
+    private int sparkles(EntityType<?> type) {
+        return context.computeOnClient(client -> {
+            Entity target = type.create(client.level, EntitySpawnReason.LOAD);
+            int before = emitters(client);
+            client.player.attack(target);
+            return emitters(client) - before;
+        });
     }
 
     private static int emitters(Minecraft client) {
