@@ -26,7 +26,7 @@ public final class LooksPage extends Frame {
 
     static Setting.Group last = Setting.Group.HANDS;
     private static boolean advanced;
-    private static final java.util.Set<Setting.Group> EACH = java.util.EnumSet.noneOf(Setting.Group.class);
+    private static final java.util.Set<Setting.Group> FOLDED = java.util.EnumSet.noneOf(Setting.Group.class);
     private static String query = "";
 
     private final Setting.Group group;
@@ -39,7 +39,6 @@ public final class LooksPage extends Frame {
     public LooksPage(@Nullable Screen before, Setting.Group group) {
         super(before, Texts.group(group));
         this.group = group;
-        if (Eras.current(group) == null) EACH.add(group);
         if (group != Setting.Group.INTERFACE) {
             last = group;
             landing = group;
@@ -84,7 +83,7 @@ public final class LooksPage extends Frame {
     /** The fold over the page's looks. */
     public int @Nullable [] eachFold() { return fold(true); }
 
-    public boolean eachShown() { return EACH.contains(group); }
+    public boolean eachShown() { return !FOLDED.contains(group); }
 
     private int @Nullable [] fold(boolean each) {
         for (Row row : rows) if (row instanceof Fold fold && fold.each == each) return middle(fold.toggle);
@@ -134,7 +133,7 @@ public final class LooksPage extends Frame {
         if (eras) {
             add(new EraLine());
             add(new Fold(true, looks));
-            if (EACH.contains(group)) lines(looks);
+            if (!FOLDED.contains(group)) lines(looks);
         }
         lines(plain);
         List<Map.Entry<Rule, String>> moreRules = new ArrayList<>();
@@ -241,7 +240,7 @@ public final class LooksPage extends Frame {
                 @Override
                 void click(double mouseX, double mouseY) {
                     if (!each) advanced = !advanced;
-                    else if (!EACH.remove(group)) EACH.add(group);
+                    else if (!FOLDED.remove(group)) FOLDED.add(group);
                     rebuild();
                 }
             };
@@ -249,7 +248,7 @@ public final class LooksPage extends Frame {
 
         private Component name() { return Texts.text(each ? "customize.open" : "customize.advanced"); }
 
-        private boolean open() { return each ? EACH.contains(group) : advanced; }
+        private boolean open() { return each ? !FOLDED.contains(group) : advanced; }
 
         @Override
         int height() { return 16; }
