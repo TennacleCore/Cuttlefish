@@ -35,6 +35,16 @@ public final class Why {
         return game.isEmpty() ? Reason.of("visit", Texts.base(base)) : Reason.of("bound", Texts.base(base), game);
     }
 
+    /** Left on Server, and the server sends a rule that look follows. */
+    public static boolean serverSets(Setting setting) {
+        Want want = Link.want();
+        if (want == null || !setting.value().equals("server")) return false;
+        for (Rule rule : Rule.values()) {
+            if (rule.look() == setting && want.rules().containsKey(rule.id()) && (!rule.visual() || Setting.SERVER_LOOKS.on())) return true;
+        }
+        return false;
+    }
+
     /** Null where the server has no say: the player's own pick, or a rule it doesn't use. */
     public static @Nullable Reason rule(Rule rule) {
         Want want = Link.want();

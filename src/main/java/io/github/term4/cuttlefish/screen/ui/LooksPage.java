@@ -367,7 +367,7 @@ public final class LooksPage extends Frame {
         void draw(Ui ui, boolean hovered) {
             boolean changed = session.changed(setting);
             reset.shown(changed);
-            if (serverSettable()) ui.edge(x, y, height(), 2, Theme.server());
+            if (Why.serverSets(setting)) ui.edge(x, y, height(), 2, Theme.server());
             if (changed) ui.box(x + 4, y + 8, 4, 4, Theme.CHANGED);
             int indent = setting.parent() != null ? 10 : 0, textX = x + 10 + indent;
             int limit = x + w - 4 - RESET - 2 - cw - 6 - textX;
