@@ -457,7 +457,7 @@
   "cuttlefish.rule.miss_penalty": "No Miss Penalty (1.7)",
   "cuttlefish.rule.miss_penalty.hint": "No delay after swinging at nothing.",
   "cuttlefish.rule.legacy_attack": "1.8 Attacks",
-  "cuttlefish.rule.legacy_attack.hint": "The arm swings before the hit, and Knockback slows you even without sprinting.",
+  "cuttlefish.rule.legacy_attack.hint": "The arm swings before the hit, Knockback slows you even without sprinting, and hitting a fireball slows you like any other hit.",
   "cuttlefish.rule.legacy_blocks": "1.8 Block Shapes",
   "cuttlefish.rule.legacy_blocks.hint": "Blocks use their 1.8 shapes for collision and targeting.",
   "cuttlefish.rule.legacy_climbing": "1.8 Ladders and Vines",

@@ -70,6 +70,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
             aim();
             attackOrder();
             knockbackSword();
+            fireballHit();
             crits();
             velocity();
             explosionPush();
@@ -611,6 +612,33 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.waitTicks(5);
         near("1.8 plain sword", 0.5, speedAfterHit());
         rules();
+    }
+
+    private void fireballHit() {
+        equal("modern fireball hit keeps the sprint", List.of(0.5, 1.0), fireballHitLeaves());
+        rules("legacy_attack");
+        equal("1.8 fireball hit slows as a knockback hit", List.of(0.3, 0.0), fireballHitLeaves());
+        rules();
+    }
+
+    /** The run left after a sprinting hit on a fireball, and 1 while still sprinting. */
+    private List<Double> fireballHitLeaves() {
+        return context.computeOnClient(client -> {
+            //? if >=26.2 {
+            var fireball = net.minecraft.world.entity.EntityTypes.FIREBALL.create(client.level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+            //?} else {
+            /*var fireball = net.minecraft.world.entity.EntityType.FIREBALL.create(client.level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+            *///?}
+            LocalPlayer self = client.player;
+            Vec3 before = self.getDeltaMovement();
+            self.setSprinting(true);
+            self.setDeltaMovement(0.5, 0, 0);
+            self.attack(fireball);
+            List<Double> left = List.of(Math.round(self.getDeltaMovement().x * 1000) / 1000.0, self.isSprinting() ? 1.0 : 0.0);
+            self.setSprinting(false);
+            self.setDeltaMovement(before);
+            return left;
+        });
     }
 
     private double speedAfterHit() {

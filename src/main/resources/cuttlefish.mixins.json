@@ -15,6 +15,7 @@
     "block.ToolMixin",
     "combat.AttackOrderMixin",
     "combat.CritMixin",
+    "combat.FireballHitMixin",
     "combat.KnockbackSwordMixin",
     "combat.PickMarginMixin",
     "eye.AimMixin",
