@@ -390,7 +390,6 @@
   "cuttlefish.customize.server": "Set by Server",
   "cuttlefish.customize.overlap": "Also changed by %s. Match the setting there.",
   "cuttlefish.customize.server.hint": "Locked by this server.",
-  "cuttlefish.customize.each": "Each Look",
   "cuttlefish.customize.each.hint": "Set this page's looks one by one.",
   "cuttlefish.customize.advanced": "Advanced",
   "cuttlefish.customize.advanced.fold.hint": "Fine-tuning options such as held item position and swing speed.",

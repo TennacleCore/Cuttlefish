@@ -247,7 +247,7 @@ public final class LooksPage extends Frame {
             };
         }
 
-        private Component name() { return Texts.text(each ? "customize.each" : "customize.advanced"); }
+        private Component name() { return Texts.text(each ? "customize.open" : "customize.advanced"); }
 
         private boolean open() { return each ? EACH.contains(group) : advanced; }
 
