@@ -15,6 +15,13 @@ Each server turns on the rules it wants. `/cuttlefish` lists what the one you ar
 
 To see a server's rules on the F3 screen, press F3 + F6 and turn on `cuttlefish:rules`.
 
+## Kept modern on purpose
+
+Some of what 1.8.9 did was a bug, so Cuttlefish never copies it:
+
+- **Mouse delay.** 1.8.9 aims clicks and the block outline with the head turn from the previous tick, so a fast sweep
+  places against a block the crosshair has already left. Patcher's Mouse Delay Fix removes it.
+
 ## Versions
 
 1.21.11, 26.2, 26.3 and 26.4.1, one jar each. Needs Fabric API.

@@ -254,10 +254,10 @@ class ProfilesTest {
         Setting.watch(setting -> told.incrementAndGet());
         Setting.preview(Profiles.era("1.7"), () -> {
             assertEquals("1.7", Setting.FOG.value());
-            assertTrue(Setting.ESCAPE.on());
+            assertFalse(Setting.COOLDOWN_DIP.on());
         });
         assertEquals("modern", Setting.FOG.value());
-        assertFalse(Setting.ESCAPE.on());
+        assertTrue(Setting.COOLDOWN_DIP.on());
         assertEquals(0, told.get());
         assertEquals(before, Files.exists(file) ? Files.readString(file) : "", "nothing saved");
     }
