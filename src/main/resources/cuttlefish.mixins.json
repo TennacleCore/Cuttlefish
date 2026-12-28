@@ -157,6 +157,7 @@
     "other.FullscreenHoldMixin",
     "other.FullscreenToggleMixin",
     "other.ImpactEchoMixin",
+    "other.KeyMappingAccess",
     "other.ImpactMixin",
     "other.InterpolationMixin",
     "place.BucketMixin",

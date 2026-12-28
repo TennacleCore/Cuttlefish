@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish;
 
+import io.github.term4.cuttlefish.legacy.FullscreenHold;
 import io.github.term4.cuttlefish.api.CuttlefishApi;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.look.Fog;
@@ -37,6 +38,7 @@ public final class Cuttlefish implements ClientModInitializer {
         Menus.register();
         CuttlefishApi.register();
         SwitchToasts.register();
+        FullscreenHold.register();
     }
 
     private static volatile @Nullable Path config;
