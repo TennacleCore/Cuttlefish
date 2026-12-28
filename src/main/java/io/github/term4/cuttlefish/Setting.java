@@ -40,7 +40,7 @@ public enum Setting {
     ERA_1_8(Palette.ALL, "orange"),
     ERA_1_7(Palette.ALL, "green"),
     ERA_OTHER(Palette.ALL, "purple"),
-    CORNERS("medium", "square", "small", "large"),
+    CORNERS(0, 10, 1, 5),
     /** Of the new style's panels; text stays solid. */
     OPACITY(0.3, 1, 0.05, 1),
     /** The world blurred behind Cuttlefish's menus. */

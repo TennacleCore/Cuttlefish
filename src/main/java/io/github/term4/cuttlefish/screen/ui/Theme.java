@@ -43,14 +43,7 @@ public final class Theme {
     }
 
     /** In GUI units. */
-    public static int radius() {
-        return switch (Setting.CORNERS.value()) {
-            case "square" -> 0;
-            case "small" -> 3;
-            case "large" -> 8;
-            default -> 5;
-        };
-    }
+    public static int radius() { return (int) Setting.CORNERS.number(); }
 
     /** A little rounder than what it holds, so the corners read as round at the window's size. */
     public static int windowRadius() { return radius() == 0 ? 0 : radius() + 2; }
