@@ -43,6 +43,14 @@ public final class Ui {
         inPixels(() -> rounded(x * scale, y * scale, w * scale, h * scale, radius * scale, color, 0));
     }
 
+    /** At a fraction of a GUI unit, for things in motion. */
+    void boxAt(double x, double y, double w, double h, int radius, int color) {
+        inPixels(() -> {
+            int px = (int) Math.round(x * scale), py = (int) Math.round(y * scale);
+            rounded(px, py, (int) Math.round((x + w) * scale) - px, (int) Math.round((y + h) * scale) - py, radius * scale, color, 0);
+        });
+    }
+
     void border(int x, int y, int w, int h, int color) { border(x, y, w, h, Theme.radius(), color); }
 
     void border(int x, int y, int w, int h, int radius, int color) {
@@ -58,7 +66,7 @@ public final class Ui {
         });
     }
 
-    private static int mix(int a, int b, double t) {
+    static int mix(int a, int b, double t) {
         int out = 0;
         for (int shift = 0; shift <= 24; shift += 8) {
             int ca = a >>> shift & 0xFF, cb = b >>> shift & 0xFF;
@@ -383,6 +391,9 @@ public final class Ui {
             p.line(2.5f, 13.5f, 9, 7, 2);
             p.line(6.5f, 4.5f, 11.5f, 9.5f, 2);
             p.dot(11.5f, 4.5f, 6);
+        }),
+        GRID(p -> {
+            for (float gx : new float[] {1.5f, 9}) for (float gy : new float[] {1.5f, 9}) p.rect(gx, gy, 5.5f, 5.5f, 1.5f);
         }),
         TRASH(p -> {
             p.rect(2, 3, 12, 1.8f, 0.9f);

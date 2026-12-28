@@ -29,6 +29,8 @@ final class Controls {
         int @Nullable [] colors;
         /** The last box opens a color picker: an eyedropper, over the picked color once chosen. */
         boolean custom;
+        // relative to the control, so scrolling doesn't drag it
+        private final Motion left = new Motion(), right = new Motion();
 
         Choices(List<Component> labels, IntSupplier chosen, IntConsumer choose) {
             super(0, 14, labels.isEmpty() ? Component.empty() : labels.getFirst());
@@ -80,12 +82,25 @@ final class Controls {
             ui.box(getX(), y, getWidth(), h, Theme.well());
             int over = hovered ? at(ui.mouseX) : -1;
             for (int i = 0; i < labels.size(); i++) {
+                if (i == on || i != over || locked) continue;
+                int x0 = edges[i], x1 = edges[i + 1] - (i < labels.size() - 1 ? 1 : 0);
+                if (colors != null) ui.box((x0 + x1) / 2 - 6, y + 1, 12, h - 2, Theme.rowHover());
+                else ui.box(x0, y + 1, x1 - x0, h - 2, Theme.rowHover());
+            }
+            if (on >= 0 && on < labels.size()) {
+                int x0 = edges[on], x1 = edges[on + 1] - (on < labels.size() - 1 ? 1 : 0);
+                if (colors != null) x0 = (x1 = (x0 + x1) / 2 + 6) - 12;
+                double l = getX() + left.to(x0 - getX()), r = getX() + right.to(x1 - getX());
+                ui.boxAt(l, y + 1, r - l, h - 2, Theme.radius(), colors != null ? Theme.TEXT : locked ? Theme.FAINT : Theme.accent());
+            } else {
+                left.forget();
+                right.forget();
+            }
+            for (int i = 0; i < labels.size(); i++) {
                 int x0 = edges[i], x1 = edges[i + 1] - (i < labels.size() - 1 ? 1 : 0);
                 boolean picked = i == on;
                 if (colors != null) {
                     int mid = (x0 + x1) / 2;
-                    if (picked) ui.box(mid - 6, y + 1, 12, h - 2, Theme.TEXT);
-                    else if (i == over) ui.box(mid - 6, y + 1, 12, h - 2, Theme.rowHover());
                     if (custom && i == labels.size() - 1) {
                         if (picked) ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
                         ui.icon(Ui.Icon.PICKER, mid - 4, y + 3, picked ? contrast(colors[i]) : i == over ? Theme.TEXT : Theme.MUTED, 1);
@@ -96,8 +111,6 @@ final class Controls {
                     }
                     continue;
                 }
-                if (picked) ui.box(x0, y + 1, x1 - x0, h - 2, locked ? Theme.FAINT : Theme.accent());
-                else if (i == over && !locked) ui.box(x0, y + 1, x1 - x0, h - 2, Theme.rowHover());
                 int color = picked ? Theme.ON_ACCENT : locked ? Theme.FAINT : i == over ? Theme.TEXT : Theme.MUTED;
                 Component label = ui.fit(labels.get(i), x1 - x0 - 4);
                 ui.centered(label, (x0 + x1) / 2, y + (h - 8) / 2, color);
@@ -123,6 +136,7 @@ final class Controls {
         private final Supplier<Boolean> on;
         private final Consumer<Boolean> set;
         boolean locked;
+        private final Motion knob = new Motion();
 
         Switch(Component name, Supplier<Boolean> on, Consumer<Boolean> set) {
             super(22, 12, name);
@@ -132,12 +146,12 @@ final class Controls {
 
         @Override
         void draw(Ui ui, boolean hovered) {
-            boolean value = on.get();
+            double t = knob.to(on.get() ? 1 : 0, 22);
             int x = getX(), y = getY();
-            ui.box(x, y, 22, 12, locked ? Theme.FAINT : value ? Theme.accent() : hovered ? Theme.rowHover() : Theme.well());
-            if (!value) ui.border(x, y, 22, 12, Theme.edge());
-            int knob = value ? x + 12 : x + 2;
-            ui.box(knob, y + 2, 8, 8, value ? Theme.ON_ACCENT : Theme.MUTED);
+            int off = hovered ? Theme.rowHover() : Theme.well();
+            ui.box(x, y, 22, 12, locked ? Theme.FAINT : Ui.mix(off, Theme.accent(), t));
+            if (t < 1) ui.border(x, y, 22, 12, Theme.fade(Theme.edge(), 1 - t));
+            ui.boxAt(x + 2 + 10 * t, y + 2, 8, 8, Theme.radius(), Ui.mix(Theme.MUTED, Theme.ON_ACCENT, t));
         }
 
         @Override

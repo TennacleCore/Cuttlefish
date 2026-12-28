@@ -31,6 +31,10 @@ public abstract class Frame extends Screen {
 
     // edits since the menus opened from outside, so moving between pages keeps the undo
     static Profiles.Mark session = Profiles.mark();
+    /** Where the menus reopen: the overview or a looks page, kept while the game runs. */
+    static Object landing = OverviewPage.KEY;
+    private static long openedAt, pageAt;
+    private static @Nullable Object shownPage;
 
     final @Nullable Screen before;
     int wx, wy, ww, wh, cx, cy, cw, ch;
@@ -63,7 +67,14 @@ public abstract class Frame extends Screen {
     public boolean pickerOpen() { return overlay instanceof ColorPicker; }
 
     /** Called where the menus open from outside them. */
-    public static void begin() { session = Profiles.mark(); }
+    public static void begin() {
+        session = Profiles.mark();
+        openedAt = System.nanoTime();
+    }
+
+    public static Screen looks(@Nullable Screen before) {
+        return landing instanceof Setting.Group group ? new LooksPage(before, group) : new OverviewPage(before);
+    }
 
     /** The side menu item this page lights up. */
     abstract Object page();
@@ -125,6 +136,10 @@ public abstract class Frame extends Screen {
         head.clear();
         foot.clear();
         nav.clear();
+        if (!page().equals(shownPage)) {
+            shownPage = page();
+            pageAt = System.nanoTime();
+        }
         menu();
         header();
         addHead(new Widget.IconButton(Ui.Icon.CLOSE, Component.translatable("gui.done"), this::onClose));
@@ -153,6 +168,7 @@ public abstract class Frame extends Screen {
                     if (!open) overlay = profiles();
                 }, true)));
         nav.add(addWidget(new Nav(Ui.Icon.GAMES, () -> Texts.text("bindings.tab"), null, GamesPage.KEY, () -> go(new GamesPage(before)), false)));
+        nav.add(addWidget(new Nav(Ui.Icon.GRID, () -> Texts.text("ui.overview"), null, OverviewPage.KEY, () -> go(new OverviewPage(before)), false)));
         List<Setting.Group> looks = new ArrayList<>(), general = new ArrayList<>();
         for (Setting.Group group : Setting.Group.values()) {
             if (group == Setting.Group.MECHANICS) continue;
@@ -166,17 +182,17 @@ public abstract class Frame extends Screen {
         int x = wx + 5, w = SIDE - 10, items = nav.size() - 1;
         nav.getFirst().setRectangle(w, 18, x, wy + 32);
         int top = wy + 53, bottom = wy + wh - 6;
-        int itemHeight = Math.clamp((bottom - top - 3 * CAPTION) / items, 13, 18);
+        int itemHeight = Math.clamp((bottom - top - 3 * CAPTION) / items, 12, 18);
         int y = top;
         nav.get(1).setRectangle(w, itemHeight, x, y);
         y += itemHeight;
         looksCaption = y + 6;
         y += CAPTION;
-        for (int i = 2; i < 2 + looks.size(); i++, y += itemHeight) nav.get(i).setRectangle(w, itemHeight, x, y);
+        for (int i = 2; i < 3 + looks.size(); i++, y += itemHeight) nav.get(i).setRectangle(w, itemHeight, x, y);
         serverCaption = y + 6;
         y += CAPTION;
-        nav.get(2 + looks.size()).setRectangle(w, itemHeight, x, y);
-        y = bottom - general.size() * itemHeight;
+        nav.get(3 + looks.size()).setRectangle(w, itemHeight, x, y);
+        y = Math.max(y + itemHeight + CAPTION, bottom - general.size() * itemHeight);
         generalCaption = y - CAPTION + 6;
         for (int i = nav.size() - general.size(); i < nav.size(); i++, y += itemHeight) nav.get(i).setRectangle(w, itemHeight, x, y);
     }
@@ -188,7 +204,7 @@ public abstract class Frame extends Screen {
 
     private Nav page(Setting.Group group) { return new Nav(icon(group), () -> Texts.group(group), null, group, () -> go(new LooksPage(before, group)), false); }
 
-    private static Ui.Icon icon(Setting.Group group) {
+    static Ui.Icon icon(Setting.Group group) {
         return switch (group) {
             case HANDS -> Ui.Icon.HANDS;
             case CAMERA -> Ui.Icon.CAMERA;
@@ -230,7 +246,7 @@ public abstract class Frame extends Screen {
         double dt = lastFrame == 0 ? 1 : Math.min(0.1, (now - lastFrame) / 1e9);
         lastFrame = now;
         scroll += (target - scroll) * (1 - Math.exp(-dt * 16));
-        if (!Setting.SMOOTH_SCROLL.on() || Math.abs(target - scroll) < 0.05) scroll = target;
+        if (!Motion.on() || Math.abs(target - scroll) < 0.05) scroll = target;
         // whole units here; paint shifts the rows by the rest
         int y = cy - (int) Math.floor(scroll), w = cw - (total > ch ? 5 : 0);
         for (Row row : rows) {
@@ -291,17 +307,20 @@ public abstract class Frame extends Screen {
 
         ui.clip(cx, cy, cx + cw, cy + ch);
         Row hovered = null;
+        double entered = Motion.since(pageAt, 200);
         ui.graphics.pose().pushMatrix();
-        ui.graphics.pose().translate(0, (float) -(scroll - Math.floor(scroll)));
+        ui.graphics.pose().translate(0, (float) (-(scroll - Math.floor(scroll)) + (1 - entered) * 10));
         for (Row row : rows) {
             if (row.y + row.extent() <= cy || row.y >= cy + ch) continue;
             boolean over = ui.over(row.x, row.y, row.w, row.height()) && ui.mouseY >= cy && ui.mouseY < cy + ch;
             if (over) hovered = row;
-            if (row.card()) ui.box(row.x, row.y, row.w, row.height(), over && row.hoverable() ? Theme.rowHover() : Theme.row());
+            double lit = row.hover.to(over && row.hoverable() ? 1 : 0);
+            if (row.card()) ui.box(row.x, row.y, row.w, row.height(), Ui.mix(Theme.row(), Theme.rowHover(), lit));
             row.draw(ui, over);
             for (AbstractWidget widget : row.widgets()) ui.widget(widget);
         }
         ui.graphics.pose().popMatrix();
+        if (entered < 1) ui.fill(cx, cy, cx + cw, cy + ch, Theme.fade(Theme.window(), 1 - entered));
         ui.unclip();
         if (total > ch) {
             int bar = Math.max(16, ch * ch / total), at = cy + (int) ((ch - bar) * scroll / (total - ch));
@@ -390,8 +409,10 @@ public abstract class Frame extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         Ui ui = new Ui(graphics, graphics.mouseX(), graphics.mouseY());
-        paint(ui);
-        if (overlay != null) overlay.draw(ui);
+        opening(ui, () -> {
+            paint(ui);
+            if (overlay != null) reveal(ui, overlay);
+        });
     }
 
     @Override
@@ -401,15 +422,17 @@ public abstract class Frame extends Screen {
             return;
         }
         if (Theme.glass()) extractBlurredBackground(graphics);
-        graphics.fill(0, 0, width, height, Theme.glass() ? 0x30000000 : 0x90000000);
+        graphics.fill(0, 0, width, height, Theme.fade(Theme.glass() ? 0x30000000 : 0x90000000, Motion.since(openedAt, 180)));
     }
     //?} else if >=26.1 {
     /*@Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         Ui ui = new Ui(graphics, mouseX, mouseY);
-        paint(ui);
-        if (overlay != null) overlay.draw(ui);
+        opening(ui, () -> {
+            paint(ui);
+            if (overlay != null) reveal(ui, overlay);
+        });
     }
 
     @Override
@@ -419,15 +442,17 @@ public abstract class Frame extends Screen {
             return;
         }
         if (Theme.glass()) extractBlurredBackground(graphics);
-        graphics.fill(0, 0, width, height, Theme.glass() ? 0x30000000 : 0x90000000);
+        graphics.fill(0, 0, width, height, Theme.fade(Theme.glass() ? 0x30000000 : 0x90000000, Motion.since(openedAt, 180)));
     }
     *///?} else {
     /*@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
         Ui ui = new Ui(graphics, mouseX, mouseY);
-        paint(ui);
-        if (overlay != null) overlay.draw(ui);
+        opening(ui, () -> {
+            paint(ui);
+            if (overlay != null) reveal(ui, overlay);
+        });
     }
 
     @Override
@@ -437,9 +462,39 @@ public abstract class Frame extends Screen {
             return;
         }
         if (Theme.glass()) renderBlurredBackground(graphics);
-        graphics.fill(0, 0, width, height, Theme.glass() ? 0x30000000 : 0x90000000);
+        graphics.fill(0, 0, width, height, Theme.fade(Theme.glass() ? 0x30000000 : 0x90000000, Motion.since(openedAt, 180)));
     }
     *///?}
+
+    /** The window grows in from a little smaller when the menus open. */
+    private void opening(Ui ui, Runnable draw) {
+        double t = Motion.since(openedAt, 180);
+        if (t >= 1) {
+            draw.run();
+            return;
+        }
+        float scale = (float) (0.94 + 0.06 * t), mx = wx + ww / 2f, my = wy + wh / 2f;
+        ui.graphics.pose().pushMatrix();
+        ui.graphics.pose().translate(mx, my);
+        ui.graphics.pose().scale(scale, scale);
+        ui.graphics.pose().translate(-mx, -my);
+        draw.run();
+        ui.graphics.pose().popMatrix();
+    }
+
+    private static void reveal(Ui ui, Overlay overlay) {
+        double t = Motion.since(overlay.opened, 140);
+        if (t >= 1) {
+            overlay.draw(ui);
+            return;
+        }
+        int[] b = overlay.bounds();
+        int shown = (int) Math.ceil((b[3] + 2) * t);
+        if (overlay.upward()) ui.clip(b[0], b[1] + b[3] - shown, b[0] + b[2] + 1, b[1] + b[3] + 2);
+        else ui.clip(b[0], b[1], b[0] + b[2] + 1, b[1] + shown);
+        overlay.draw(ui);
+        ui.unclip();
+    }
 
     // ---- rows
 
@@ -447,6 +502,7 @@ public abstract class Frame extends Screen {
     abstract static class Row {
 
         int x, y, w;
+        final Motion hover = new Motion();
 
         abstract int height();
 
@@ -548,6 +604,14 @@ public abstract class Frame extends Screen {
     /** Drawn over the page; takes every click, and one outside closes it. */
     abstract static class Overlay {
 
+        final long opened = System.nanoTime();
+
+        /** x, y, w, h. */
+        abstract int[] bounds();
+
+        /** Unrolled from its bottom edge, for one opened above its control. */
+        boolean upward() { return false; }
+
         abstract boolean inside(double mouseX, double mouseY);
 
         abstract void click(MouseButtonEvent event, boolean doubled);
@@ -569,6 +633,7 @@ public abstract class Frame extends Screen {
         private static final int SQUARE = 104, TALL = 58, BAR = 9;
 
         private final Setting setting;
+        private final AbstractWidget under;
         private final int x, y, w, h;
         private final net.minecraft.client.gui.components.EditBox hex;
         private float hue, sat, val;
@@ -578,6 +643,7 @@ public abstract class Frame extends Screen {
 
         ColorPicker(Setting setting, AbstractWidget under) {
             this.setting = setting;
+            this.under = under;
             w = 6 + SQUARE + 5 + BAR + 6;
             h = 6 + TALL + 6 + 14 + 6;
             x = Math.min(under.getX() + under.getWidth() - w, wx + ww - 6 - w);
@@ -605,6 +671,12 @@ public abstract class Frame extends Screen {
         }
 
         private int color() { return Ui.rgb(hue, sat, val); }
+
+        @Override
+        int[] bounds() { return new int[] {x, y, w, h}; }
+
+        @Override
+        boolean upward() { return y < under.getY(); }
 
         private void sync() {
             syncing = true;
@@ -698,11 +770,19 @@ public abstract class Frame extends Screen {
         }
 
         private final List<Item> items;
+        private final AbstractWidget under;
         private final int x, y, w, h, full;
         private double offset;
 
+        @Override
+        int[] bounds() { return new int[] {x, y, w, h}; }
+
+        @Override
+        boolean upward() { return y < under.getY(); }
+
         Menu(AbstractWidget under, List<Item> items) {
             this.items = items;
+            this.under = under;
             w = Math.max(under.getWidth(), 150);
             x = Math.min(under.getX(), wx + ww - 6 - w);
             int sum = 6;
@@ -816,6 +896,7 @@ public abstract class Frame extends Screen {
         private final @Nullable Supplier<Integer> badge;
         private final Runnable open;
         private final boolean profile;
+        private final Motion lit = new Motion();
 
         Nav(Ui.Icon icon, Supplier<Component> label, @Nullable Supplier<Integer> badge, Object key, Runnable open, boolean profile) {
             super(0, 0, label.get());
@@ -839,7 +920,8 @@ public abstract class Frame extends Screen {
                 ui.icon(Ui.Icon.DOWN, x + w - 13, y + (h - 8) / 2, open || hovered ? Theme.TEXT : Theme.MUTED, 1);
                 return;
             }
-            if (on || hovered) ui.box(x, y, w, h, on ? Theme.rowHover() : Theme.row());
+            double lit = this.lit.to(on || hovered ? 1 : 0);
+            if (lit > 0) ui.box(x, y, w, h, Theme.fade(on ? Theme.rowHover() : Theme.row(), lit));
             if (on) ui.fill(x, y + 2, x + 2, y + h - 2, Theme.accent());
             int color = on || hovered ? Theme.TEXT : Theme.MUTED;
             ui.icon(icon, x + 5, y + (h - 8) / 2, color, 1);

@@ -11,6 +11,7 @@ import io.github.term4.cuttlefish.screen.SettingsScreen;
 import io.github.term4.cuttlefish.screen.SwitchToasts;
 import io.github.term4.cuttlefish.screen.ui.LooksPage;
 import io.github.term4.cuttlefish.screen.ui.GamesPage;
+import io.github.term4.cuttlefish.screen.ui.OverviewPage;
 import io.github.term4.cuttlefish.screen.ui.ProfilesPage;
 import io.github.term4.cuttlefish.screen.ui.RulesPage;
 import io.github.term4.cuttlefish.screen.ui.Toast;
@@ -122,7 +123,8 @@ public final class ScreenChecks extends Checks {
         context.runOnClient(client -> Setting.MENU_STYLE.set("cuttlefish"));
         context.runOnClient(client -> client.player.connection.sendCommand("cuttlefish settings"));
         context.waitTicks(5);
-        equal("the command opens the Cuttlefish style", true, context.computeOnClient(client -> screen(client) instanceof LooksPage));
+        equal("the command opens the Cuttlefish style", true, context.computeOnClient(client -> screen(client) instanceof io.github.term4.cuttlefish.screen.ui.Frame));
+        overview();
         for (Setting.Group group : Setting.Group.values()) {
             if (group == Setting.Group.MECHANICS) continue;
             looks(group);
@@ -206,7 +208,29 @@ public final class ScreenChecks extends Checks {
     private void looks(Setting.Group group) {
         context.setScreen(() -> new LooksPage(null, group));
         context.waitForScreen(LooksPage.class);
-        context.waitTicks(2);
+        // past the page's entrance
+        context.waitTicks(5);
+    }
+
+    private void overview() {
+        Base before = Profiles.base();
+        List<String> had = Profiles.saved();
+        context.setScreen(() -> new OverviewPage(null));
+        context.waitTicks(5);
+        context.takeScreenshot("ui-overview");
+        press(screen -> ((OverviewPage) screen).spot(Setting.Group.PLAYERS, "1.8"), "the Players card's 1.8");
+        equal("a card sets its whole page", true, context.computeOnClient(client -> Setting.Group.PLAYERS.settings().stream()
+                .filter(Setting::look).allMatch(s -> s.value().equals(s.era("1.8")))));
+        context.waitTicks(5);
+        context.takeScreenshot("ui-overview-set");
+        press(screen -> ((OverviewPage) screen).spot(Setting.Group.PLAYERS, null), "the Players card");
+        equal("and opens its page", Setting.Group.PLAYERS, context.computeOnClient(client -> screen(client) instanceof LooksPage page ? page.group() : null));
+        context.waitTicks(5);
+        context.takeScreenshot("ui-players-switches");
+        context.runOnClient(client -> {
+            Profiles.use(before);
+            for (String name : Profiles.saved()) if (!had.contains(name)) Profiles.delete(name);
+        });
     }
 
     private void games() {

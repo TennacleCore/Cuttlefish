@@ -24,7 +24,6 @@ import java.util.Map;
 /** A category of settings, or every setting a search matches. */
 public final class LooksPage extends Frame {
 
-    // kept while the game runs, so reopening lands where the player was
     static Setting.Group last = Setting.Group.HANDS;
     private static boolean advanced;
     private static String query = "";
@@ -39,7 +38,10 @@ public final class LooksPage extends Frame {
     public LooksPage(@Nullable Screen before, Setting.Group group) {
         super(before, Texts.group(group));
         this.group = group;
-        if (group != Setting.Group.INTERFACE) last = group;
+        if (group != Setting.Group.INTERFACE) {
+            last = group;
+            landing = group;
+        }
     }
 
     public Setting.Group group() { return group; }
@@ -104,6 +106,7 @@ public final class LooksPage extends Frame {
             search();
             return;
         }
+        if (inProfiles(group)) add(new EraLine());
         List<Setting> more = new ArrayList<>();
         for (Setting setting : group.settings()) {
             if (setting.advanced()) more.add(setting);
@@ -221,6 +224,8 @@ public final class LooksPage extends Frame {
         private final Widget control;
         private final Widget.IconButton reset;
         private final @Nullable String overlap;
+        /** For a two-way look: the option the switch turns on. */
+        private final @Nullable String other;
 
         Line(Setting setting) {
             this.setting = setting;
@@ -232,12 +237,16 @@ public final class LooksPage extends Frame {
                 order.add(CUSTOM);
             }
             options = order;
+            other = options.size() == 2 && options.contains("modern") && !setting.options().contains("server")
+                    ? options.get(options.get(0).equals("modern") ? 1 : 0) : null;
             if (range != null) {
                 control = new Controls.Slider(Texts.name(setting), () -> (setting.number() - range.min()) / (range.max() - range.min()),
                         v -> Profiles.edit(setting, String.valueOf(range.min() + v * (range.max() - range.min()))),
                         setting == Setting.OPACITY ? () -> Math.round(setting.number() * 100) + "%" : setting::value);
             } else if (options.equals(List.of("false", "true"))) {
                 control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
+            } else if (other != null) {
+                control = new Controls.Switch(Texts.name(setting), () -> setting.value().equals(other), on -> Profiles.edit(setting, on ? other : "modern"));
             } else {
                 Controls.Choices choices = new Controls.Choices(options.stream().map(o -> SettingsScreen.segmentName(setting, o)).toList(),
                         this::chosen, this::choose);
@@ -249,6 +258,8 @@ public final class LooksPage extends Frame {
             }
             reset = new Widget.IconButton(Ui.Icon.RESET, Texts.text("customize.revert"), () -> Profiles.edit(setting, session.value(setting)));
         }
+
+        private Component label() { return SettingsScreen.segmentName(setting, other); }
 
         private boolean serverSettable() { return setting.options().contains("server"); }
 
@@ -274,6 +285,7 @@ public final class LooksPage extends Frame {
 
         /** The usual width, or what the choices need, short of squeezing the name. */
         private int width() {
+            if (control instanceof Controls.Switch) return control.getWidth() + (other == null ? 0 : Ui.width(label()) + 5);
             int base = controlWidth(w);
             if (!(control instanceof Controls.Choices choices) || choices.colors != null) return base;
             int room = w - 4 - RESET - 2 - 6 - 10 - (setting.parent() != null ? 10 : 0) - Ui.width(Texts.name(setting));
@@ -303,6 +315,9 @@ public final class LooksPage extends Frame {
             int indent = setting.parent() != null ? 10 : 0, textX = x + 10 + indent;
             int limit = x + w - 4 - RESET - 2 - cw - 6 - textX;
             ui.text(ui.fit(Texts.name(setting), limit), textX, y + 6, overlap == null ? Theme.TEXT : Theme.CHANGED);
+            if (other == null) return;
+            Component label = label();
+            ui.text(label, control.getX() - 5 - Ui.width(label), y + 6, setting.value().equals(other) ? Theme.TEXT : Theme.FAINT);
         }
 
         @Override
@@ -312,10 +327,47 @@ public final class LooksPage extends Frame {
                 int i = choices.at(ui.mouseX);
                 if (i >= 0) hint = options.get(i).equals(CUSTOM) ? Texts.text("ui.custom.hint") : Texts.hint(setting, options.get(i));
             }
+            if (other != null && ui.over(control.getX() - 5 - Ui.width(label()), y, x + w - control.getX() + 5 + Ui.width(label()), height()))
+                hint = Texts.hint(setting, setting.value().equals(other) ? "modern" : other);
             if (serverSettable()) hint = hint.copy().append(" ").append(Texts.text("customize.server_settable"));
             if (overlap != null) hint = hint.copy().append(" ").append(Component.translatable(Texts.key("customize.overlap"), overlap));
             return Why.hint(hint, Why.look(setting));
         }
+    }
+
+    /** Every look on the page as one era had it; none lit while they are mixed. */
+    private final class EraLine extends Row {
+
+        private final List<String> eras = Eras.of(group);
+        private final Controls.Choices control = new Controls.Choices(eras.stream().map(era -> Eras.name(group, era)).toList(),
+                () -> eras.indexOf(Eras.current(group)), i -> Eras.use(group, eras.get(i)));
+
+        @Override
+        int height() { return 20; }
+
+        @Override
+        boolean card() { return false; }
+
+        @Override
+        List<? extends AbstractWidget> widgets() { return List.of(control); }
+
+        @Override
+        void place() {
+            int cw = Math.min(controlWidth(w), control.needed() + 24);
+            control.setWidth(cw);
+            control.setPosition(x + w - 4 - RESET - 2 - cw, y + 3);
+        }
+
+        @Override
+        void draw(Ui ui, boolean hovered) {
+            ui.box(x, y, w, height(), Theme.tint());
+            ui.text(Texts.text("ui.era.page"), x + 10, y + 6, Theme.TEXT);
+            Component state = Eras.state(group);
+            ui.text(ui.fit(state, control.getX() - x - 22 - Ui.width(Texts.text("ui.era.page"))), x + 16 + Ui.width(Texts.text("ui.era.page")), y + 6, Theme.MUTED);
+        }
+
+        @Override
+        @Nullable Component hint(Ui ui) { return Texts.text("ui.era.hint"); }
     }
 
     /** A rule's key the server sets on this page: a pick where it offers one, else held. */

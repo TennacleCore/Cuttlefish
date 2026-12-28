@@ -453,9 +453,8 @@ public final class SettingsScreen extends Screen {
     public static Component segmentName(Setting setting, String option) {
         Component name = Texts.value(option);
         if (setting.options().contains("true")) return name;
-        if (option.equals("1.8") && !setting.options().contains("1.7") && setting.era("1.7").equals("1.8")) return Component.literal("1.8 & 1.7");
-        if (option.equals("modern") && !setting.options().contains("1.8") && setting.era("1.8").equals("modern"))
-            return name.copy().append(" & 1.8");
+        if (option.equals("1.8") && !setting.options().contains("1.7") && setting.era("1.7").equals("1.8")) return Texts.eras("1.8", "1.7");
+        if (option.equals("modern") && !setting.options().contains("1.8") && setting.era("1.8").equals("modern")) return Texts.eras("modern", "1.8");
         return name;
     }
 

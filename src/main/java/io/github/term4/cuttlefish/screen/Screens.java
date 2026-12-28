@@ -19,7 +19,7 @@ public final class Screens {
 
     public static Screen settings(@Nullable Screen before) {
         Frame.begin();
-        return vanilla() ? new SettingsScreen(before) : new LooksPage(before);
+        return vanilla() ? new SettingsScreen(before) : Frame.looks(before);
     }
 
     public static Screen profiles(@Nullable Screen before) {

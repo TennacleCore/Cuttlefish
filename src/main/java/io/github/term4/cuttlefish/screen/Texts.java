@@ -43,6 +43,9 @@ public final class Texts {
 
     public static Component group(Setting.Group group) { return text("group." + group.name().toLowerCase(java.util.Locale.ROOT)); }
 
+    /** "1.8 & 1.7": one choice standing for both. */
+    public static Component eras(String first, String second) { return value(first).copy().append(" & ").append(value(second)); }
+
     public static Component value(String value) {
         return switch (value) {
             case "true" -> CommonComponents.OPTION_ON;
