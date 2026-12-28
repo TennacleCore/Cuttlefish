@@ -125,9 +125,15 @@ public final class ScreenChecks extends Checks {
         context.waitTicks(5);
         equal("the command opens the Cuttlefish style", true, context.computeOnClient(client -> screen(client) instanceof io.github.term4.cuttlefish.screen.ui.Frame));
         overview();
+        looks(Setting.Group.WORLD);
+        equal("a page starts folded", false, context.computeOnClient(client -> ((LooksPage) screen(client)).eachShown()));
+        context.takeScreenshot("ui-folded");
         for (Setting.Group group : Setting.Group.values()) {
             if (group == Setting.Group.MECHANICS) continue;
             looks(group);
+            if (context.computeOnClient(client -> ((LooksPage) screen(client)).eachFold() != null && !((LooksPage) screen(client)).eachShown())) {
+                press(screen -> ((LooksPage) screen).eachFold(), "the Each Look fold");
+            }
             context.takeScreenshot("ui-" + group.id());
             equal(group + " page in the Cuttlefish style", plain(group), context.computeOnClient(client -> ((LooksPage) screen(client)).listed()));
         }

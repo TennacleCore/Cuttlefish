@@ -26,6 +26,7 @@ public final class LooksPage extends Frame {
 
     static Setting.Group last = Setting.Group.HANDS;
     private static boolean advanced;
+    private static final java.util.Set<Setting.Group> EACH = java.util.EnumSet.noneOf(Setting.Group.class);
     private static String query = "";
 
     private final Setting.Group group;
@@ -38,6 +39,7 @@ public final class LooksPage extends Frame {
     public LooksPage(@Nullable Screen before, Setting.Group group) {
         super(before, Texts.group(group));
         this.group = group;
+        if (Eras.current(group) == null) EACH.add(group);
         if (group != Setting.Group.INTERFACE) {
             last = group;
             landing = group;
@@ -77,8 +79,15 @@ public final class LooksPage extends Frame {
     }
 
     /** The middle of the Advanced fold, or null without one. */
-    public int @Nullable [] fold() {
-        for (Row row : rows) if (row instanceof Fold fold) return middle(fold.toggle);
+    public int @Nullable [] fold() { return fold(false); }
+
+    /** The fold over the page's looks. */
+    public int @Nullable [] eachFold() { return fold(true); }
+
+    public boolean eachShown() { return EACH.contains(group); }
+
+    private int @Nullable [] fold(boolean each) {
+        for (Row row : rows) if (row instanceof Fold fold && fold.each == each) return middle(fold.toggle);
         return null;
     }
 
@@ -119,9 +128,14 @@ public final class LooksPage extends Frame {
             search();
             return;
         }
-        if (inProfiles(group)) add(new EraLine());
-        List<Setting> more = new ArrayList<>(), plain = new ArrayList<>();
-        for (Setting setting : group.settings()) (setting.advanced() ? more : plain).add(setting);
+        List<Setting> more = new ArrayList<>(), plain = new ArrayList<>(), looks = new ArrayList<>();
+        boolean eras = inProfiles(group);
+        for (Setting setting : group.settings()) (setting.advanced() ? more : eras && setting.look() ? looks : plain).add(setting);
+        if (eras) {
+            add(new EraLine());
+            add(new Fold(true, looks));
+            if (EACH.contains(group)) lines(looks);
+        }
         lines(plain);
         List<Map.Entry<Rule, String>> moreRules = new ArrayList<>();
         boolean heading = false;
@@ -138,7 +152,7 @@ public final class LooksPage extends Frame {
             }
         }
         if (more.isEmpty() && moreRules.isEmpty()) return;
-        add(new Fold(more));
+        add(new Fold(false, more));
         if (!advanced) return;
         lines(more);
         if (!moreRules.isEmpty()) add(new Caption(serverCaption()));
@@ -213,22 +227,29 @@ public final class LooksPage extends Frame {
     /** Opens and closes the page's fine tuning; marked when one of it differs from the profile. */
     private final class Fold extends Row {
 
+        private final boolean each;
         private final List<Setting> settings;
         private final Widget toggle;
 
-        Fold(List<Setting> settings) {
+        Fold(boolean each, List<Setting> settings) {
+            this.each = each;
             this.settings = settings;
-            toggle = new Widget(0, 16, Texts.text("customize.advanced")) {
+            toggle = new Widget(0, 16, name()) {
                 @Override
                 void draw(Ui ui, boolean hovered) {}
 
                 @Override
                 void click(double mouseX, double mouseY) {
-                    advanced = !advanced;
+                    if (!each) advanced = !advanced;
+                    else if (!EACH.remove(group)) EACH.add(group);
                     rebuild();
                 }
             };
         }
+
+        private Component name() { return Texts.text(each ? "customize.each" : "customize.advanced"); }
+
+        private boolean open() { return each ? EACH.contains(group) : advanced; }
 
         @Override
         int height() { return 16; }
@@ -249,14 +270,14 @@ public final class LooksPage extends Frame {
         void draw(Ui ui, boolean hovered) {
             int color = hovered ? Theme.TEXT : Theme.MUTED;
             if (hovered) ui.box(x, y, w, 16, Theme.row());
-            ui.icon(advanced ? Ui.Icon.DOWN : Ui.Icon.RIGHT, x + 4, y + 4, color, 1);
-            Component name = Texts.text("customize.advanced");
+            ui.icon(open() ? Ui.Icon.DOWN : Ui.Icon.RIGHT, x + 4, y + 4, color, 1);
+            Component name = name();
             ui.text(name, x + 16, y + 4, color);
             if (settings.stream().anyMatch(Profiles::modified)) ui.box(x + 20 + Ui.width(name), y + 6, 4, 4, Theme.CHANGED);
         }
 
         @Override
-        @Nullable Component hint(Ui ui) { return Texts.text("customize.advanced.fold.hint"); }
+        @Nullable Component hint(Ui ui) { return Texts.text(each ? "customize.each.hint" : "customize.advanced.fold.hint"); }
     }
 
     private void search() {
