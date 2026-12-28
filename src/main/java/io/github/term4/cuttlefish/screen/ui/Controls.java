@@ -27,7 +27,7 @@ final class Controls {
         boolean locked;
         /** Drawn as color boxes instead of words. */
         int @Nullable [] colors;
-        /** The last box opens a color picker: drawn as every hue, or as the picked color once chosen. */
+        /** The last box opens a color picker: an eyedropper, over the picked color once chosen. */
         boolean custom;
 
         Choices(List<Component> labels, IntSupplier chosen, IntConsumer choose) {
@@ -86,8 +86,10 @@ final class Controls {
                     int mid = (x0 + x1) / 2;
                     if (picked) ui.box(mid - 6, y + 1, 12, h - 2, Theme.TEXT);
                     else if (i == over) ui.box(mid - 6, y + 1, 12, h - 2, Theme.rowHover());
-                    if (custom && i == labels.size() - 1 && !picked) ui.hues(mid - 4, y + 3, 8, h - 6, Theme.radius());
-                    else {
+                    if (custom && i == labels.size() - 1) {
+                        if (picked) ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
+                        ui.icon(Ui.Icon.PICKER, mid - 4, y + 3, picked ? contrast(colors[i]) : i == over ? Theme.TEXT : Theme.MUTED, 1);
+                    } else {
                         ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
                         // dark backgrounds vanish on the well without it
                         ui.border(mid - 4, y + 3, 8, h - 6, 0x40FFFFFF);
@@ -100,6 +102,11 @@ final class Controls {
                 Component label = ui.fit(labels.get(i), x1 - x0 - 4);
                 ui.centered(label, (x0 + x1) / 2, y + (h - 8) / 2, color);
             }
+        }
+
+        private static int contrast(int color) {
+            int r = color >> 16 & 0xFF, g = color >> 8 & 0xFF, b = color & 0xFF;
+            return r * 299 + g * 587 + b * 114 > 128_000 ? 0xFF000000 : 0xFFFFFFFF;
         }
 
         @Override

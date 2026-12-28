@@ -184,6 +184,10 @@ public final class ScreenChecks extends Checks {
         });
         press(screen -> new int[] {2, 2}, "outside the picker");
         equal("a click outside closes it", false, context.computeOnClient(client -> ((LooksPage) screen(client)).pickerOpen()));
+        context.runOnClient(client -> Setting.BACKGROUND.set("#0c1222"));
+        looks(Setting.Group.INTERFACE);
+        context.takeScreenshot("ui-custom-background");
+        context.runOnClient(client -> Setting.BACKGROUND.set("navy"));
         looks(Setting.Group.HANDS);
         context.runOnClient(client -> screen(client).mouseScrolled(screen(client).width / 2.0, screen(client).height / 2.0, 0, -40));
         context.waitTicks(10);

@@ -77,15 +77,10 @@ public final class Ui {
     }
 
     /** Every hue, top to bottom. */
-    void hues(int x, int y, int w, int h) { hues(x, y, w, h, 0); }
-
-    void hues(int x, int y, int w, int h, int radius) {
+    void hues(int x, int y, int w, int h) {
         inPixels(() -> {
-            int px = x * scale, py = y * scale, pw = w * scale, ph = h * scale, r = Math.min(radius * scale, Math.min(pw, ph) / 2);
-            for (int i = 0; i < ph; i++) {
-                int band = i < r ? i : ph - 1 - i;
-                row(px, py + i, pw, band < r ? inset(band, r) : 0, 0, true, rgb(i / (float) (ph - 1), 1, 1));
-            }
+            int px = x * scale, py = y * scale, pw = w * scale, ph = h * scale;
+            for (int i = 0; i < ph; i++) row(px, py + i, pw, 0, 0, true, rgb(i / (float) (ph - 1), 1, 1));
         });
     }
 
@@ -383,6 +378,11 @@ public final class Ui {
         PENCIL(p -> {
             p.line(4, 12, 12, 4, 2.6f);
             p.line(2.5f, 13.5f, 3.5f, 12.5f, 1.6f);
+        }),
+        PICKER(p -> {
+            p.line(2.5f, 13.5f, 9, 7, 2);
+            p.line(6.5f, 4.5f, 11.5f, 9.5f, 2);
+            p.dot(11.5f, 4.5f, 6);
         }),
         TRASH(p -> {
             p.rect(2, 3, 12, 1.8f, 0.9f);
