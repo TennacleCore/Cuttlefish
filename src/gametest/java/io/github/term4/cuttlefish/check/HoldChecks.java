@@ -28,6 +28,7 @@ public final class HoldChecks extends Checks {
             return forward.isDown();
         }));
         rules();
+        if (!io.github.term4.cuttlefish.Build.DEBUG) return;
 
         context.runOnClient(client -> {
             Link.testing(true);

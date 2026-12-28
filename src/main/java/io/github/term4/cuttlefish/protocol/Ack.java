@@ -3,8 +3,8 @@ package io.github.term4.cuttlefish.protocol;
 import java.util.List;
 import java.util.Map;
 
-/** {@code running}: per applied rule the numbers it runs with, the player's picks included. */
-public record Ack(int seq, List<String> applied, boolean refuses, Map<String, Map<String, Double>> running) {
+/** {@code running}: per applied rule the numbers it runs with, the player's picks included. {@code testing}: a debug build's Test Rules is on. */
+public record Ack(int seq, List<String> applied, boolean refuses, Map<String, Map<String, Double>> running, boolean testing) {
 
     public static final String CHANNEL = "ack";
 
@@ -16,6 +16,6 @@ public record Ack(int seq, List<String> applied, boolean refuses, Map<String, Ma
             out.string(id).varInt(values.size());
             values.forEach((key, value) -> out.string(key).float64(value));
         });
-        return out.bytes();
+        return out.bool(testing).bytes();
     }
 }

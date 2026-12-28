@@ -158,8 +158,10 @@ public final class ScreenChecks extends Checks {
         search(context, "honey");
         equal("a rule search", List.of("MOVEMENT", "honey_off"), context.computeOnClient(client -> ((RulesPage) screen(client)).listed()));
         context.takeScreenshot("ui-rules-search");
-        search(context, "test");
-        context.takeScreenshot("ui-rules-test");
+        if (io.github.term4.cuttlefish.Build.DEBUG) {
+            search(context, "test");
+            context.takeScreenshot("ui-rules-test");
+        }
         search(context, "");
         context.setScreen(() -> new ProfilesPage(null));
         context.waitTicks(3);

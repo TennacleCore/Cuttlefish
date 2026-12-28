@@ -32,8 +32,8 @@ class ProtocolTest {
 
     @Test
     void hello() {
-        byte[] bytes = new Hello("0.1.0", List.of("sprint_off"), Map.of("animatium", "4.5"), true).encode();
-        assertArrayEquals(hex("05 302e312e30 04 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35 01"), bytes);
+        byte[] bytes = new Hello("0.1.0", List.of("sprint_off"), Map.of("animatium", "4.5"), true, false).encode();
+        assertArrayEquals(hex("05 302e312e30 04 01 0a 737072696e745f6f6666 01 09 616e696d617469756d 03 342e35 01 00"), bytes);
     }
 
     @Test
@@ -47,8 +47,8 @@ class ProtocolTest {
 
     @Test
     void ack() {
-        assertArrayEquals(hex("ac02 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666 01 01 61 3ff0000000000000"),
-                new Ack(300, List.of("sprint_off"), false, Map.of("sprint_off", Map.of("a", 1.0))).encode());
+        assertArrayEquals(hex("ac02 01 0a 737072696e745f6f6666 00 01 0a 737072696e745f6f6666 01 01 61 3ff0000000000000 01"),
+                new Ack(300, List.of("sprint_off"), false, Map.of("sprint_off", Map.of("a", 1.0)), true).encode());
     }
 
     @Test

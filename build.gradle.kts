@@ -4,7 +4,9 @@ plugins {
     id("dev.kikugie.loom-back-compat")
 }
 
-version = "${sc.properties["mod.version"]}+${sc.current.version}"
+// -Pdebug=true: the debug tools, which a normal build compiles out
+val debug = providers.gradleProperty("debug").map { it == "true" }.getOrElse(false)
+version = "${sc.properties["mod.version"]}${if (debug) "-debug" else ""}+${sc.current.version}"
 base.archivesName = sc.properties["mod.id"]
 
 val java = if (sc.current.parsed >= "26.1") JavaVersion.VERSION_25 else JavaVersion.VERSION_21
@@ -83,6 +85,20 @@ tasks.register("gameTests") {
     group = "verification"
     dependsOn(gameTests)
 }
+
+val buildFlags = layout.buildDirectory.dir("generated/buildFlags")
+val writeBuildFlags = tasks.register("writeBuildFlags") {
+    val out = buildFlags
+    val on = debug
+    inputs.property("debug", on)
+    outputs.dir(out)
+    doLast {
+        val file = out.get().file("io/github/term4/cuttlefish/Build.java").asFile
+        file.parentFile.mkdirs()
+        file.writeText("package io.github.term4.cuttlefish;\n\npublic final class Build {\n    public static final boolean DEBUG = $on;\n\n    private Build() {}\n}\n")
+    }
+}
+sourceSets.main { java.srcDir(writeBuildFlags) }
 
 extensions.configure<JavaPluginExtension> {
     withSourcesJar()

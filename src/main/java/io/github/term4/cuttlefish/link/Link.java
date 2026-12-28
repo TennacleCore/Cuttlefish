@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish.link;
 
+import io.github.term4.cuttlefish.Build;
 import io.github.term4.cuttlefish.Cuttlefish;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.protocol.Ack;
@@ -137,7 +138,7 @@ public final class Link {
             FabricLoader.getInstance().getModContainer(id)
                     .ifPresent(mod -> beside.put(id, mod.getMetadata().getVersion().getFriendlyString()));
         }
-        send(HELLO, new Hello(Cuttlefish.version(), Rule.ids(), beside, refuses()).encode());
+        send(HELLO, new Hello(Cuttlefish.version(), Rule.ids(), beside, refuses(), testing).encode());
     }
 
     private static void want(byte[] data) {
@@ -242,7 +243,7 @@ public final class Link {
             applied.add(rule.id());
             running.put(rule.id(), rule.numbers());
         }
-        send(ACK, new Ack(want.seq(), applied, refuses(), running).encode());
+        send(ACK, new Ack(want.seq(), applied, refuses(), running, testing).encode());
     }
 
     static @Nullable Want want() { return last; }
@@ -286,10 +287,13 @@ public final class Link {
 
     public static boolean testing() { return testing; }
 
-    /** Every rule the player's to set on any server, until they leave. */
+    /** Every rule the player's to set on any server, until they leave. Debug builds only. */
     public static void testing(boolean on) {
+        if (!Build.DEBUG) return;
         testing = on;
         reapply();
+        // nothing wanted yet, so no ack would tell the server
+        if (last == null && greeted && ClientPlayNetworking.canSend(ACK)) send(ACK, new Ack(0, List.of(), refuses(), Map.of(), testing).encode());
     }
 
     /** {@code rules} with each rule the player set while testing laid over. */

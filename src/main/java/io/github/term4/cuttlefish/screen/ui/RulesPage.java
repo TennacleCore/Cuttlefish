@@ -1,5 +1,6 @@
 package io.github.term4.cuttlefish.screen.ui;
 
+import io.github.term4.cuttlefish.Build;
 import io.github.term4.cuttlefish.Setting;
 import io.github.term4.cuttlefish.link.Link;
 import io.github.term4.cuttlefish.link.Why;
@@ -66,7 +67,7 @@ public final class RulesPage extends Frame {
         }
         if (shown.isEmpty()) add(new Note(Texts.text("rules.none"), Theme.FAINT));
         else rules();
-        if (!Link.local() && found(Texts.text("rules.test"), Texts.text("rules.test.hint"))) {
+        if (Build.DEBUG && !Link.local() && found(Texts.text("rules.test"), Texts.text("rules.test.hint"))) {
             add(new Caption(Texts.text("rules.testing")));
             add(new Toggle(Texts.text("rules.test"), Texts.text("rules.test.hint"), Link::testing, Link::testing));
         }
