@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,8 +46,7 @@ final class Eras {
     static Component state(Setting.Group group) {
         String era = current(group);
         if (era != null) return Component.translatable(Texts.key("ui.era.all"), name(group, era));
-        String nearest = of(group).stream().min(Comparator.comparingInt(e -> apart(group, e))).orElse("modern");
-        return Component.translatable(Texts.key("ui.era.mixed"), name(group, nearest));
+        return Component.translatable(Texts.key("ui.era.mixed"));
     }
 
     static void use(Setting.Group group, String era) {

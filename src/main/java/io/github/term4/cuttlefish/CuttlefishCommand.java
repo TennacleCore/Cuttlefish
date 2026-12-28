@@ -42,7 +42,7 @@ final class CuttlefishCommand {
             GameContext game = Link.context();
             if (game != null) context.getSource().sendFeedback(Component.translatable(Texts.key("command.game"), game.name(), game.era()));
             context.getSource().sendFeedback(Component.literal(on.isEmpty()
-                    ? "Cuttlefish " + Cuttlefish.version() + ": this server has nothing on"
+                    ? "Cuttlefish " + Cuttlefish.version() + ": no rules"
                     : "Cuttlefish " + Cuttlefish.version() + ": " + String.join(", ", on)));
             return on.size();
         });
