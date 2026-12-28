@@ -9,6 +9,7 @@
     "block.HardnessMixin",
     "block.ScreenDigMixin",
     "screen.ChatHandoffMixin",
+    "screen.GuiStateAccessor",
     "screen.MenuFramerateMixin",
     "block.ShapesMixin",
     "block.TeleportDigMixin",

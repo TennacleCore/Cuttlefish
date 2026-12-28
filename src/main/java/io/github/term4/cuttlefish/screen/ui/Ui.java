@@ -35,7 +35,10 @@ public final class Ui {
         this.mouseY = mouseY;
     }
 
-    void fill(int x0, int y0, int x1, int y1, int color) { graphics.fill(x0, y0, x1, y1, color); }
+    void fill(int x0, int y0, int x1, int y1, int color) {
+        if (batch != null) batch.add(x0, y0, x1, y1, color);
+        else graphics.fill(x0, y0, x1, y1, color);
+    }
 
     void box(int x, int y, int w, int h, int color) { box(x, y, w, h, Theme.radius(), color); }
 
@@ -92,12 +95,6 @@ public final class Ui {
         });
     }
 
-    /** Black or white, whichever reads on {@code color}. */
-    static int readable(int color) {
-        int r = color >> 16 & 0xFF, g = color >> 8 & 0xFF, b = color & 0xFF;
-        return r * 299 + g * 587 + b * 114 > 150_000 ? 0xFF101216 : 0xFFFFFFFF;
-    }
-
     static int rgb(float hue, float sat, float val) {
         float h = (hue - (float) Math.floor(hue)) * 6, f = h - (int) h;
         float p = val * (1 - sat), q = val * (1 - sat * f), t = val * (1 - sat * (1 - f));
@@ -121,13 +118,28 @@ public final class Ui {
         return new float[] {hue, max == 0 ? 0 : d / max, max};
     }
 
-    /** Drawn in screen pixels, so corners stay round and edges soft at any GUI scale. */
+    /** Drawn in screen pixels, so corners stay round and edges soft at any GUI scale; as one element. */
     private void inPixels(Runnable draw) {
         graphics.pose().pushMatrix();
         graphics.pose().scale(1f / scale, 1f / scale);
+        Quads outer = batch;
+        batch = new Quads(graphics.pose(), CLIPS.peekLast());
         draw.run();
+        if (!batch.empty()) {
+            var state = ((io.github.term4.cuttlefish.mixin.screen.GuiStateAccessor) graphics).cuttlefish$state();
+            //? if >=26.1 {
+            state.addGuiElement(batch.close());
+            //?} else {
+            /*state.submitGuiElement(batch.close());
+            *///?}
+        }
+        batch = outer;
         graphics.pose().popMatrix();
     }
+
+    private @org.jetbrains.annotations.Nullable Quads batch;
+    // vanilla's scissor stack is private: ours mirrors every clip made through here
+    private static final java.util.ArrayDeque<net.minecraft.client.gui.navigation.ScreenRectangle> CLIPS = new java.util.ArrayDeque<>();
 
     /** {@code ring} 0 fills. No pixel is drawn twice, so translucent colors stay even. */
     private void rounded(int x, int y, int w, int h, int radius, int color, int ring) {
@@ -241,9 +253,21 @@ public final class Ui {
 
     static int tagWidth(Component text) { return width(text) + 6; }
 
-    void clip(int x0, int y0, int x1, int y1) { graphics.enableScissor(x0, y0, x1, y1); }
+    /** A frame starts unclipped; a throw between clip and unclip must not leak into the next. */
+    static void resetClips() { CLIPS.clear(); }
 
-    void unclip() { graphics.disableScissor(); }
+    void clip(int x0, int y0, int x1, int y1) {
+        var rect = new net.minecraft.client.gui.navigation.ScreenRectangle(x0, y0, x1 - x0, y1 - y0).transformAxisAligned(graphics.pose());
+        var last = CLIPS.peekLast();
+        if (last != null) rect = java.util.Objects.requireNonNullElse(rect.intersection(last), net.minecraft.client.gui.navigation.ScreenRectangle.empty());
+        CLIPS.addLast(rect);
+        graphics.enableScissor(x0, y0, x1, y1);
+    }
+
+    void unclip() {
+        CLIPS.pollLast();
+        graphics.disableScissor();
+    }
 
     void widget(AbstractWidget widget) {
         //? if >=26.4 {

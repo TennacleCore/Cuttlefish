@@ -133,17 +133,15 @@ final class Controls {
         }
     }
 
-    /** One color, named on it; a click opens the picker. */
+    /** One color; a click opens the picker. */
     static final class Well extends Widget {
 
         private final IntSupplier color;
-        private final Supplier<Component> label;
         private final Runnable open;
 
-        Well(Component name, IntSupplier color, Supplier<Component> label, Runnable open) {
-            super(80, 14, name);
+        Well(Component name, IntSupplier color, Runnable open) {
+            super(40, 14, name);
             this.color = color;
-            this.label = label;
             this.open = open;
         }
 
@@ -153,7 +151,6 @@ final class Controls {
             ui.box(x, y, w, h, c);
             // dark backgrounds vanish on the row without it
             ui.border(x, y, w, h, hovered ? Theme.TEXT : 0x40FFFFFF);
-            ui.centered(ui.fit(label.get(), w - 6), x + w / 2, y + (h - 8) / 2, Ui.readable(c));
         }
 
         @Override

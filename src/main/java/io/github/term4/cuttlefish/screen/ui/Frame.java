@@ -486,6 +486,7 @@ public abstract class Frame extends Screen {
 
     /** The window grows in from a little smaller when the menus open. */
     private void opening(Ui ui, Runnable draw) {
+        Ui.resetClips();
         double t = Motion.since(openedAt, 180);
         if (t >= 1) {
             draw.run();

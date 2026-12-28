@@ -313,7 +313,7 @@ public final class LooksPage extends Frame {
                         v -> Profiles.edit(setting, String.valueOf(range.min() + v * (range.max() - range.min()))),
                         setting == Setting.OPACITY ? () -> Math.round(setting.number() * 100) + "%" : setting::value);
             } else if (setting.colors()) {
-                control = new Controls.Well(Texts.name(setting), () -> Theme.color(setting, setting.value()), () -> colorName(setting.value()),
+                control = new Controls.Well(Texts.name(setting), () -> Theme.color(setting, setting.value()),
                         () -> openOverlay(new ColorPicker(setting, Line.this.control)));
             } else if (options.equals(List.of("false", "true"))) {
                 control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
@@ -395,9 +395,6 @@ public final class LooksPage extends Frame {
             return Why.hint(hint, Why.look(setting));
         }
     }
-
-    /** A preset's name, or the hex of any other color. */
-    static Component colorName(String value) { return Theme.hex(value) == -1 ? Texts.value(value) : Component.literal(value.toUpperCase(java.util.Locale.ROOT)); }
 
     /** Every look on the page as one era had it; none lit while they are mixed. */
     private final class EraLine extends Row {
