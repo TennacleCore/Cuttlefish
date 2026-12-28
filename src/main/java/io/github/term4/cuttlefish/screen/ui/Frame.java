@@ -34,6 +34,8 @@ public abstract class Frame extends Screen {
     /** Where the menus reopen: the overview or a looks page, kept while the game runs. */
     static Object landing = OverviewPage.KEY;
     private static long openedAt, pageAt;
+    // a new Frame per page: kept here so the highlight slides between them
+    private static final Motion picked = new Motion();
     private static @Nullable Object shownPage;
 
     final @Nullable Screen before;
@@ -286,6 +288,12 @@ public abstract class Frame extends Screen {
         ui.text(caption(Texts.text("ui.looks")), wx + 8, looksCaption, Theme.FAINT);
         ui.text(caption(Texts.text("ui.this_server")), wx + 8, serverCaption, Theme.FAINT);
         ui.text(caption(Texts.text("ui.general")), wx + 8, generalCaption, Theme.FAINT);
+        Nav on = nav.stream().filter(item -> !item.profile && item.key.equals(page())).findFirst().orElse(null);
+        if (on != null) {
+            double y = wy + picked.to(on.getY() - wy, 22);
+            ui.boxAt(on.getX(), y, on.getWidth(), on.getHeight(), Theme.radius(), Theme.rowHover());
+            ui.boxAt(on.getX(), y + 2, 2, on.getHeight() - 4, 0, Theme.accent());
+        } else picked.forget();
         for (Nav item : nav) ui.widget(item);
 
         int headX = cx + (backButton != null ? 14 : 0), headRoom = Math.max(20, (head.isEmpty() ? cx + cw
@@ -929,9 +937,8 @@ public abstract class Frame extends Screen {
                 ui.icon(Ui.Icon.DOWN, x + w - 13, y + (h - 8) / 2, open || hovered ? Theme.TEXT : Theme.MUTED, 1);
                 return;
             }
-            double lit = this.lit.to(on || hovered ? 1 : 0);
-            if (lit > 0) ui.box(x, y, w, h, Theme.fade(on ? Theme.rowHover() : Theme.row(), lit));
-            if (on) ui.fill(x, y + 2, x + 2, y + h - 2, Theme.accent());
+            double lit = this.lit.to(hovered && !on ? 1 : 0);
+            if (lit > 0) ui.box(x, y, w, h, Theme.fade(Theme.row(), lit));
             int color = on || hovered ? Theme.TEXT : Theme.MUTED;
             ui.icon(icon, x + 5, y + (h - 8) / 2, color, 1);
             int count = badge == null ? 0 : badge.get(), badgeWidth = 0;

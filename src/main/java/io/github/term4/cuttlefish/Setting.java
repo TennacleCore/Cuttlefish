@@ -35,6 +35,11 @@ public enum Setting {
     /** Presets, or any "#rrggbb". */
     ACCENT("teal", "blue", "purple", "pink", "orange", "green"),
     BACKGROUND("slate", "black", "navy", "plum", "forest"),
+    /** A version's tags and tabs. Other: a custom game's, when its server sets none. */
+    ERA_MODERN(Palette.ALL, "blue"),
+    ERA_1_8(Palette.ALL, "orange"),
+    ERA_1_7(Palette.ALL, "green"),
+    ERA_OTHER(Palette.ALL, "purple"),
     CORNERS("medium", "square", "small", "large"),
     /** Of the new style's panels; text stays solid. */
     OPACITY(0.3, 1, 0.05, 1),
@@ -209,6 +214,18 @@ public enum Setting {
         this.value = initial;
     }
 
+    Setting(List<String> options, String initial) {
+        this.options = options;
+        this.range = null;
+        this.initial = initial;
+        this.value = initial;
+    }
+
+    // a constant's arguments can't read the enum's own statics
+    private static final class Palette {
+        static final List<String> ALL = List.of("teal", "blue", "purple", "pink", "orange", "green");
+    }
+
     Setting(double min, double max, double step, double initial) {
         this.options = List.of();
         this.range = new Range(min, max, step);
@@ -230,7 +247,7 @@ public enum Setting {
         HUD(HEARTS, ATTACK_INDICATOR, INVENTORY, TOOLTIPS, SLOT_HOVER, RARITY, DURABILITY, USE_ICONS, CHAT, COMMAND_HINTS, TEXT, DEBUG_SCREEN, TOASTS),
         MENUS(TITLE, PANORAMA, MENU_BUTTONS, ESCAPE, LOADING, WIDGETS),
         MECHANICS(SERVER_RULES, SERVER_LOOKS),
-        INTERFACE(MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, FONT, GLASS, REDUCE_MOTION, SWITCH_TOASTS);
+        INTERFACE(MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, FONT, GLASS, REDUCE_MOTION, SWITCH_TOASTS, ERA_MODERN, ERA_1_8, ERA_1_7, ERA_OTHER);
 
         private static final Map<Setting, Group> OF = new EnumMap<>(Setting.class);
 
@@ -252,7 +269,7 @@ public enum Setting {
     /** Shown once the page's Advanced fold is open, or once changed. */
     public boolean advanced() {
         return switch (this) {
-            case SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z, FAST_GRASS -> true;
+            case SWING_SPEED, ITEM_SCALE, ITEM_X, ITEM_Y, ITEM_Z, FAST_GRASS, ERA_MODERN, ERA_1_8, ERA_1_7, ERA_OTHER -> true;
             default -> false;
         };
     }
@@ -308,7 +325,8 @@ public enum Setting {
     /** Whether profiles carry it: every look, not the switches about the server. */
     public boolean look() {
         return switch (this) {
-            case SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS, MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, GLASS, REDUCE_MOTION, FONT -> false;
+            case SERVER_RULES, SERVER_LOOKS, SWITCH_TOASTS, MENU_STYLE, ACCENT, BACKGROUND, CORNERS, OPACITY, GLASS, REDUCE_MOTION, FONT,
+                 ERA_MODERN, ERA_1_8, ERA_1_7, ERA_OTHER -> false;
             // the title screen and the rest stay the player's own, whatever profile a game switches to
             default -> group() != Group.MENUS;
         };
@@ -406,7 +424,7 @@ public enum Setting {
     }
 
     /** Takes any color as well as its presets. */
-    public boolean colors() { return this == ACCENT || this == BACKGROUND; }
+    public boolean colors() { return this == ACCENT || this == BACKGROUND || this == ERA_MODERN || this == ERA_1_8 || this == ERA_1_7 || this == ERA_OTHER; }
 
     private boolean accepts(String value) {
         if (range == null) return options.contains(value) || colors() && value.matches("#[0-9a-f]{6}");

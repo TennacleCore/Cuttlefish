@@ -27,12 +27,13 @@ final class Controls {
         boolean locked;
         /** Drawn as color boxes instead of words. */
         int @Nullable [] colors;
-        /** The last box opens a color picker: an eyedropper, over the picked color once chosen. */
+        /** The last box opens a color picker: a ring of every hue, around the color once chosen. */
         boolean custom;
         /** Per choice, what fills it once picked; 0 for the accent. */
         int @Nullable [] fills;
+        private static final java.util.Map<Object, Motion[]> KEPT = new java.util.HashMap<>();
         // relative to the control, so scrolling doesn't drag it
-        private final Motion left = new Motion(), right = new Motion();
+        private Motion left = new Motion(), right = new Motion();
 
         Choices(List<Component> labels, IntSupplier chosen, IntConsumer choose) {
             super(0, 14, labels.isEmpty() ? Component.empty() : labels.getFirst());
@@ -58,6 +59,14 @@ final class Controls {
                 at += i == n - 1 ? getX() + 1 + width - at : even ? width / n : needs[i] + (width - needed) / n;
             }
             edges[n] = getX() + 1 + width;
+        }
+
+        /** Slides from where the last control under {@code key} stood, so a rebuilt page doesn't jump. */
+        Choices kept(Object key) {
+            Motion[] kept = KEPT.computeIfAbsent(key, k -> new Motion[] {new Motion(), new Motion()});
+            left = kept[0];
+            right = kept[1];
+            return this;
         }
 
         /** Wide enough for every label. */
@@ -105,8 +114,8 @@ final class Controls {
                 if (colors != null) {
                     int mid = (x0 + x1) / 2;
                     if (custom && i == labels.size() - 1) {
-                        if (picked) ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
-                        ui.icon(Ui.Icon.PICKER, mid - 4, y + 3, picked ? contrast(colors[i]) : i == over ? Theme.TEXT : Theme.MUTED, 1);
+                        ui.hueRing(mid, y + h / 2.0, 4.5, 3.5);
+                        if (picked) ui.box(mid - 3, y + h / 2 - 3, 6, 6, 3, colors[i]);
                     } else {
                         ui.box(mid - 4, y + 3, 8, h - 6, colors[i]);
                         // dark backgrounds vanish on the well without it
@@ -118,11 +127,6 @@ final class Controls {
                 Component label = ui.fit(labels.get(i), x1 - x0 - 4);
                 ui.centered(label, (x0 + x1) / 2, y + (h - 8) / 2, color);
             }
-        }
-
-        private static int contrast(int color) {
-            int r = color >> 16 & 0xFF, g = color >> 8 & 0xFF, b = color & 0xFF;
-            return r * 299 + g * 587 + b * 114 > 128_000 ? 0xFF000000 : 0xFFFFFFFF;
         }
 
         @Override

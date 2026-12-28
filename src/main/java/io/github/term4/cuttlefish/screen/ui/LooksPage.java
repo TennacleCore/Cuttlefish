@@ -325,7 +325,7 @@ public final class LooksPage extends Frame {
                 control = on;
             } else {
                 Controls.Choices choices = new Controls.Choices(options.stream().map(o -> SettingsScreen.segmentName(setting, o)).toList(),
-                        this::chosen, this::choose);
+                        this::chosen, this::choose).kept(setting);
                 if (setting.colors()) {
                     choices.colors = new int[options.size()];
                     choices.custom = true;
@@ -411,7 +411,7 @@ public final class LooksPage extends Frame {
 
         private final List<String> eras = Eras.of(group);
         private final Controls.Choices control = new Controls.Choices(eras.stream().map(era -> Eras.name(group, era)).toList(),
-                () -> eras.indexOf(Eras.current(group)), i -> Eras.use(group, eras.get(i)));
+                () -> eras.indexOf(Eras.current(group)), i -> Eras.use(group, eras.get(i))).kept("page." + group);
 
         EraLine() { control.fills = Theme.fills(eras); }
 
@@ -458,7 +458,7 @@ public final class LooksPage extends Frame {
             this.offered = choices.getOrDefault(rule.id(), Map.of()).get(key);
             if (offered != null) {
                 control = new Controls.Choices(offered.stream().map(v -> RulesScreen.label(rule.id(), key, v)).toList(),
-                        () -> offered.indexOf(Link.picked(rule.id(), key)), i -> Link.pick(rule.id(), key, offered.get(i)));
+                        () -> offered.indexOf(Link.picked(rule.id(), key)), i -> Link.pick(rule.id(), key, offered.get(i))).kept(text);
             } else {
                 control = new Controls.Choices(List.of(held()), () -> 0, i -> {});
                 control.locked = true;

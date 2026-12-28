@@ -92,6 +92,21 @@ public final class Ui {
         });
     }
 
+    /** Every hue around a center, from {@code in} to {@code out} GUI units from it; edges soft. */
+    void hueRing(double cx, double cy, double out, double in) {
+        inPixels(() -> {
+            double px = cx * scale, py = cy * scale, ro = out * scale, ri = in * scale;
+            for (int y = (int) Math.floor(py - ro); y < Math.ceil(py + ro); y++)
+                for (int x = (int) Math.floor(px - ro); x < Math.ceil(px + ro); x++) {
+                    double dx = x + 0.5 - px, dy = y + 0.5 - py, d = Math.sqrt(dx * dx + dy * dy);
+                    double cover = Math.clamp(ro - d + 0.5, 0, 1) * Math.clamp(d - ri + 0.5, 0, 1);
+                    if (cover <= 0.05) continue;
+                    float hue = (float) (Math.atan2(dx, -dy) / (2 * Math.PI) + 1);
+                    fill(x, y, x + 1, y + 1, Theme.fade(rgb(hue, 0.7f, 1), cover));
+                }
+        });
+    }
+
     static int rgb(float hue, float sat, float val) {
         float h = (hue - (float) Math.floor(hue)) * 6, f = h - (int) h;
         float p = val * (1 - sat), q = val * (1 - sat * f), t = val * (1 - sat * (1 - f));

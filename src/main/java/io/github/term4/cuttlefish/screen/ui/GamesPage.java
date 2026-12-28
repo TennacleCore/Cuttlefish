@@ -57,6 +57,12 @@ public final class GamesPage extends Frame {
     }
 
     /** The middle of a row's choice, by its name; null when not shown. */
+    /** The middle of the Base filter's tab for {@code base}, "" for all. */
+    public int @Nullable [] filterSpot(String base) {
+        for (Row row : rows) if (row instanceof Filter filter) return filter.control.middle(filter.bases.indexOf(base));
+        return null;
+    }
+
     public int @Nullable [] spot(String name) {
         for (Row row : rows) {
             Controls.Select select = row instanceof Binding binding && binding.slot.what().getString().equals(name) ? binding.select
@@ -204,13 +210,16 @@ public final class GamesPage extends Frame {
     private final class Filter extends Line {
 
         private final Controls.Choices control;
+        private final List<String> bases;
 
         Filter(List<String> bases) {
+            this.bases = bases;
             control = new Controls.Choices(bases.stream().map(Games::shortBase).toList(), () -> bases.indexOf(filter), i -> {
                 filter = bases.get(i);
                 top();
                 rebuild();
-            });
+            }).kept("games.filter");
+            control.fills = Theme.fills(bases);
         }
 
         @Override

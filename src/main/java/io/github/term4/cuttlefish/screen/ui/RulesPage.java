@@ -154,7 +154,7 @@ public final class RulesPage extends Frame {
             this.id = id;
             this.key = key;
             control = new Controls.Choices(offered.stream().map(v -> RulesScreen.label(id, key, v)).toList(),
-                    () -> offered.indexOf(Link.picked(id, key)), i -> Link.pick(id, key, offered.get(i)));
+                    () -> offered.indexOf(Link.picked(id, key)), i -> Link.pick(id, key, offered.get(i))).kept("rules." + id + "." + key);
         }
 
         @Override

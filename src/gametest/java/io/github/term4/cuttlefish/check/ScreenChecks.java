@@ -197,6 +197,14 @@ public final class ScreenChecks extends Checks {
         equal("the fold shows the fine tuning", Setting.Group.HANDS.settings(), context.computeOnClient(client -> ((LooksPage) screen(client)).listed()));
         context.takeScreenshot("ui-advanced");
         press(screen -> ((LooksPage) screen).fold(), "the Advanced fold again");
+        looks(Setting.Group.INTERFACE);
+        context.runOnClient(client -> screen(client).mouseScrolled(screen(client).width / 2.0, screen(client).height / 2.0, 0, -40));
+        context.waitTicks(10);
+        press(screen -> ((LooksPage) screen).fold(), "the Interface's Advanced fold");
+        context.runOnClient(client -> screen(client).mouseScrolled(screen(client).width / 2.0, screen(client).height / 2.0, 0, -40));
+        context.waitTicks(10);
+        context.takeScreenshot("ui-version-colors");
+        press(screen -> ((LooksPage) screen).fold(), "the Interface's Advanced fold again");
         context.runOnClient(client -> Setting.BACKGROUND.set(Setting.BACKGROUND.initial()));
 
         context.setScreen(() -> null);
@@ -261,6 +269,11 @@ public final class ScreenChecks extends Checks {
         context.waitTicks(5);
         context.takeScreenshot("ui-games-tags");
         equal("every listed game", true, context.computeOnClient(client -> ((GamesPage) screen(client)).listed().containsAll(List.of("Bridge", "Sumo", "Arena", "Party Games"))));
+        press(screen -> ((GamesPage) screen).filterSpot("1.8"), "the 1.8 tab");
+        context.waitTicks(10);
+        context.takeScreenshot("ui-games-filter");
+        equal("the 1.8 tab", List.of("Bridge"), context.computeOnClient(client -> ((GamesPage) screen(client)).listed()));
+        press(screen -> ((GamesPage) screen).filterSpot(""), "the All tab");
         context.runOnClient(client -> Bindings.know(server, Bindings.label(server), known));
     }
 

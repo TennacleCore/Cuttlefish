@@ -111,16 +111,19 @@ public final class Theme {
     /** A version's tag: the same on every screen. {@code custom}: the server's color, or -1. */
     public static int era(String era, int custom) {
         return switch (era) {
-            case "modern" -> 0xFF5B9BF0;
-            case "1.8" -> 0xFFF0A24A;
-            case "1.7" -> 0xFF62C46E;
-            default -> custom >= 0 ? 0xFF000000 | custom : 0xFFB487F0;
+            case "modern" -> accent(Setting.ERA_MODERN.value());
+            case "1.8" -> accent(Setting.ERA_1_8.value());
+            case "1.7" -> accent(Setting.ERA_1_7.value());
+            default -> custom >= 0 ? 0xFF000000 | custom : accent(Setting.ERA_OTHER.value());
         };
     }
 
-    /** A picked choice's fill: the version's color for 1.8 and 1.7, else 0 for the accent. */
+    /** A picked choice's fill: a version's color, else 0 for the accent. */
     static int[] fills(java.util.List<String> options) {
-        return options.stream().mapToInt(o -> o.equals("1.8") || o.equals("1.7") ? era(o, -1) : 0).toArray();
+        return options.stream().mapToInt(o -> switch (o) {
+            case "modern", "1.8", "1.7", "custom" -> era(o, -1);
+            default -> 0;
+        }).toArray();
     }
 
     public static int tint() { return (accent() & 0x00FFFFFF) | 0x40000000; }

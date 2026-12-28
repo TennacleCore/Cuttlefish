@@ -14,7 +14,8 @@ final class Motion {
         long now = System.nanoTime();
         double dt = Math.min(0.1, (now - last) / 1e9);
         last = now;
-        if (Double.isNaN(value) || !on()) return value = target;
+        // unseen for a while: a stale spot, not one to glide from
+        if (Double.isNaN(value) || !on() || dt >= 0.1) return value = target;
         value += (target - value) * (1 - Math.exp(-dt * rate));
         if (Math.abs(target - value) < 0.01) value = target;
         return value;
