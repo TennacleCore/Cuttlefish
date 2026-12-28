@@ -108,6 +108,21 @@ public final class Theme {
     public static int edge() { return glass() ? 0x40FFFFFF : LINE; }
 
     /** The accent at a quarter strength over the row: a selected card. */
+    /** A version's tag: the same on every screen. {@code custom}: the server's color, or -1. */
+    public static int era(String era, int custom) {
+        return switch (era) {
+            case "modern" -> 0xFF5B9BF0;
+            case "1.8" -> 0xFFF0A24A;
+            case "1.7" -> 0xFF62C46E;
+            default -> custom >= 0 ? 0xFF000000 | custom : 0xFFB487F0;
+        };
+    }
+
+    /** A picked choice's fill: the version's color for 1.8 and 1.7, else 0 for the accent. */
+    static int[] fills(java.util.List<String> options) {
+        return options.stream().mapToInt(o -> o.equals("1.8") || o.equals("1.7") ? era(o, -1) : 0).toArray();
+    }
+
     public static int tint() { return (accent() & 0x00FFFFFF) | 0x40000000; }
 
     /** The dropdown, solid whatever the opacity: it lies over rows. */

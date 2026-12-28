@@ -108,7 +108,8 @@ public final class GamesPage extends Frame {
         GameContext now = Minecraft.getInstance().level == null ? null : Link.context();
         if (now != null) {
             add(new Caption(Texts.text("bindings.current")));
-            add(new Binding(Games.game(here, now, null), Games.base(Games.era(List.of(now)))));
+            GameContext listed = Bindings.known(here).stream().filter(game -> game.id().equals(now.id())).findFirst().orElse(now);
+            add(new Binding(Games.game(here, now, null), List.of(listed)));
         }
     }
 
@@ -124,7 +125,7 @@ public final class GamesPage extends Frame {
             for (List<GameContext> group : groups.values()) {
                 GameContext.Family of = Games.family(group);
                 if (of == null) {
-                    add(new Binding(Games.game(known, group.getFirst(), null), Games.base(Games.era(group))));
+                    add(new Binding(Games.game(known, group.getFirst(), null), group));
                     continue;
                 }
                 List<GameContext> modes = opened.contains(known + "/" + of.id()) ? Games.modes(known, of) : List.of();
@@ -148,8 +149,8 @@ public final class GamesPage extends Frame {
 
         abstract AbstractWidget control();
 
-        /** The game's base, after its name. */
-        @Nullable Component tag() { return null; }
+        /** The games whose base shows after the name. */
+        @Nullable List<GameContext> tagged() { return null; }
 
         int indent;
 
@@ -165,15 +166,15 @@ public final class GamesPage extends Frame {
 
         @Override
         void draw(Ui ui, boolean hovered) {
-            Component tag = tag();
-            int tagWidth = tag == null ? 0 : Ui.width(tag) + 10;
+            List<GameContext> tagged = tagged();
+            String era = tagged == null ? null : Games.era(tagged);
+            Component tag = era == null ? null : Games.base(era);
+            int tagWidth = tag == null ? 0 : Ui.tagWidth(tag) + 6;
             int nx = x + 10 + indent;
             Component name = ui.fit(name(), w - controlWidth(w) - 24 - indent - tagWidth);
             ui.text(name, nx, y + 6, Theme.TEXT);
             if (tag == null) return;
-            int tx = nx + Ui.width(name) + 6;
-            ui.box(tx, y + 4, tagWidth - 4, 12, Theme.well());
-            ui.text(tag, tx + 3, y + 6, Theme.FAINT);
+            ui.tag(tag, nx + Ui.width(name) + 6, y + 4, Theme.era(era, tagged.getFirst().color()));
         }
     }
 
@@ -232,18 +233,18 @@ public final class GamesPage extends Frame {
     private final class Binding extends Line {
 
         private final Games.Slot slot;
-        private final @Nullable Component tag;
+        private final @Nullable List<GameContext> tagged;
         private final Controls.Select select;
 
-        Binding(Games.Slot slot, @Nullable Component tag) {
+        Binding(Games.Slot slot, @Nullable List<GameContext> tagged) {
             this.slot = slot;
-            this.tag = tag;
+            this.tagged = tagged;
             Controls.Select[] self = new Controls.Select[1];
             select = self[0] = new Controls.Select(slot.what(), slot::shown, Ui.Icon.DOWN, () -> openOverlay(new Menu(self[0], choices(slot))));
         }
 
         @Override
-        @Nullable Component tag() { return tag; }
+        @Nullable List<GameContext> tagged() { return tagged; }
 
         Binding indented() {
             indent = 22;
@@ -306,7 +307,7 @@ public final class GamesPage extends Frame {
         Component name() { return Component.literal(family.name()); }
 
         @Override
-        @Nullable Component tag() { return Games.base(Games.era(group)); }
+        @Nullable List<GameContext> tagged() { return group; }
 
         @Override
         AbstractWidget control() { return select; }

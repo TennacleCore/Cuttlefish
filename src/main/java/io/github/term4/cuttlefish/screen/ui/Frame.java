@@ -48,7 +48,8 @@ public abstract class Frame extends Screen {
     private double scroll, target;
     private long lastFrame;
     private int total;
-    private @Nullable Overlay overlay;
+    private @Nullable Overlay overlay, closing;
+    private long closedAt;
     private Widget.@Nullable IconButton backButton;
 
     Frame(@Nullable Screen before, Component title) {
@@ -388,7 +389,10 @@ public abstract class Frame extends Screen {
     final void closeOverlay() {
         Overlay was = overlay;
         overlay = null;
-        if (was != null) was.closed();
+        if (was == null) return;
+        was.closed();
+        closing = was;
+        closedAt = System.nanoTime();
     }
 
     @Override
@@ -411,7 +415,8 @@ public abstract class Frame extends Screen {
         Ui ui = new Ui(graphics, graphics.mouseX(), graphics.mouseY());
         opening(ui, () -> {
             paint(ui);
-            if (overlay != null) reveal(ui, overlay);
+            if (closing != null && !unroll(ui, closing, 1 - Motion.since(closedAt, 120))) closing = null;
+            if (overlay != null) unroll(ui, overlay, Motion.since(overlay.opened, 140));
         });
     }
 
@@ -431,7 +436,8 @@ public abstract class Frame extends Screen {
         Ui ui = new Ui(graphics, mouseX, mouseY);
         opening(ui, () -> {
             paint(ui);
-            if (overlay != null) reveal(ui, overlay);
+            if (closing != null && !unroll(ui, closing, 1 - Motion.since(closedAt, 120))) closing = null;
+            if (overlay != null) unroll(ui, overlay, Motion.since(overlay.opened, 140));
         });
     }
 
@@ -451,7 +457,8 @@ public abstract class Frame extends Screen {
         Ui ui = new Ui(graphics, mouseX, mouseY);
         opening(ui, () -> {
             paint(ui);
-            if (overlay != null) reveal(ui, overlay);
+            if (closing != null && !unroll(ui, closing, 1 - Motion.since(closedAt, 120))) closing = null;
+            if (overlay != null) unroll(ui, overlay, Motion.since(overlay.opened, 140));
         });
     }
 
@@ -482,11 +489,12 @@ public abstract class Frame extends Screen {
         ui.graphics.pose().popMatrix();
     }
 
-    private static void reveal(Ui ui, Overlay overlay) {
-        double t = Motion.since(overlay.opened, 140);
+    /** Drawn {@code t} of the way unrolled; false once nothing of it shows. */
+    private static boolean unroll(Ui ui, Overlay overlay, double t) {
+        if (t <= 0) return false;
         if (t >= 1) {
             overlay.draw(ui);
-            return;
+            return true;
         }
         int[] b = overlay.bounds();
         int shown = (int) Math.ceil((b[3] + 2) * t);
@@ -494,6 +502,7 @@ public abstract class Frame extends Screen {
         else ui.clip(b[0], b[1], b[0] + b[2] + 1, b[1] + shown);
         overlay.draw(ui);
         ui.unclip();
+        return true;
     }
 
     // ---- rows

@@ -2,7 +2,7 @@ package io.github.term4.cuttlefish.screen.ui;
 
 import io.github.term4.cuttlefish.Setting;
 
-/** A value eased toward its target by the frame clock; it jumps when Animations is off. */
+/** A value eased toward its target by the frame clock; it jumps under Reduce Motion. */
 final class Motion {
 
     private double value = Double.NaN;
@@ -23,7 +23,7 @@ final class Motion {
     /** Starts over from wherever the next target is. */
     void forget() { value = Double.NaN; }
 
-    static boolean on() { return Setting.ANIMATIONS.on(); }
+    static boolean on() { return !Setting.REDUCE_MOTION.on(); }
 
     /** 0 at {@code start}, eased out to 1 once {@code ms} have passed. */
     static double since(long start, double ms) {

@@ -17,6 +17,10 @@ public final class ServerGames {
             String id = in.string(), name = in.string(), era = in.string(), profile = in.string(), family = in.string(), familyName = in.string();
             out.add(new GameContext(id, name, era, profile.isEmpty() ? null : profile, family.isEmpty() ? null : new GameContext.Family(family, familyName)));
         }
-        return out;
+        // after the list; an older server sends none
+        if (!in.more()) return out;
+        List<GameContext> colored = new ArrayList<>();
+        for (GameContext game : out) colored.add(new GameContext(game.id(), game.name(), game.era(), game.profile(), game.family(), in.varInt()));
+        return colored;
     }
 }

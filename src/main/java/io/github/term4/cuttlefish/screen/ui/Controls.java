@@ -29,6 +29,8 @@ final class Controls {
         int @Nullable [] colors;
         /** The last box opens a color picker: an eyedropper, over the picked color once chosen. */
         boolean custom;
+        /** Per choice, what fills it once picked; 0 for the accent. */
+        int @Nullable [] fills;
         // relative to the control, so scrolling doesn't drag it
         private final Motion left = new Motion(), right = new Motion();
 
@@ -91,7 +93,8 @@ final class Controls {
                 int x0 = edges[on], x1 = edges[on + 1] - (on < labels.size() - 1 ? 1 : 0);
                 if (colors != null) x0 = (x1 = (x0 + x1) / 2 + 6) - 12;
                 double l = getX() + left.to(x0 - getX()), r = getX() + right.to(x1 - getX());
-                ui.boxAt(l, y + 1, r - l, h - 2, Theme.radius(), colors != null ? Theme.TEXT : locked ? Theme.FAINT : Theme.accent());
+                int fill = fills != null && fills[on] != 0 ? fills[on] : Theme.accent();
+                ui.boxAt(l, y + 1, r - l, h - 2, Theme.radius(), colors != null ? Theme.TEXT : locked ? Theme.FAINT : fill);
             } else {
                 left.forget();
                 right.forget();
@@ -136,6 +139,8 @@ final class Controls {
         private final Supplier<Boolean> on;
         private final Consumer<Boolean> set;
         boolean locked;
+        /** Filled with while on; 0 for the accent. */
+        int color;
         private final Motion knob = new Motion();
 
         Switch(Component name, Supplier<Boolean> on, Consumer<Boolean> set) {
@@ -149,7 +154,7 @@ final class Controls {
             double t = knob.to(on.get() ? 1 : 0, 22);
             int x = getX(), y = getY();
             int off = hovered ? Theme.rowHover() : Theme.well();
-            ui.box(x, y, 22, 12, locked ? Theme.FAINT : Ui.mix(off, Theme.accent(), t));
+            ui.box(x, y, 22, 12, locked ? Theme.FAINT : Ui.mix(off, color == 0 ? Theme.accent() : color, t));
             if (t < 1) ui.border(x, y, 22, 12, Theme.fade(Theme.edge(), 1 - t));
             ui.boxAt(x + 2 + 10 * t, y + 2, 8, 8, Theme.radius(), Ui.mix(Theme.MUTED, Theme.ON_ACCENT, t));
         }

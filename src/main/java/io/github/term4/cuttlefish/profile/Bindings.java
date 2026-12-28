@@ -26,7 +26,7 @@ public final class Bindings {
     private static @Nullable Properties saved;
     private static @Nullable Path file;
     private static volatile boolean pinned;
-    private static final String NAME = ".name", ERA = ".era", PROFILE = ".profile", FAMILY = ".family", FAMILY_NAME = ".family_name";
+    private static final String NAME = ".name", ERA = ".era", PROFILE = ".profile", FAMILY = ".family", FAMILY_NAME = ".family_name", COLOR = ".color";
 
     private Bindings() {}
 
@@ -107,6 +107,7 @@ public final class Bindings {
             all.setProperty(prefix + game.id() + NAME, game.name());
             all.setProperty(prefix + game.id() + ERA, game.era());
             if (game.profile() != null) all.setProperty(prefix + game.id() + PROFILE, game.profile());
+            if (game.color() != GameContext.NO_COLOR) all.setProperty(prefix + game.id() + COLOR, Integer.toString(game.color()));
             if (game.family() != null) {
                 all.setProperty(prefix + game.id() + FAMILY, game.family().id());
                 all.setProperty(prefix + game.id() + FAMILY_NAME, game.family().name());
@@ -124,10 +125,18 @@ public final class Bindings {
             if (!key.startsWith(prefix) || !key.endsWith(NAME)) continue;
             String id = key.substring(prefix.length(), key.length() - NAME.length());
             games.add(new GameContext(id, all().getProperty(key), all().getProperty(prefix + id + ERA, "custom"),
-                    all().getProperty(prefix + id + PROFILE), familyOf(server, id)));
+                    all().getProperty(prefix + id + PROFILE), familyOf(server, id), color(all().getProperty(prefix + id + COLOR))));
         }
         games.sort(Comparator.comparing(GameContext::name, String.CASE_INSENSITIVE_ORDER));
         return games;
+    }
+
+    private static int color(@Nullable String saved) {
+        try {
+            return saved == null ? GameContext.NO_COLOR : Integer.parseInt(saved);
+        } catch (NumberFormatException broken) {
+            return GameContext.NO_COLOR;
+        }
     }
 
     public static synchronized GameContext.@Nullable Family familyOf(String server, String id) {

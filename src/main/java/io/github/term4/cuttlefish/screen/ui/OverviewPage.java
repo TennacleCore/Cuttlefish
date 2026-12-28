@@ -78,6 +78,7 @@ public final class OverviewPage extends Frame {
             eras = Eras.of(group);
             choices = new Controls.Choices(eras.stream().map(era -> Eras.name(group, era)).toList(),
                     () -> eras.indexOf(Eras.current(group)), i -> Eras.use(group, eras.get(i)));
+            choices.fills = Theme.fills(eras);
             body = new Widget(0, TALL, Texts.group(group)) {
                 @Override
                 void draw(Ui ui, boolean hovered) {}

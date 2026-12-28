@@ -46,13 +46,26 @@ public final class LooksPage extends Frame {
 
     public Setting.Group group() { return group; }
 
-    /** The settings the page shows, in order. */
-    public List<Setting> listed() { return rows.stream().filter(Line.class::isInstance).map(row -> ((Line) row).setting).toList(); }
+    /** The settings the page shows, in their category's order. */
+    public List<Setting> listed() {
+        List<Setting> shown = new ArrayList<>(lines().stream().map(line -> line.setting).toList());
+        shown.sort(java.util.Comparator.comparing((Setting s) -> s.group().ordinal()).thenComparing(s -> s.group().settings().indexOf(s)));
+        return shown;
+    }
+
+    private List<Line> lines() {
+        List<Line> lines = new ArrayList<>();
+        for (Row row : rows) {
+            if (row instanceof Line line) lines.add(line);
+            else if (row instanceof Tiles tiles) lines.addAll(tiles.lines);
+        }
+        return lines;
+    }
 
     /** The middle of one of a setting's choices as drawn, or of its reset arrow for null; null when not shown. */
     public int @Nullable [] spot(Setting setting, @Nullable String option) {
-        for (Row row : rows) {
-            if (!(row instanceof Line line) || line.setting != setting) continue;
+        for (Line line : lines()) {
+            if (line.setting != setting) continue;
             if (option == null) return middle(line.reset);
             if (line.control instanceof Controls.Choices choices) {
                 int i = line.options.indexOf(option);
@@ -107,11 +120,9 @@ public final class LooksPage extends Frame {
             return;
         }
         if (inProfiles(group)) add(new EraLine());
-        List<Setting> more = new ArrayList<>();
-        for (Setting setting : group.settings()) {
-            if (setting.advanced()) more.add(setting);
-            else add(new Line(setting));
-        }
+        List<Setting> more = new ArrayList<>(), plain = new ArrayList<>();
+        for (Setting setting : group.settings()) (setting.advanced() ? more : plain).add(setting);
+        lines(plain);
         List<Map.Entry<Rule, String>> moreRules = new ArrayList<>();
         boolean heading = false;
         for (Rule rule : Rule.values()) {
@@ -129,9 +140,72 @@ public final class LooksPage extends Frame {
         if (more.isEmpty() && moreRules.isEmpty()) return;
         add(new Fold(more));
         if (!advanced) return;
-        for (Setting setting : more) add(new Line(setting));
+        lines(more);
         if (!moreRules.isEmpty()) add(new Caption(serverCaption()));
         for (Map.Entry<Rule, String> entry : moreRules) add(new ServerLine(entry.getKey(), entry.getValue()));
+    }
+
+    /** Choices a row each, then the switches two to a row. */
+    private void lines(List<Setting> settings) {
+        List<Line> switches = new ArrayList<>();
+        for (Setting setting : settings) {
+            Line line = new Line(setting);
+            if (line.control instanceof Controls.Switch) switches.add(line);
+            else add(line);
+        }
+        for (int i = 0; i < switches.size(); i += 2) add(new Tiles(switches.subList(i, Math.min(switches.size(), i + 2))));
+    }
+
+    /** Switches side by side, each on its own card. */
+    private final class Tiles extends Row {
+
+        private final List<Line> lines;
+
+        Tiles(List<Line> lines) { this.lines = lines; }
+
+        @Override
+        int height() { return 20; }
+
+        @Override
+        boolean card() { return false; }
+
+        @Override
+        List<? extends AbstractWidget> widgets() {
+            List<AbstractWidget> all = new ArrayList<>();
+            for (Line line : lines) all.addAll(line.widgets());
+            return all;
+        }
+
+        @Override
+        void place() {
+            int each = (w - GAP) / 2;
+            for (int i = 0; i < lines.size(); i++) {
+                Line line = lines.get(i);
+                line.x = x + i * (each + GAP);
+                line.y = y;
+                line.w = each;
+                line.place();
+            }
+        }
+
+        private boolean over(Ui ui, Line line) { return hovered(ui) && ui.over(line.x, y, line.w, height()); }
+
+        @Override
+        void draw(Ui ui, boolean hovered) {
+            for (Line line : lines) {
+                boolean over = hovered && ui.over(line.x, y, line.w, height());
+                ui.box(line.x, y, line.w, height(), Ui.mix(Theme.row(), Theme.rowHover(), line.hover.to(over ? 1 : 0)));
+                line.draw(ui, over);
+            }
+        }
+
+        private boolean hovered(Ui ui) { return ui.over(x, y, w, height()); }
+
+        @Override
+        @Nullable Component hint(Ui ui) {
+            for (Line line : lines) if (over(ui, line)) return line.hint(ui);
+            return null;
+        }
     }
 
     private static Component serverCaption() { return Texts.text(Link.local() ? "rules.local" : "customize.server"); }
@@ -195,7 +269,7 @@ public final class LooksPage extends Frame {
                         || Texts.hint(setting).getString().toLowerCase(Locale.ROOT).contains(wanted)) found.add(setting);
             if (found.isEmpty()) continue;
             add(new Caption(Texts.group(each)));
-            for (Setting setting : found) add(new Line(setting));
+            lines(found);
             any = true;
         }
         if (!any) add(new Note(Texts.text("ui.search.none"), Theme.FAINT));
@@ -246,20 +320,21 @@ public final class LooksPage extends Frame {
             } else if (options.equals(List.of("false", "true"))) {
                 control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
             } else if (other != null) {
-                control = new Controls.Switch(Texts.name(setting), () -> setting.value().equals(other), on -> Profiles.edit(setting, on ? other : "modern"));
+                Controls.Switch on = new Controls.Switch(Texts.name(setting), () -> setting.value().equals(other), set -> Profiles.edit(setting, set ? other : "modern"));
+                on.color = Theme.era(other, -1);
+                control = on;
             } else {
                 Controls.Choices choices = new Controls.Choices(options.stream().map(o -> SettingsScreen.segmentName(setting, o)).toList(),
                         this::chosen, this::choose);
                 if (setting.colors()) {
                     choices.colors = new int[options.size()];
                     choices.custom = true;
-                }
+                } else choices.fills = Theme.fills(options);
                 control = choices;
             }
             reset = new Widget.IconButton(Ui.Icon.RESET, Texts.text("customize.revert"), () -> Profiles.edit(setting, session.value(setting)));
         }
 
-        private Component label() { return SettingsScreen.segmentName(setting, other); }
 
         private boolean serverSettable() { return setting.options().contains("server"); }
 
@@ -285,7 +360,7 @@ public final class LooksPage extends Frame {
 
         /** The usual width, or what the choices need, short of squeezing the name. */
         private int width() {
-            if (control instanceof Controls.Switch) return control.getWidth() + (other == null ? 0 : Ui.width(label()) + 5);
+            if (control instanceof Controls.Switch) return control.getWidth();
             int base = controlWidth(w);
             if (!(control instanceof Controls.Choices choices) || choices.colors != null) return base;
             int room = w - 4 - RESET - 2 - 6 - 10 - (setting.parent() != null ? 10 : 0) - Ui.width(Texts.name(setting));
@@ -315,9 +390,6 @@ public final class LooksPage extends Frame {
             int indent = setting.parent() != null ? 10 : 0, textX = x + 10 + indent;
             int limit = x + w - 4 - RESET - 2 - cw - 6 - textX;
             ui.text(ui.fit(Texts.name(setting), limit), textX, y + 6, overlap == null ? Theme.TEXT : Theme.CHANGED);
-            if (other == null) return;
-            Component label = label();
-            ui.text(label, control.getX() - 5 - Ui.width(label), y + 6, setting.value().equals(other) ? Theme.TEXT : Theme.FAINT);
         }
 
         @Override
@@ -327,8 +399,7 @@ public final class LooksPage extends Frame {
                 int i = choices.at(ui.mouseX);
                 if (i >= 0) hint = options.get(i).equals(CUSTOM) ? Texts.text("ui.custom.hint") : Texts.hint(setting, options.get(i));
             }
-            if (other != null && ui.over(control.getX() - 5 - Ui.width(label()), y, x + w - control.getX() + 5 + Ui.width(label()), height()))
-                hint = Texts.hint(setting, setting.value().equals(other) ? "modern" : other);
+            if (other != null) hint = Component.translatable(Texts.key("ui.switch.hint"), SettingsScreen.segmentName(setting, other), hint, Texts.hint(setting, other));
             if (serverSettable()) hint = hint.copy().append(" ").append(Texts.text("customize.server_settable"));
             if (overlap != null) hint = hint.copy().append(" ").append(Component.translatable(Texts.key("customize.overlap"), overlap));
             return Why.hint(hint, Why.look(setting));
@@ -341,6 +412,8 @@ public final class LooksPage extends Frame {
         private final List<String> eras = Eras.of(group);
         private final Controls.Choices control = new Controls.Choices(eras.stream().map(era -> Eras.name(group, era)).toList(),
                 () -> eras.indexOf(Eras.current(group)), i -> Eras.use(group, eras.get(i)));
+
+        EraLine() { control.fills = Theme.fills(eras); }
 
         @Override
         int height() { return 20; }

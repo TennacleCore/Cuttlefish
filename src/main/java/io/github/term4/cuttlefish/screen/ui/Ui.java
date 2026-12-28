@@ -225,6 +225,16 @@ public final class Ui {
         }
     }
 
+    /** A small label in a color, on a tint of it; as wide as it returns. */
+    int tag(Component text, int x, int y, int color) {
+        int w = width(text) + 6;
+        box(x, y, w, 12, Math.min(Theme.radius(), 4), Theme.fade(color, 0.22));
+        text(text, x + 3, y + 2, color);
+        return w;
+    }
+
+    static int tagWidth(Component text) { return width(text) + 6; }
+
     void clip(int x0, int y0, int x1, int y1) { graphics.enableScissor(x0, y0, x1, y1); }
 
     void unclip() { graphics.disableScissor(); }
@@ -323,7 +333,8 @@ public final class Ui {
             p.rect(1, 10, 14, 4, 1.5f);
         }),
         MENUS(p -> {
-            for (float ly : new float[] {3, 7, 11}) p.rect(1.5f, ly, 13, 2, 1);
+            p.ring(1, 2, 14, 12, 2, 1.5f);
+            p.rect(1, 2, 14, 4, 2);
         }),
         RULES(p -> {
             p.ring(2.5f, 1, 11, 14, 2, 1.5f);
@@ -339,10 +350,11 @@ public final class Ui {
             p.dot(12.6f, 9.2f, 1.8f, p.dark());
         }),
         INTERFACE(p -> {
-            p.rect(1, 4, 14, 1.6f, 0.8f);
-            p.rect(1, 10.4f, 14, 1.6f, 0.8f);
-            p.dot(5, 4.8f, 4.5f);
-            p.dot(11, 11.2f, 4.5f);
+            p.dot(8, 8, 14);
+            p.dot(5, 6.5f, 2.4f, p.dark());
+            p.dot(8.5f, 4.3f, 2.4f, p.dark());
+            p.dot(11.7f, 6.5f, 2.4f, p.dark());
+            p.dot(10.3f, 10.8f, 2.8f, p.dark());
         }),
         SEARCH(p -> {
             p.ring(1.5f, 1.5f, 9, 9, 4.5f, 1.6f);

@@ -249,6 +249,19 @@ public final class ScreenChecks extends Checks {
         equal("and close on a pick", false, context.computeOnClient(client -> ((GamesPage) screen(client)).menuOpen()));
         equal("picked", Base.era("modern"), context.computeOnClient(client -> Bindings.get(Bindings.everywhere("1.8"))));
         context.runOnClient(client -> Bindings.set(Bindings.everywhere("1.8"), null));
+
+        String server = context.computeOnClient(client -> io.github.term4.cuttlefish.link.Link.server());
+        List<io.github.term4.cuttlefish.protocol.GameContext> known = context.computeOnClient(client -> Bindings.known(server));
+        context.runOnClient(client -> Bindings.know(server, Bindings.label(server), List.of(
+                new io.github.term4.cuttlefish.protocol.GameContext("bridge", "Bridge", "1.8"),
+                new io.github.term4.cuttlefish.protocol.GameContext("sumo", "Sumo", "1.7"),
+                new io.github.term4.cuttlefish.protocol.GameContext("arena", "Arena", "modern"),
+                new io.github.term4.cuttlefish.protocol.GameContext("party", "Party Games", "custom", null, null, 0xE0457B))));
+        context.setScreen(() -> GamesPage.all(null));
+        context.waitTicks(5);
+        context.takeScreenshot("ui-games-tags");
+        equal("every listed game", true, context.computeOnClient(client -> ((GamesPage) screen(client)).listed().containsAll(List.of("Bridge", "Sumo", "Arena", "Party Games"))));
+        context.runOnClient(client -> Bindings.know(server, Bindings.label(server), known));
     }
 
     /** A real click on one of a setting's choices, or on its reset arrow for null. */
