@@ -109,6 +109,7 @@ public final class Link {
             last = null;
             showList = false;
             askLooks = looksAsked = false;
+            testing = false;
             Rule.set(Map.of());
             Bindings.unpin();
             Profiles.list(List.of());
@@ -229,13 +230,15 @@ public final class Link {
             else rules.remove(id);
             if (!looksAsked && Picks.get(server(), LOOKS, ALLOW) == null) askLooks = true;
         });
-        apply(Picks.apply(server(), Rule.taking(rules, want.rules()), want.choices(), want.required()));
+        Map<String, Map<String, Double>> picked = Picks.apply(server(), Rule.taking(rules, want.rules()), want.choices(), want.required());
+        apply(testing ? tested(picked) : picked);
         if (!ClientPlayNetworking.canSend(ACK)) return;
         // a visual rule is done when it shows, by the server's word or the player's own look
         List<String> applied = new ArrayList<>();
         Map<String, Map<String, Double>> running = new TreeMap<>();
         for (Rule rule : Rule.values()) {
             if (!(rule.visual() ? want.rules().containsKey(rule.id()) && rule.shown() : rule.on())) continue;
+            if (testing && !want.rules().containsKey(rule.id())) continue;
             applied.add(rule.id());
             running.put(rule.id(), rule.numbers());
         }
@@ -277,9 +280,47 @@ public final class Link {
         return data == null ? "" : data.name;
     }
 
+    // a test pick for every rule, kept apart from any server's picks
+    private static final String TEST = "test";
+    private static boolean testing;
+
+    public static boolean testing() { return testing; }
+
+    /** Every rule the player's to set on any server, until they leave. */
+    public static void testing(boolean on) {
+        testing = on;
+        reapply();
+    }
+
+    /** {@code rules} with each rule the player set while testing laid over. */
+    private static Map<String, Map<String, Double>> tested(Map<String, Map<String, Double>> rules) {
+        Map<String, Map<String, Double>> out = new LinkedHashMap<>(rules);
+        ownChoices().forEach((id, keys) -> {
+            Double on = Picks.get(TEST, id, Picks.ON);
+            if (on == null) return;
+            if (on == 0) {
+                out.remove(id);
+                return;
+            }
+            Map<String, Double> values = new TreeMap<>(out.getOrDefault(id, Map.of()));
+            keys.keySet().forEach(key -> {
+                Double value = key.equals(Picks.ON) ? null : Picks.get(TEST, id, key);
+                if (value != null) values.put(key, value);
+            });
+            out.put(id, values);
+        });
+        return out;
+    }
+
+    private static void reapply() {
+        if (last != null) obey(last);
+        else if (local()) apply(own());
+        else apply(testing ? tested(Map.of()) : Map.of());
+    }
+
     /** What the server lets the player pick, per rule and key; none while they refuse. */
     public static Map<String, Map<String, List<Double>>> choices() {
-        if (local()) return ownChoices();
+        if (local() || testing) return ownChoices();
         Want want = last;
         if (want == null || refuses()) return Map.of();
         Map<String, Map<String, List<Double>>> out = new TreeMap<>(want.choices());
@@ -296,14 +337,18 @@ public final class Link {
     }
 
     public static double picked(String rule, String key) {
-        return Picks.resolve(server(), rule, key, choices().getOrDefault(rule, Map.of()).getOrDefault(key, List.of(0.0)));
+        List<Double> offered = choices().getOrDefault(rule, Map.of()).getOrDefault(key, List.of(0.0));
+        if (!testing || local()) return Picks.resolve(server(), rule, key, offered);
+        Double value = Picks.get(TEST, rule, key);
+        Rule known = Rule.byId(rule);
+        if (value == null && known != null) value = key.equals(Picks.ON) ? (known.on() ? 1.0 : 0.0) : known.get(key);
+        return value != null && offered.contains(value) ? value : offered.getFirst();
     }
 
     /** Takes effect at once and tells the server. */
     public static void pick(String rule, String key, double value) {
-        Picks.set(server(), rule, key, value);
-        if (last != null) obey(last);
-        else if (local()) apply(own());
+        Picks.set(testing && !local() ? TEST : server(), rule, key, value);
+        reapply();
     }
 
     private static boolean refuses() { return !Setting.SERVER_RULES.on(); }

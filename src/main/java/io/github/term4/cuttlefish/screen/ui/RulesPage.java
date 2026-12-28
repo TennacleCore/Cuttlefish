@@ -21,6 +21,8 @@ import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** The switches about servers, and the rules this one sets: picks where it offers them, locked where it holds them. */
 public final class RulesPage extends Frame {
@@ -62,10 +64,16 @@ public final class RulesPage extends Frame {
             add(new Note(Texts.text("rules.open.offline"), Theme.FAINT));
             return;
         }
-        if (shown.isEmpty()) {
-            add(new Note(Texts.text("rules.none"), Theme.FAINT));
-            return;
+        if (shown.isEmpty()) add(new Note(Texts.text("rules.none"), Theme.FAINT));
+        else rules();
+        if (!Link.local() && found(Texts.text("rules.test"), Texts.text("rules.test.hint"))) {
+            add(new Caption(Texts.text("rules.testing")));
+            add(new Toggle(Texts.text("rules.test"), Texts.text("rules.test.hint"), Link::testing, Link::testing));
         }
+        if (rows.isEmpty()) add(new Note(Texts.text("rules.search.none"), Theme.FAINT));
+    }
+
+    private void rules() {
         List<Row> picks = new ArrayList<>(), unknown = new ArrayList<>();
         Map<Rule.Topic, List<Row>> topics = new EnumMap<>(Rule.Topic.class);
         for (String id : shown) {
@@ -84,7 +92,6 @@ public final class RulesPage extends Frame {
         if (Link.held() && !(topics.isEmpty() && unknown.isEmpty())) add(new Note(Texts.text("rules.held"), Theme.CHANGED));
         topics.forEach((topic, rows) -> section(Texts.text(topic == Rule.Topic.VISUAL ? "rules.visuals" : "rules.topic." + topic.name().toLowerCase(Locale.ROOT)), rows));
         section(Texts.text("rules.mechanics"), unknown);
-        if (rows.isEmpty()) add(new Note(Texts.text("rules.search.none"), Theme.FAINT));
     }
 
     private boolean found(Component... texts) {
@@ -117,15 +124,20 @@ public final class RulesPage extends Frame {
 
     private static int controlWidth(int w) { return Math.clamp(w - 150, 96, 170); }
 
-    /** Allow Server Rules, Allow Server Looks. */
+    /** Allow Server Rules, Allow Server Looks, Test Rules. */
     private static final class Toggle extends Row {
 
-        private final Setting setting;
+        private final Component name, hint;
         private final Controls.Switch control;
 
         Toggle(Setting setting) {
-            this.setting = setting;
-            control = new Controls.Switch(Texts.name(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
+            this(Texts.name(setting), Texts.hint(setting), setting::on, on -> Profiles.edit(setting, String.valueOf(on)));
+        }
+
+        Toggle(Component name, Component hint, Supplier<Boolean> on, Consumer<Boolean> set) {
+            this.name = name;
+            this.hint = hint;
+            control = new Controls.Switch(name, on, set);
         }
 
         @Override
@@ -138,10 +150,10 @@ public final class RulesPage extends Frame {
         void place() { control.setPosition(x + w - 6 - control.getWidth(), y + 4); }
 
         @Override
-        void draw(Ui ui, boolean hovered) { ui.text(ui.fit(Texts.name(setting), w - 40), x + 10, y + 6, Theme.TEXT); }
+        void draw(Ui ui, boolean hovered) { ui.text(ui.fit(name, w - 40), x + 10, y + 6, Theme.TEXT); }
 
         @Override
-        @Nullable Component hint(Ui ui) { return Texts.hint(setting); }
+        @Nullable Component hint(Ui ui) { return hint; }
     }
 
     /** A rule the player may set here. */

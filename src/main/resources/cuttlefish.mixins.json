@@ -154,6 +154,8 @@
     "move.PlayerMixin",
     "move.SlimeMixin",
     "move.WebMixin",
+    "other.FullscreenHoldMixin",
+    "other.FullscreenToggleMixin",
     "other.ImpactEchoMixin",
     "other.ImpactMixin",
     "other.InterpolationMixin",

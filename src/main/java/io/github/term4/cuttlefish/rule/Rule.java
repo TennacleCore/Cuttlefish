@@ -28,6 +28,8 @@ public enum Rule {
     ENTITY_USE_SWING_OFF,
     /** The push of an explosion as 1.8's floats on our own channel. */
     EXPLOSION_PUSH,
+    /** What was held through a fullscreen toggle stays held until pressed again. */
+    FULLSCREEN_HOLD,
     GLIDE_OFF,
     GLIDE_POSE_OFF,
     /** A bobber hooked into you is not drawn in first person. No version does this. */
@@ -177,7 +179,7 @@ public enum Rule {
                  LEGACY_ITEM_USE, LEGACY_MINING, LEGACY_PLACEMENT, MINING_ITEM_USE, MODERN_USES_OFF, OFFHAND_OFF, SERVER_PLACE_SOUND, SPRINT_ITEM_USE,
                  THROW_SWING_OFF, WATERLOGGING_OFF, ZERO_COUNTS -> Topic.ITEMS;
             case AUTO_SNEAK_OFF, BED_BOUNCE_OFF, BUBBLE_COLUMN_OFF, CRAWL_POSE_OFF, GLIDE_OFF, GLIDE_POSE_OFF, HONEY_OFF, LEGACY_CLIMBING,
-                 LEGACY_COLLISION, LEGACY_FLIGHT, LEGACY_FLUIDS, LEGACY_FRICTION, LEGACY_INPUT, LEGACY_JUMP, LEGACY_MOMENTUM, LEGACY_SLIME,
+                 FULLSCREEN_HOLD, LEGACY_COLLISION, LEGACY_FLIGHT, LEGACY_FLUIDS, LEGACY_FRICTION, LEGACY_INPUT, LEGACY_JUMP, LEGACY_MOMENTUM, LEGACY_SLIME,
                  LEGACY_SNEAK_HEIGHT, LEGACY_SOUL_SAND, LEGACY_SPRINT, SNEAK_EDGE, SPRINT_OFF, SPRINT_SNEAK, SWIM_POSE_OFF -> Topic.MOVEMENT;
         };
     }
