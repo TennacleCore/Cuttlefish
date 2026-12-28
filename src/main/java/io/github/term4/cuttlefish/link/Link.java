@@ -180,7 +180,7 @@ public final class Link {
             if (Picks.get(server(), LOOKS, ALLOW) == null) SettingsScreen.open(new ConfirmScreen(allow -> {
                 allowLooks(allow);
                 SettingsScreen.open(null);
-            }, Texts.text("server_looks.ask"), Texts.text("server_looks.ask.detail"), Texts.text("server_looks.ask.allow"), Texts.text("server_looks.ask.deny")));
+            }, Texts.text("server_looks.ask"), Texts.text("server_looks.ask.detail"), net.minecraft.network.chat.CommonComponents.GUI_YES, net.minecraft.network.chat.CommonComponents.GUI_NO));
         }
         if (!showList) return;
         showList = false;

@@ -438,7 +438,7 @@ public final class RulesGameTest extends Checks implements FabricClientGameTest 
         context.runOnClient(client -> client.player.connection.sendCommand("cf set server_looks ask"));
         context.waitForScreen(net.minecraft.client.gui.screens.ConfirmScreen.class);
         context.takeScreenshot("server-looks-prompt");
-        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Allow"), "Allow");
+        ScreenChecks.click(context, b -> b.getMessage().getString().equals("Yes"), "Yes");
         context.waitTicks(3);
         equal("allowed from the prompt", true, context.computeOnClient(client -> Link.looksAllowed()));
         equal("the prompt closes", true, context.computeOnClient(client -> ScreenChecks.screen(client) == null));

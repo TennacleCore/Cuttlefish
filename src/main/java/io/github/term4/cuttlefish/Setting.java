@@ -26,7 +26,7 @@ public enum Setting {
 
     /** Off plays as vanilla, and a server may keep the player out of a game that needs its rules. */
     SERVER_RULES("true", "false"),
-    /** Whether a server sets the looks left on "server": the answer for the server joined, asked in chat, off until then. */
+    /** Whether a server sets the looks left on "server": the answer for the server joined, asked on screen, off until then. */
     SERVER_LOOKS("false", "true"),
     /** A toast when a game switches the profile, and when it switches back. */
     SWITCH_TOASTS("true", "false"),
