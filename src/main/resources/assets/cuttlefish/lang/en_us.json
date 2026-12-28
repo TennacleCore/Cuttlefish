@@ -245,7 +245,7 @@
   "cuttlefish.hitboxes.1.7": "White box only.",
   "cuttlefish.debug_screen.hint": "The F3 screen.",
   "cuttlefish.debug_screen.1.8": "1.8's lines and layout. Red, green and blue axis lines replace the crosshair.",
-  "cuttlefish.debug_screen.1.7": "Normal crosshair. Shadowed text without gray backgrounds.",
+  "cuttlefish.debug_screen.1.7": "1.7's lines and layout, in shadowed text without gray backgrounds. Normal crosshair.",
   "cuttlefish.tooltips": "Tooltips",
   "cuttlefish.tooltips.hint": "How tooltips are drawn. Server tooltip styles are kept.",
   "cuttlefish.tooltips.modern": "Rounded frame.",

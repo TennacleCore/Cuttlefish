@@ -99,7 +99,8 @@ public final class ScreenLookChecks extends Checks {
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("1.7"));
         context.waitTicks(2);
         BufferedImage oldCross = center(shot("screen", "debug-1.7-crosshair"));
-        int flat = changed(off, shot("screen", "debug-1.7"));
+        BufferedImage flatShot = shot("screen", "debug-1.7");
+        int flat = changed(off, flatShot);
         context.runOnClient(client -> Setting.DEBUG_SCREEN.set("1.8"));
         context.waitTicks(2);
         BufferedImage legacy = shot("screen", "debug-1.8");
@@ -114,6 +115,7 @@ public final class ScreenLookChecks extends Checks {
         atMost("1.7 debug screen has no boxes", modern / 2, flat);
         atLeast("1.8 axes differ from modern's", 10, changed(gizmo, axes));
         atLeast("1.8 lines differ from modern's", 2 * changed(modernShot, modernAgain) + 1000, changed(modernShot, legacy));
+        atLeast("1.7 lines differ from 1.8's", 2 * changed(modernShot, modernAgain) + 1000, changed(flatShot, legacy));
         atLeast("1.7 crosshair differs from modern's axes", 10, changed(gizmo, oldCross));
     }
 

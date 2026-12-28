@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleGroup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jspecify.annotations.Nullable;
@@ -36,15 +38,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** 1.8's F3 lines, from today's game state. */
+/** 1.8's and 1.7's F3 lines, from today's game state. */
 public final class LegacyDebug {
 
-    private static final int LINE = 9, BACKGROUND = 0x90505050, TEXT = 0xFFE0E0E0, MB = 1024 * 1024;
+    private static final int LINE = 9, BACKGROUND = 0x90505050, TEXT = 0xFFE0E0E0, WHITE = 0xFFFFFFFF, MB = 1024 * 1024;
+    private static final String[] FACINGS = {"SOUTH", "WEST", "NORTH", "EAST"};
+
+    private record Row(int y, String text, int color) {}
 
     private LegacyDebug() {}
 
     public static boolean on() {
-        return Setting.DEBUG_SCREEN.value().equals("1.8") && Minecraft.getInstance().debugEntries.isOverlayVisible();
+        return !Setting.DEBUG_SCREEN.value().equals("modern") && Minecraft.getInstance().debugEntries.isOverlayVisible();
     }
 
     //? if >=26.2 {
@@ -53,21 +58,76 @@ public final class LegacyDebug {
     /*public static void draw(GuiGraphics graphics, boolean left, @Nullable ServerLevel server, @Nullable LevelChunk serverChunk) {
     *///?}
         Font font = Minecraft.getInstance().font;
-        List<String> lines = left ? left(server, serverChunk) : right();
+        boolean old = ScreenLooks.flatDebug();
+        List<Row> rows = old ? (left ? left17() : right17()) : stacked(left ? left(server, serverChunk) : right());
         int width = (int) (graphics.guiWidth() / graphics.pose().m00());
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < lines.size(); i++) {
-                String line = lines.get(i);
-                if (line.isEmpty()) continue;
-                int w = font.width(line), x = left ? 2 : width - 2 - w, y = 2 + LINE * i;
-                if (pass == 0) graphics.fill(x - 1, y - 1, x + w + 1, y + LINE - 1, BACKGROUND);
+        for (int pass = old ? 1 : 0; pass < 2; pass++) {
+            for (Row row : rows) {
+                if (row.text().isEmpty()) continue;
+                int w = font.width(row.text()), x = left ? 2 : width - 2 - w;
+                if (pass == 0) graphics.fill(x - 1, row.y() - 1, x + w + 1, row.y() + LINE - 1, BACKGROUND);
                 //? if >=26.2 {
-                else graphics.text(font, line, x, y, TEXT, false);
+                else graphics.text(font, row.text(), x, row.y(), row.color(), old);
                 //?} else {
-                /*else graphics.drawString(font, line, x, y, TEXT, false);
+                /*else graphics.drawString(font, row.text(), x, row.y(), row.color(), old);
                 *///?}
             }
         }
+    }
+
+    private static List<Row> stacked(List<String> lines) {
+        List<Row> rows = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) rows.add(new Row(2 + LINE * i, lines.get(i), TEXT));
+        return rows;
+    }
+
+    // 1.7 spaces its first five rows 10 apart and the position rows 8 apart from y 64
+    private static List<Row> left17() {
+        Minecraft client = Minecraft.getInstance();
+        Entity eye = client.getCameraEntity();
+        ClientLevel level = client.level;
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row(2, "Minecraft " + SharedConstants.getCurrentVersion().name() + " (" + client.getFps() + " fps)", WHITE));
+        if (eye == null || level == null) return rows;
+        String sections = sections(client), entities = entities(client);
+        if (sections != null) rows.add(new Row(12, sections, WHITE));
+        if (entities != null) rows.add(new Row(22, entities, WHITE));
+        rows.add(new Row(32, particles(client, level), WHITE));
+        rows.add(new Row(42, "MultiplayerChunkCache: " + level.getChunkSource().gatherStats(), WHITE));
+        int bottom = 42;
+        if (!client.showOnlyReducedInfo()) {
+            BlockPos pos = eye.blockPosition();
+            int x = pos.getX(), z = pos.getZ();
+            rows.add(new Row(64, String.format(Locale.ROOT, "x: %.5f (%d) // c: %d (%d)", eye.getX(), x, x >> 4, x & 15), TEXT));
+            rows.add(new Row(72, String.format(Locale.ROOT, "y: %.3f (feet pos, %.3f eyes pos)", eye.getBoundingBox().minY, eye.getEyeY()), TEXT));
+            rows.add(new Row(80, String.format(Locale.ROOT, "z: %.5f (%d) // c: %d (%d)", eye.getZ(), z, z >> 4, z & 15), TEXT));
+            int facing = Mth.floor(eye.getYRot() * 4 / 360 + 0.5) & 3;
+            rows.add(new Row(88, "f: " + facing + " (" + FACINGS[facing] + ") / " + Mth.wrapDegrees(eye.getYRot()), TEXT));
+            if (level.isLoaded(pos)) {
+                rows.add(new Row(96, "lc: " + (topSection(level.getChunkAt(pos)) + 15) + " b: " + biome(level, pos)
+                    + " bl: " + level.getBrightness(LightLayer.BLOCK, pos) + " sl: " + level.getBrightness(LightLayer.SKY, pos)
+                    + " rl: " + level.getChunkSource().getLightEngine().getRawBrightness(pos, 0), TEXT));
+            }
+            if (client.player != null) {
+                var abilities = client.player.getAbilities();
+                rows.add(new Row(104, String.format(Locale.ROOT, "ws: %.3f, fs: %.3f, g: %b, fl: %d", abilities.getWalkingSpeed(), abilities.getFlyingSpeed(),
+                    client.player.onGround(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)), TEXT));
+            }
+            bottom = 104;
+        }
+        if (rulesShown(client)) {
+            List<String> rules = RulesEntry.shown();
+            for (int i = 0; i < rules.size(); i++) rows.add(new Row(bottom + 18 + 10 * i, rules.get(i), TEXT));
+        }
+        return rows;
+    }
+
+    private static List<Row> right17() {
+        Runtime runtime = Runtime.getRuntime();
+        long max = runtime.maxMemory(), total = runtime.totalMemory(), used = total - runtime.freeMemory();
+        return List.of(
+            new Row(2, "Used memory: " + used * 100 / max + "% (" + used / MB + "MB) of " + max / MB + "MB", TEXT),
+            new Row(12, "Allocated memory: " + total * 100 / max + "% (" + total / MB + "MB)", TEXT));
     }
 
     private static List<String> left(@Nullable ServerLevel server, @Nullable LevelChunk serverChunk) {
@@ -81,8 +141,7 @@ public final class LegacyDebug {
         if (eye == null || level == null) return lines;
         addIfPresent(lines, sections(client));
         addIfPresent(lines, entities(client));
-        int particles = ((ParticlesAccessor) client.particleEngine).cuttlefish$groups().values().stream().mapToInt(ParticleGroup::size).sum();
-        lines.add("P: " + particles + ". T: All: " + level.getEntityCount());
+        lines.add(particles(client, level));
         lines.add("MultiplayerChunkCache: " + level.getChunkSource().gatherStats());
         lines.add("");
         BlockPos pos = eye.blockPosition();
@@ -96,7 +155,7 @@ public final class LegacyDebug {
             String towards = (facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? "positive " : "negative ") + facing.getAxis().getName().toUpperCase(Locale.ROOT);
             lines.add(String.format(Locale.ROOT, "Facing: %s (Towards %s) (%.1f / %.1f)", facing.getName(), towards, Mth.wrapDegrees(eye.getYRot()), Mth.wrapDegrees(eye.getXRot())));
             if (level.isLoaded(pos) && level.isInsideBuildHeight(pos.getY())) {
-                level.getBiome(pos).unwrapKey().ifPresent(biome -> lines.add("Biome: " + Component.translatable("biome." + biome.identifier().getNamespace() + "." + biome.identifier().getPath()).getString()));
+                lines.add("Biome: " + biome(level, pos));
                 lines.add("Light: " + level.getChunkSource().getLightEngine().getRawBrightness(pos, 0) + " (" + level.getBrightness(LightLayer.SKY, pos) + " sky, " + level.getBrightness(LightLayer.BLOCK, pos) + " block)");
                 if (server != null && serverChunk != null) lines.add(difficulty(server, serverChunk, pos));
             }
@@ -186,6 +245,22 @@ public final class LegacyDebug {
         //?} else {
         /*return client.debugEntries.getCurrentlyEnabled().contains(RulesEntry.ID);
         *///?}
+    }
+
+    private static String particles(Minecraft client, ClientLevel level) {
+        int particles = ((ParticlesAccessor) client.particleEngine).cuttlefish$groups().values().stream().mapToInt(ParticleGroup::size).sum();
+        return "P: " + particles + ". T: All: " + level.getEntityCount();
+    }
+
+    private static int topSection(LevelChunk chunk) {
+        int index = chunk.getHighestFilledSectionIndex();
+        return index < 0 ? chunk.getMinY() : SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
+    }
+
+    private static String biome(ClientLevel level, BlockPos pos) {
+        return level.getBiome(pos).unwrapKey()
+            .map(biome -> Component.translatable("biome." + biome.identifier().getNamespace() + "." + biome.identifier().getPath()).getString())
+            .orElse("Unknown");
     }
 
     private static void addIfPresent(List<String> lines, @Nullable String line) {
